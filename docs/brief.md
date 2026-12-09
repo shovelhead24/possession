@@ -1,3 +1,5 @@
+> **Wilderness planning.** Read [current design](design/current.md), [decision scope](design/decisions.md) and the [department briefs](departments/README.md) alongside this September baseline.
+
 # Possession — planning index
 
 Current baseline: 2026-09-12, adopted from the user's design discussion. Design intent is not an implementation claim. Earlier brief preserved in [archive](archive/brief-before-theatre-baseline.md).

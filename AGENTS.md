@@ -1,3 +1,19 @@
+# Possession | Wilderness work
+
+Start with [STATUS.md](STATUS.md), [ownership](docs/departments/README.md) and [workflow](docs/engineering/workflow.md). This checkout targets `wilderness-demo` and `game/world/wilderness_demo.tscn`. Verify the branch, scene, Git changes and actual launcher before editing. The editor default is different.
+
+- Keep the staged comparison builds, launchers, uncommitted work and player settings intact. Do not write to the shared DEM junction. Never reset or clean a player's checkout.
+- Read [test isolation](docs/engineering/validation.md) before launching tests. Full scenes require private copies of terrain, foliage, construction and actors, sidecars and isolated settings. Look for absolute output paths. Ensure failed runs terminate.
+- Use the relevant department brief and update the [file register](docs/departments/world-files.json) for new world sources. Check `python tools/project_audit.py`. Distinguish implemented, tested, visually verified and player-approved. Inspect rendered results for visual work and full sequences for movement.
+- For player-facing Wilderness changes update `game/world/wilderness_demo_brief.json` before loading and verify it on screen. Keep the catalogue worker paused.
+- This is a local development workflow. Old watcher, push, branch and shortcut notes below or elsewhere apply to their named generations. They do not direct a branch switch, publish, or shortcut change for Wilderness.
+
+## Historical instructions for comparison builds
+
+Preserve the following build-specific instructions and safeguards when working on those builds.
+
+---
+
 # Tree demo workspace
 
 ## Sky comparison phase — 2026-10-16

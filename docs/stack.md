@@ -1,3 +1,5 @@
+> **Wilderness checkout.** [Status](../STATUS.md) gives the active branch and launcher. The deployment details below describe an earlier environment.
+
 # Possession — Stack & Pipeline
 
 High-level, mostly-static facts about the project's tech and workflow. Tuned technical decisions (chunk sizes, LOD tables, shader thresholds) belong in `.decisions/`, not here.

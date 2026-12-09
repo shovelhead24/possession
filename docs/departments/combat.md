@@ -1,0 +1,23 @@
+# Combat
+
+On-foot control, weapons, aim behaviour, damage, obstruction, explosions and the tactical exchange.
+
+## Current evidence
+
+Squads can select multiple predators. The bolt damage path compares a hit against one manager reference. Test this mismatch with two spawn orders before claiming a fix.
+
+**Read first** — [tree_on_foot](../../game/world/tree_on_foot.gd) · [rebuild_weapons](../../game/world/rebuild_weapons.gd) · [weapon_aim](../../game/world/weapon_aim.gd) · [weapon_obstruction](../../game/world/weapon_obstruction.gd) · [bolts](../../game/world/aliens/bolts.gd) · [warthog_turret](../../game/world/warthog_turret.gd)
+
+[Background and prior work](../../WEAPONS-REBUILD.md)
+
+## Interfaces
+
+UI represents ammo, aim and input. Intelligence chooses targets. Physics supplies impact events. World owns the resulting crater. Judge the sound and visible response alongside the hit.
+
+## Next acceptance check
+
+Run the same engagement on foot and from a vehicle. Track projectile contacts, damage, blocked shots and the player’s opportunity to counter. Repeat with a second predator.
+
+**Candidate scripts** — [check_rebuild_weapons](../../game/benchmarks/check_rebuild_weapons.gd) · [check_weapon_obstruction](../../game/benchmarks/check_weapon_obstruction.gd) · [check_wilderness_hover_weapon](../../game/benchmarks/check_wilderness_hover_weapon.gd)
+
+Inspect the target scene and side effects before running. [Test isolation](../engineering/validation.md) · [Ownership index](README.md)

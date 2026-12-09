@@ -1,0 +1,23 @@
+# Intelligence
+
+Perception, squad tactics, navigation, morale, patrol execution and predator decisions.
+
+## Current evidence
+
+The predator scan timer reuses a positive target. Empty searches can repeat on each eligible tick. Local grids need at least 91 steps at the shared 12-cell ceiling. Check which terrain changes invalidate them.
+
+**Read first** — [manager](../../game/world/aliens/manager.gd) · [navigation](../../game/world/aliens/navigation.gd) · [squad_enemy](../../game/world/aliens/squad_enemy.gd) · [trex](../../game/world/aliens/trex.gd) · [forest_sight](../../game/world/aliens/forest_sight.gd) · [assault_pairs](../../game/world/aliens/assault_pairs.gd)
+
+[Background and prior work](../../AI-DIAGNOSTICS-CRATES.md)
+
+## Interfaces
+
+World supplies surface changes. Operations retains encounter outcomes. Characters and Combat depend on stable attack targets. QA records the actual target and visible cue.
+
+## Next acceptance check
+
+Compare empty, occluded and visible candidates. Log query counts and acquisition delay. Detonate a remote grenade and a local one, then time the first useful path. Check hidden predator versus visible player.
+
+**Candidate scripts** — [check_patrol_replan](../../game/benchmarks/check_patrol_replan.gd) · [check_dynamic_tactics](../../game/benchmarks/check_dynamic_tactics.gd) · [profile_aliens_world](../../game/benchmarks/profile_aliens_world.gd)
+
+Inspect the target scene and side effects before running. [Test isolation](../engineering/validation.md) · [Ownership index](README.md)

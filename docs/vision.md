@@ -1,3 +1,5 @@
+> **Wilderness scope.** [Current design](design/current.md) summarises the active direction. Use the [decision guide](design/decisions.md) to distinguish inherited ambitions from current milestones.
+
 # Possession — Vision
 
 > Current planning baseline (2026-09-12): [core conception](core-conception.md), [campaign and agency](campaign-and-agency.md), [information and companion](information-and-companion.md), and [first operation](first-operation.md) govern new work. The area notes below preserve earlier design and implementation history. Conflicting no-mission/no-authored-graph rules, sky-only map claims, medieval/unarmed-first requirements and exploration-only slice priorities are superseded. Theatre timing remains open; major history is authored. Unrelated implementation facts and technical constraints remain applicable.

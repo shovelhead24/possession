@@ -1,0 +1,23 @@
+# Rendering
+
+Frame cost, shaders, shadows, batching, lighting, texture residency and transitions between levels of detail.
+
+## Current evidence
+
+Rare tree pools are separate from regular tree batches. The earlier comparison collects other MultiMeshes as scatter. Its tree-off case can leave rare trees visible. A single rare LOD change can rebuild pools. Measure before changing it.
+
+**Read first** — [performance_showcases](../../game/world/performance_showcases.gd) · [wilderness_rare_tree_pools](../../game/world/wilderness_rare_tree_pools.gd) · [wilderness_tree_impostor](../../game/world/wilderness_tree_impostor.gd) · [wilderness_tree_impostor_settings](../../game/world/wilderness_tree_impostor_settings.gd) · [weapon_world_lighting](../../game/world/weapon_world_lighting.gd)
+
+[Background and prior work](../../WILDERNESS-TREE-IMPOSTORS.md)
+
+## Interfaces
+
+Environment defines populations, Art defines appearance and UI exposes quality settings. Report memory alongside timing. Preserve sky, haze and lighting of held weapons.
+
+## Next acceptance check
+
+Verify the population of each comparison group, restore original visibility, repeat the control and measure while crossing transition distances. Compare matched frames at native scale and inspect shutdown logs.
+
+**Candidate scripts** — [profile_wilderness_compare](../../game/benchmarks/profile_wilderness_compare.gd) · [check_wilderness_tree_impostors](../../game/benchmarks/check_wilderness_tree_impostors.gd) · [check_wilderness_aa](../../game/benchmarks/check_wilderness_aa.gd)
+
+Inspect the target scene and side effects before running. [Test isolation](../engineering/validation.md) · [Ownership index](README.md)

@@ -1,0 +1,23 @@
+# Operations and campaign
+
+Objectives, communications, forward positions, authored consequences and persistence of encounter outcomes.
+
+## Current evidence
+
+The [sandbox state](../../prototypes/first-operation/mission_state.gd) distinguishes link availability from support supply. The old tactical interaction jumps straight to operational. Wilderness actor streaming alone does not demonstrate mission persistence.
+
+**Read first** — [actor_world](../../game/world/actor_world.gd) · [actor_route](../../game/world/actor_route.gd) · [performance_player_start](../../game/world/performance_player_start.gd)
+
+[Background and prior work](../../docs/first-operation.md)
+
+## Interfaces
+
+Operations decides whether a request succeeds. UI presents the reason and the known map. Intelligence controls individual units. Tools stores the initial layout. Persistent outcomes must survive actor retirement.
+
+## Next acceptance check
+
+Use the [state fixture](../../prototypes/first-operation/test_state.gd) as a reference. Demonstrate offline, linking, connected, exhausted and interrupted states at the relay. Leave, return and verify a local victory remains.
+
+**Candidate scripts** — [check_actor_world](../../game/benchmarks/check_actor_world.gd) · [check_actor_data](../../game/benchmarks/check_actor_data.gd)
+
+Inspect the target scene and side effects before running. [Test isolation](../engineering/validation.md) · [Ownership index](README.md)

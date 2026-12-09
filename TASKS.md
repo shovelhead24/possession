@@ -1,3 +1,5 @@
+> **Earlier operation backlog.** Current sequencing lives in [ROADMAP.md](ROADMAP.md). Check the actual prototype before acting on the list below.
+
 # Active queue — first operation
 
 2026-09-12. The previous catalogue queue is archived at docs/archive/TASKS-before-first-operation.md. The Windows model worker is disabled and paused; it is not executing this list. See docs/brief.md and docs/first-operation.md.

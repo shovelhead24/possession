@@ -1,3 +1,5 @@
+> **Wilderness workflow.** Use [AGENTS.md](AGENTS.md) and [current status](STATUS.md) for this checkout. The following watcher and automatic publishing instructions are historical. Local tests require no push.
+
 # Possession — Claude Instructions
 
 ## Workflow

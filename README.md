@@ -1,3 +1,11 @@
+# Possession | Wilderness
+
+Start at [development status](STATUS.md) for the current scene and [the roadmap](ROADMAP.md) for priorities. [Design](docs/design/current.md) · [Departments](docs/departments/README.md) · [Recovery](docs/engineering/recovery.md) · [Tests](docs/engineering/validation.md)
+
+The watcher instructions below describe an earlier deployment. The development build runs locally with explicit scene and layout paths.
+
+---
+
 # possession
 Open and deep system gameplay and procedural rendering for low spec hardware
 

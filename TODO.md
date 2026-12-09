@@ -1,3 +1,5 @@
+> **Historical scratchpad.** Consult [ROADMAP.md](ROADMAP.md) for current priorities and [STATUS.md](STATUS.md) for build identity.
+
 # Shared TODOs
 
 Cross-session scratchpad for loose ends that don't have a natural home yet — not a duplicate of each area doc's own "Open Questions" section (those are design-space questions; this is "needs a next action"). Prune entries once they're resolved or promoted into a real doc/decision/issue.

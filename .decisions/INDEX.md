@@ -1,3 +1,5 @@
+> **Wilderness scope.** Consult the [decision guide](../docs/design/decisions.md) before applying historical rules. Keep the decisions below as evidence of their original context.
+
 # Decision Index
 
 One line per area file — decisions are the source of truth, this is just a map. Load this, then open only the file(s) you need. Don't grep the whole directory.

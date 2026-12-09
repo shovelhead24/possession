@@ -1,0 +1,23 @@
+# UI and player interaction
+
+Player controls, remapping design, controller focus, device recovery, HUD, reticles, menus, briefings, map interaction and accessible feedback.
+
+## Current evidence
+
+The player learns through equipment, voices, objects and behaviour. Keep ordinary HUD information restrained. Pair essential visual and sound cues with accessible equivalents. A physical map is planned. The field hologram and companion powers remain experiments.
+
+**Read first** — [rebuild_controller](../../game/world/rebuild_controller.gd) · [rebuild_devices](../../game/world/rebuild_devices.gd) · [weapon_reticle](../../game/world/weapon_reticle.gd) · [workshop_loading](../../game/world/workshop_loading.gd) · [vehicle_menu](../../game/world/vehicle_menu.gd) · [wilderness_graphics](../../game/world/wilderness_graphics.gd)
+
+[Background and prior work](../../docs/information-and-companion.md)
+
+## Interfaces
+
+For a relay, Operations supplies link and support state. UI owns the words, symbols, prompts, audio acknowledgement and interaction. Art supplies the moving antenna. Rendering ensures legibility. Tools owns editor commands and QA owns diagnostic capture. Combat owns aim behaviour.
+
+## Next acceptance check
+
+At 1366×768 test keyboard, mouse and controller through briefing, menu, vehicle and return to walking. Check focus after disconnect, no input leaking through menus, immediate ammo updates and readable prompts. Test link lost versus asset unavailable with sound muted and without colour cues.
+
+**Candidate scripts** — [check_rebuild_devices](../../game/benchmarks/check_rebuild_devices.gd) · [check_rebuild_controller](../../game/benchmarks/check_rebuild_controller.gd) · [check_cloud_review_ui](../../game/benchmarks/check_cloud_review_ui.gd)
+
+Inspect the target scene and side effects before running. [Test isolation](../engineering/validation.md) · [Ownership index](README.md)
