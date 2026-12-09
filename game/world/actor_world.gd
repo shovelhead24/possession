@@ -92,13 +92,18 @@ func spawn_actor(record: Dictionary) -> bool:
 		node.authored_route=preload("res://world/actor_route.gd").new();node.authored_route.configure(record);node.authored_route.restore(state.get("route",{}))
 		node.set_meta("actor_id",record.id);arena.aliens.add_child(node)
 		if state.get("health")!=null: node.health=state.health;node.update_health_label()
-	else:
-		var pose=Transform3D(Ring.tangent_basis(hit.position,deg_to_rad(record.yaw)),hit.position+Ring.up_at(hit.position)*.3)
-		node=preload("res://world/rebuild_tank_factory.gd").create(arena.vehicle_kit,pose) if record.kind=="tank" else arena.vehicle_kit.create_authored_vehicle(pose)
-		if record.kind!="tank": node.actor_impact.connect(func(body,where,relative,normal):
-			if is_instance_valid(body) and body.has_method("vehicle_impact"): body.vehicle_impact(node,where,relative,normal))
+	elif Store.is_vehicle(record.kind):
+		var start: Vector3=state.get("position",hit.position+Ring.up_at(hit.position)*(.9 if record.kind=="ghost" else .3))
+		var pose=Transform3D(Ring.tangent_basis(hit.position,deg_to_rad(record.yaw)),start)
+		if record.kind=="tank":node=preload("res://world/rebuild_tank_factory.gd").create(arena.vehicle_kit,pose)
+		elif record.kind=="warthog":
+			node=arena.vehicle_kit.create_authored_vehicle(pose)
+			node.actor_impact.connect(func(body,where,relative,normal):
+				if is_instance_valid(body) and body.has_method("vehicle_impact"):body.vehicle_impact(node,where,relative,normal))
+		else:node=preload("res://world/wilderness_vehicle_factory.gd").create(record.kind,arena.vehicle_kit,pose)
 		var route=preload("res://world/actor_route.gd").new();route.configure(record);route.restore(state.get("route",{}));routes[record.id]=route
 		node.set_meta("actor_id",record.id)
+	else:return false
 	node.global_basis=state.get("basis",Ring.tangent_basis(hit.position,deg_to_rad(record.yaw)))
 	node.reset_physics_interpolation();live[record.id]=node;return true
 func _physics_process(delta: float) -> void:
@@ -115,6 +120,7 @@ func _physics_process(delta: float) -> void:
 		if car==arena.vehicle_kit.car and arena.vehicle_kit.driving: continue
 		var ready=not arena.aliens.paused() and arena.aliens.resident(car.global_position)
 		car.gravity_up=Ring.up_at(car.global_position);car.set_stream_ready(ready)
+		if car.has_method("set_strafe"):car.set_strafe(0)
 		car.controlled=false;car.set_controls(0,0,true);car.set_meta("patrol_status","PARKED")
 		var record: Dictionary=applied[id]
 		if not ready: car.set_meta("patrol_status","SUSPENDED");continue
@@ -131,7 +137,9 @@ func _physics_process(delta: float) -> void:
 		car.set_meta("patrol_status","DRIVING" if supported else "TERRAIN AHEAD UNLOADED")
 		car.controlled=true;car.set_controls(clampf((limit-speed)*.3,0,1) if supported else 0,clampf(heading*1.8,-1,1),not supported or speed>limit+1)
 func stream_actors() -> void:
-	var camera=arena.camera.global_position;var counts={"trex":0,"warthog":0,"tank":0,"crate":0}
+	var camera=arena.camera.global_position;var counts={"trex":0,"crate":0}
+	var limits={"trex":2,"crate":8}
+	for kind in Store.VEHICLE_LIMITS:counts[kind]=0;limits[kind]=Store.VEHICLE_LIMITS[kind]
 	for id in live.keys():
 		var node=live[id]
 		if not is_instance_valid(node): retire(id);continue
@@ -145,7 +153,7 @@ func stream_actors() -> void:
 		if record.kind not in counts or not record.enabled or live.has(record.id) or snapshots.get(record.id,{}).get("dead",false): continue
 		var p: Vector3=snapshots.get(record.id,{}).get("position",Store.point(record.p))
 		if p.distance_to(camera)>280: continue
-		if counts[record.kind]>={"trex":2,"warthog":4,"tank":2,"crate":8}[record.kind]: pending+=1;continue
+		if counts[record.kind]>=limits[record.kind]: pending+=1;continue
 		# At most one heavyweight rig is instantiated in a streaming tick.
 		if spawn_actor(record): break
 	arena.aliens.trex=null

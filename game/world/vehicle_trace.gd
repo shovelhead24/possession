@@ -16,6 +16,7 @@ var passive_sample_interval := 0.0
 var passive_physics_elapsed := 0.0
 var context_elapsed := INF
 var cached_context := {}
+var probe_query := PhysicsRayQueryParameters3D.new()
 
 func write_event(event: String, data: Dictionary) -> void:
 	arena.trace_edit(event,data)
@@ -96,25 +97,35 @@ func _physics_process(delta: float) -> void:
 		var wheels: Array=[]
 		var corners: Variant=body.get("corners")
 		if corners is Array:
+			# Every wheel still probes its previous contact. Reuse the query and
+			# fetch body-wide inputs once instead of allocating them per wheel.
+			var vehicle_key := str(body.get_instance_id())+":"
+			var body_up: Vector3=body.global_basis.y
+			var frozen: bool=body.freeze
+			var mask: Variant=body.get("suspension_mask")
+			probe_query.collision_mask=int(mask) if mask!=null else 1|4
+			probe_query.exclude=[body.get_rid()]+body.suspension_exclusions
+			var space: PhysicsDirectSpaceState3D=body.get_world_3d().direct_space_state
 			for i in corners.size():
 				var c: Dictionary=corners[i]
-				var key := str(body.get_instance_id())+":"+str(i)
+				var key := vehicle_key+str(i)
 				var grounded: bool=c.get("grounded",false)
 				var contact: Vector3=c.get("contact",Vector3.ZERO)
-				var old: Dictionary=previous.get(key,{})
-				var probe: Dictionary={"tested":false}
-				if old.get("grounded",false) and not body.freeze:
-					var q := PhysicsRayQueryParameters3D.create(old.contact+body.global_basis.y,old.contact-body.global_basis.y*2,int(body.get("suspension_mask")) if body.get("suspension_mask")!=null else 1|4)
-					q.exclude=[body.get_rid()];q.exclude+=body.suspension_exclusions
-					var hit: Dictionary=body.get_world_3d().direct_space_state.intersect_ray(q)
+				var old: Dictionary=previous[key] if previous.has(key) else {}
+				var probe: Dictionary
+				if old.get("grounded",false) and not frozen:
+					probe_query.from=old.contact+body_up
+					probe_query.to=old.contact-body_up*2
+					var hit: Dictionary=space.intersect_ray(probe_query)
 					probe={"tested":true,"hit":not hit.is_empty()}
 					if not hit.is_empty():
 						probe.height_delta=hit.position.y-old.contact.y
 						probe.collider_id=hit.collider_id
 						probe.collider_layer=hit.collider.collision_layer
+				else:probe={"tested":false}
 				wheels.append({"index":i,"grounded":grounded,"contact":vector(contact) if grounded else null,"normal":vector(c.get("trace_normal",Vector3.ZERO)),"collider_id":c.get("trace_collider",0),"travel":c.travel,"travel_delta":float(c.travel)-float(old.get("travel",c.travel)),"compression":c.compression,"omega":c.get("omega",0),"slip":c.get("slip",0),"same_point_probe":probe})
-				previous[key]={"grounded":grounded,"contact":contact,"travel":c.travel}
-				wheels[-1].merge(c.get("trace_forces",{}))
+				old.grounded=grounded;old.contact=contact;old.travel=c.travel;previous[key]=old
+				if c.has("trace_forces"):wheels[-1].merge(c.trace_forces)
 		var limit: float=body.stream_speed_limit
 		bodies.append({"id":body.get_instance_id(),"name":str(body.name),"position":vector(body.global_position),"velocity":vector(body.linear_velocity),"angular_velocity":vector(body.angular_velocity),"speed_limit":limit if is_finite(limit) else null,"stream_braking":body.stream_braking,"suspended":body.streaming_suspended,"frozen":body.freeze,"controlled":body.controlled,"throttle":body.throttle,"turn":body.turn,"braking":body.braking,"balanced_braking":body.balanced_braking,"wheels":wheels})
 		bodies[-1].stream_brake_amount=body.stream_brake_amount

@@ -3,6 +3,7 @@ extends Node3D
 const Lizard=preload("res://world/aliens/lizard_actor.gd")
 const Rex=preload("res://world/aliens/trex.gd")
 const Ring=preload("res://world/terrain_drive_ring.gd")
+const Actors=preload("res://world/actor_store.gd")
 var kind := ""
 func _init():set_meta("floating_origin_root",true)
 func configure(value: String, arena: Node3D) -> void:
@@ -18,6 +19,8 @@ func configure(value: String, arena: Node3D) -> void:
 			visual.set_process(false)
 	elif kind=="warthog":
 		if arena.vehicle_kit.actor_template: add_child(arena.vehicle_kit.actor_template.instantiate())
+	elif Actors.is_vehicle(kind) and kind!="tank":
+		add_child(preload("res://world/wilderness_vehicle_models.gd").build(kind))
 	elif kind=="tank":
 		var factory=preload("res://world/rebuild_tank_factory.gd");factory.prepare()
 		var model=factory.template.instantiate();add_child(model);preload("res://world/tank_finish.gd").apply(model)

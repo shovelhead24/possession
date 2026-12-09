@@ -12,6 +12,8 @@ var wind_variants: Array=[]
 var wind_preset=2
 var wind_field: Texture2D
 var wind_grove: Node3D
+var forest_mix: Node
+var coverage_msaa=-1
 func clear_wind_grove():
 	if is_instance_valid(wind_grove):wind_grove.queue_free()
 	wind_grove=null
@@ -44,6 +46,15 @@ func register_wind(material: ShaderMaterial):
 	material.set_shader_parameter("wind_field",wind_field)
 	material.set_shader_parameter("tree_bend_gain",3.0)
 	wind_materials.append(material)
+func register_tree_mesh(mesh: Mesh):
+	for surface in mesh.get_surface_count():
+		var material=mesh.surface_get_material(surface)
+		if material is ShaderMaterial:register_wind(material)
+	if mesh.has_meta("wilderness_transition"):
+		var transition: Mesh=mesh.get_meta("wilderness_transition")
+		for surface in transition.get_surface_count():
+			var material=transition.surface_get_material(surface)
+			if material is ShaderMaterial:register_wind(material)
 func set_grass_scale(metres: float):
 	for material in terrain_materials:material.set_shader_parameter("tile_metres",metres)
 func set_grass_sample(index: int):
@@ -56,14 +67,15 @@ func setup(owner_arena: Node3D):
 	for name in arena.trees.names:
 		var levels=[]
 		for level in 4:
-			var mesh=preload("res://world/showcase_wind_assets.gd").prepare(arena.trees.variants[name][level],level)
-			for surface in mesh.get_surface_count():
-				var material=mesh.surface_get_material(surface)
-				if material is ShaderMaterial:register_wind(material)
+			var mesh=preload("res://world/showcase_wind_assets.gd").prepare(arena.trees.variants[name][level],level,arena.trees.variants[name][2])
+			register_tree_mesh(mesh)
 			levels.append(mesh)
 		# Once motion is fully faded, retain the original cheapest static cards.
+		if arena.trees.variants[name][3].has_meta("wilderness_impostor"):register_tree_mesh(arena.trees.variants[name][3])
 		levels.append(arena.trees.variants[name][3])
 		wind_variants.append(levels)
+	if arena.has_method("wilderness_tree_variation") and arena.trees.names.size()>=10:
+		forest_mix=preload("res://world/wilderness_forest_mix.gd").new();add_child(forest_mix);forest_mix.setup(self)
 	if not FileAccess.file_exists(ROOT+"manifest.json"):return
 	sites=JSON.parse_string(FileAccess.get_file_as_string(ROOT+"manifest.json"))
 	for site in sites:
@@ -80,10 +92,12 @@ func setup(owner_arena: Node3D):
 				var ground_material=child.mesh.surface_get_material(0)
 				if not terrain_materials.has(ground_material):terrain_materials.append(ground_material)
 			if not child is MultiMeshInstance3D:continue
+			child.physics_interpolation_mode=Node.PHYSICS_INTERPOLATION_MODE_OFF
 			var mm=child.multimesh
 			if mm.mesh.get_aabb().size.y>5.0:
 				for j in mm.instance_count:
 					var xf=mm.get_instance_transform(j);xf.basis=xf.basis.scaled(Vector3.ONE*10.0);mm.set_instance_transform(j,xf)
+				if forest_mix:forest_mix.register_source(child,instances.size()-1);continue
 				var species=tree_batches.size()%arena.trees.names.size()
 				mm.mesh=wind_variants[species][3]
 				child.extra_cull_margin=12.0
@@ -97,6 +111,7 @@ func setup(owner_arena: Node3D):
 		var tour=arena.cloud_review.viewpoints
 		tour.entries.append({"name":site.name,"kind":"showcase","index":instances.size()-1})
 		tour.picker.add_item(site.name)
+	if forest_mix:forest_mix.finalize_sources();forest_mix.build_ui()
 	var column=arena.cloud_review.viewpoints.picker.get_parent()
 	var label=Label.new();label.text="Wilderness ground texture / live scale comparison";column.add_child(label)
 	var row=HBoxContainer.new();column.add_child(row)
@@ -126,15 +141,35 @@ func _process(delta: float):
 	refresh-=delta
 	if refresh>0 or not arena or not arena.camera:return
 	refresh=.25
+	var current_msaa=int(arena.get_viewport().msaa_3d!=Viewport.MSAA_DISABLED)
+	if current_msaa!=coverage_msaa:
+		coverage_msaa=current_msaa
+		for material in wind_materials:
+			if material.shader.has_meta("rare_sparse_coverage"):material.set_shader_parameter("coverage_msaa",bool(current_msaa))
 	var coord=Ring.coordinates(arena.camera.global_position)
 	for i in instances.size():
 		instances[i].visible=Vector2(coord.x-sites[i].arc,coord.z-sites[i].lateral).length()<6800.0
+	if forest_mix:forest_mix.rare_pools.update_lods()
 	for batch in tree_batches:
 		if not batch.node.is_visible_in_tree():continue
 		var distance=arena.camera.global_position.distance_to(batch.node.global_position)
+		var farthest=distance
+		if batch.has("lod_bounds"):
+			farthest=0.0
+			var local: Vector3=batch.node.to_local(arena.camera.global_position)
+			var bounds: AABB=batch.lod_bounds
+			distance=arena.camera.global_position.distance_to(batch.node.to_global(local.clamp(bounds.position,bounds.end)))
+			for x in [bounds.position.x,bounds.end.x]:
+				for y in [bounds.position.y,bounds.end.y]:
+					for z in [bounds.position.z,bounds.end.z]:farthest=maxf(farthest,arena.camera.global_position.distance_to(batch.node.to_global(Vector3(x,y,z))))
 		var level=2 if distance<240 else (3 if distance<1800 else 4)
+		var impostor: Mesh=wind_variants[batch.species][3]
+		if impostor.has_meta("wilderness_transition"):
+			# The combined mesh exists only while any roots in this batch occupy
+			# the fade band. It never creates a second MultiMesh or SDF owner.
+			level=5 if distance<260 and farthest>220 else (2 if farthest<=220 else (3 if distance<1800 else 4))
 		if level!=batch.lod:
-			batch.node.multimesh.mesh=wind_variants[batch.species][level];batch.lod=level
+			batch.node.multimesh.mesh=impostor.get_meta("wilderness_transition") if level==5 else wind_variants[batch.species][level];batch.lod=level
 func viewpoint(index: int) -> Dictionary:
 	var site=sites[index]
 	return {"eye":Ring.point(site.arc+site.eye[0],site.base+site.eye[1],site.lateral+site.eye[2]),"target":Ring.point(site.arc+site.target[0],site.base+site.target[1],site.lateral+site.target[2])}

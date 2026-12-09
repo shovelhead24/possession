@@ -38,6 +38,11 @@ var outline: MeshInstance3D
 var preview_clock := 0.0
 var displayed_revision := -1
 var syncing := false
+var palette_category := "Core & working doors"
+var palette_query := ""
+var palette_search: LineEdit
+var palette_count: Label
+var palette_buttons: Array[Button]=[]
 func origin_shifted(delta: Vector3):
 	super.origin_shifted(delta)
 	outline.position=Vector3.ZERO;edge_guide.position=Vector3.ZERO
@@ -91,11 +96,19 @@ func build_ui() -> void:
 	heading(column,"CONSTRUCTION  /  F1")
 	if arena.get("collision_debug"): arena.collision_debug.add_toggle(column)
 	button(column,"← Terrain & trees",select_tool.bind("hill"))
+	var categories=["All parts","Core & working doors"]+Parts.Catalog.CATEGORIES
+	options(column,"Category",categories,maxi(0,categories.find(palette_category)),func(i):palette_category=categories[i];filter_palette())
+	palette_search=LineEdit.new();palette_search.placeholder_text="Search all parts…";palette_search.clear_button_enabled=true;palette_search.text=palette_query;column.add_child(palette_search)
+	palette_search.text_changed.connect(func(value):palette_query=value;filter_palette())
+	palette_count=Label.new();column.add_child(palette_count)
 	var palette := GridContainer.new();palette.columns=2;column.add_child(palette)
 	for kind in Parts.NAMES:
 		var title: String=Parts.NAMES[kind].split(" · ")[0]
 		if kind in ["floor","floor_large"]: title="Floor 4 × 4" if kind=="floor" else "Floor 8 × 8"
 		var node := button(palette,title,start_new.bind(kind));node.tooltip_text=Parts.NAMES[kind]
+		node.clip_text=true;node.custom_minimum_size.x=150;node.set_meta("part_kind",kind)
+		node.tooltip_text+="\n"+Parts.category(kind);palette_buttons.append(node)
+	filter_palette()
 	var actions := HBoxContainer.new();column.add_child(actions)
 	button(actions,"Select",cancel_preview);button(actions,"Move [G]",start_move.bind(false));button(actions,"Copy",start_move.bind(true))
 	selection_text=Label.new();selection_text.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART;selection_text.custom_minimum_size.x=310;column.add_child(selection_text)
@@ -147,11 +160,23 @@ func build_ui() -> void:
 	button(layout_tab,"Reload development changes [Ctrl+F6]",func(): arena.dev_reload.request())
 	button(layout_tab,"Return to play  [F1]",toggle)
 	build_info=Label.new();screen.add_child(build_info);build_info.position=Vector2(16,16)
-	build_info.text="CONSTRUCTION\nChoose a part → aim → click to place\nClick selects · Shift-click adds to selection\nG move · Ctrl+D copy · Delete remove\nQ / E rotate yaw · Shift-wheel raise / lower\nRMB + WASD fly · Space / Ctrl up / down\nEsc cancels · Ctrl+Z / Y undo / redo"
+	build_info.text="CONSTRUCTION\nChoose a part → aim → click to place\nClick selects · Shift-click adds to selection\nG move · Ctrl+D copy · Delete remove\nQ / E rotate yaw · Shift-wheel raise / lower\nRMB + WASD fly · Space / Ctrl up / down\nEsc cancels · Ctrl+Z / Y undo / redo\nIn play: aim at a door · F / controller X opens or closes"
+	build_notice.position.y=build_info.position.y+build_info.get_combined_minimum_size().y+16
 	build_info.add_theme_color_override("font_shadow_color",Color.BLACK);build_info.add_theme_constant_override("shadow_offset_x",1);build_info.add_theme_constant_override("shadow_offset_y",1)
 	center_marker=Label.new();center_marker.text="⊕";center_marker.add_theme_font_size_override("font_size",28)
 	center_marker.mouse_filter=Control.MOUSE_FILTER_IGNORE;screen.add_child(center_marker);center_marker.hide()
 	build_panel.hide();build_info.hide();build_notice.hide()
+
+func filter_palette() -> void:
+	var needle=palette_search.text.strip_edges().to_lower()
+	var count=0
+	for node in palette_buttons:
+		var kind: String=node.get_meta("part_kind")
+		var category_name=Parts.category(kind)
+		var matches_category=not needle.is_empty() or palette_category=="All parts" or palette_category==category_name
+		node.visible=matches_category and (needle.is_empty() or needle in (Parts.NAMES[kind]+" "+category_name).to_lower())
+		if node.visible:count+=1
+	palette_count.text="%d shown · %d parts · 4 m structure module" % [count,Parts.NAMES.size()]
 
 func select_tool(kind: String) -> void:
 	if is_instance_valid(forge): cancel_preview()
@@ -281,8 +306,7 @@ func update_preview(hit: Dictionary) -> void:
 	for i in draft.size():
 		var item: Dictionary=draft[i].duplicate(true);Store.set_pose(item,delta*Store.pose(item));preview_records.append(item)
 		preview_nodes[i].transform=Store.pose(item);preview_nodes[i].show()
-	var coord := Ring.coordinates(pose.origin);var tile := Vector2i(floori(coord.x/200),floori(coord.z/200))
-	valid_preview=arena.tile_entries.has(tile) and (phased or forge.clear_placement(preview_records,selection if moving else []))
+	valid_preview=preview_records.all(func(item):return forge.terrain_ready(Store.pose(item).origin)) and (phased or forge.clear_placement(preview_records,selection if moving else []))
 	for i in preview_nodes.size(): preview_nodes[i].material_override=preview_colors[preview_records[i].finish] if valid_preview else preview_material
 	forge.store.notice="Click to place · %s" % (("face centres snapped" if center_selected else ("nearest edge aligned" if edge_selected else "face snapped")) if snapping else "grid %.2f m" % grid) if valid_preview else "Blocked: use loaded terrain or enable Phased placement."
 func commit_preview() -> bool:

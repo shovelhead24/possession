@@ -16,7 +16,7 @@ func signature() -> String:
 	# precision instead of treating that harmless reload noise as an edit.
 	var canonical := []
 	for record in records:
-		canonical.append([record.id,roundi(record.x*1000000),roundi(record.z*1000000),roundi(record.y*1000000),roundi(record.height*1000000),roundi(record.yaw*1000000),record.species])
+		canonical.append([record.id,roundi(record.x*1000000),roundi(record.z*1000000),roundi(record.y*1000000),roundi(record.height*1000000),roundi(record.yaw*1000000),record.species,record.get("terrain_support","")])
 	return JSON.stringify(canonical)
 
 func unsaved() -> bool:
@@ -75,7 +75,12 @@ func load_saved(species: Array, initial := false) -> bool:
 		if id<1 or float(id)!=float(entry.id) or ids.has(id) or absf(entry.x)>40000000 or absf(entry.z)>50000 or absf(entry.y)>100000 or entry.height<.05 or entry.height>5 or absf(entry.yaw)>TAU:
 			notice="Invalid grass placement; current grass retained.";return false
 		ids[id]=true
-		loaded.append({"id":id,"x":float(entry.x),"z":float(entry.z),"y":float(entry.y),"height":float(entry.height),"yaw":float(entry.yaw),"species":entry.species})
+		var support: Variant=entry.get("terrain_support","")
+		if not support is String or (not support.is_empty() and (support.length()!=64 or not support.is_valid_hex_number(false))):
+			notice="Invalid grass terrain support; current grass retained.";return false
+		var record={"id":id,"x":float(entry.x),"z":float(entry.z),"y":float(entry.y),"height":float(entry.height),"yaw":float(entry.yaw),"species":entry.species}
+		if not support.is_empty():record.terrain_support=support
+		loaded.append(record)
 	if not initial: begin()
 	records=loaded
 	for entry in records: next_id=maxi(next_id,entry.id+1)

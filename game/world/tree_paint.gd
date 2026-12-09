@@ -25,6 +25,7 @@ var stream_retirement_scan_required := true
 var stream_retirement_scan_count := 0
 var weapon_max_height := 0.0
 var density_field: RefCounted
+var variant_distribution: RefCounted
 
 func prepare_density() -> void:
 	density_field=preload("res://world/tree_density_field.gd").new()
@@ -51,6 +52,7 @@ func setup(owner_arena: Node3D) -> void:
 	store.load_saved(names,true);sync_records()
 
 func sync_records() -> void:
+	if variant_distribution and variant_distribution.has_method("sync_painted"):variant_distribution.sync_painted(store.records)
 	if density_field: density_field.sync(store.records)
 	cells.clear();records_by_id.clear();record_indices.clear();occupied.clear()
 	for index in store.records.size(): index_record(store.records[index],index)
@@ -180,6 +182,7 @@ func activate_pending() -> void:
 	if changed: rebuild_candidates();dirty=true
 
 func remove_record(id: int) -> void:
+	if variant_distribution and variant_distribution.has_method("remove_record"):variant_distribution.remove_record(id)
 	if density_field: density_field.remove(id)
 	var record: Dictionary=records_by_id[id];var point := Vector2(record.x,record.z)
 	var cell := Vector2i((point/CELL_SIZE).floor());cells[cell].erase(id)
@@ -248,6 +251,7 @@ func release() -> void:
 	released=true
 
 func register_painted_item(record: Dictionary, item: Dictionary) -> void:
+	if variant_distribution and variant_distribution.has_method("add_record"):variant_distribution.add_record(record)
 	index_record(record,store.records.size());store.records.append(record);store.next_id+=1
 	by_id[record.id]=item
 	# Paint hits can be up to 800 m from the camera, beyond VIEW_RADIUS.
@@ -277,7 +281,9 @@ func _physics_process(delta: float) -> void:
 			if crowded(point): continue
 			var terrain_key := Vector2i((point/200.0).floor())
 			if not arena.tile_entries.has(terrain_key): continue
-			var variant: int=settings.species if settings.species>=0 else rng.randi_range(0,names.size()-1)
+			var variant: int=settings.species if settings.species>=0 else (variant_distribution.pick(point) if variant_distribution else rng.randi_range(0,names.size()-1))
+			if variant_distribution and variant_distribution.has_method("allows") and not variant_distribution.allows(point,variant):
+				store.notice="This rare shape is already nearby. Move farther away or choose another shape.";continue
 			var record := {"id":store.next_id,"x":float(point.x),"z":float(point.y),"height":float(settings.height*rng.randf_range(.8,1.2)),"yaw":float(rng.randf()*TAU),"species":names[variant]}
 			var item := make_item(record);ground(item)
 			if not item.valid: continue

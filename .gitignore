@@ -1,6 +1,11 @@
 # macOS artifacts
 .DS_Store
 
+# Engine caches, local validation layouts, and GLTF texture extraction copies.
+.godot/
+/sky-test
+/game/assets/performance_trees/pine_lods_*.png
+
 # Personal Claude Code overrides (permissions, local prefs)
 .claude/settings.local.json
 

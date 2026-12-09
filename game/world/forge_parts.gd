@@ -1,9 +1,45 @@
 extends RefCounted
 ## Shared, centred modular meshes and matching analytic collision shapes.
 static var cache := {}
+const Catalog=preload("res://world/forge_structure_catalog.gd")
+const Civil=preload("res://world/forge_structure_civil.gd")
+const Architecture=preload("res://world/forge_structure_architecture.gd")
 const COLOR_NAMES := ["Stone","Steel","Sand","White","Red","Orange","Yellow","Green","Teal","Blue","Purple","Charcoal"]
 const COLORS := [Color(.53,.57,.60),Color(.22,.29,.35),Color(.65,.55,.38),Color(.88,.90,.92),Color(.75,.12,.12),Color(.95,.35,.07),Color(.95,.76,.1),Color(.18,.55,.25),Color(.08,.58,.58),Color(.12,.32,.8),Color(.5,.18,.7),Color(.08,.095,.11)]
-const NAMES := {"wall":"Wall · 4 × 3 m","wall_long":"Long wall · 8 × 3 m","door":"Doorway · 2 m opening","window":"Window wall","floor":"Floor · 4 × 4 m","floor_large":"Floor · 8 × 8 m","ramp":"Ramp · 4 m / 2 m rise","block":"Block · 2 m","pillar":"Pillar · 3 m","building":"Building · 12 × 14 m"}
+const CORE_NAMES := {"wall":"Wall · 4 × 3 m","wall_long":"Long wall · 8 × 3 m","door":"Doorway · 2 m opening","door_sliding":"Sliding door · 4 × 3 m","door_hinged":"Hinged door · 4 × 3 m","window":"Window wall","floor":"Floor · 4 × 4 m","floor_large":"Floor · 8 × 8 m","ramp":"Ramp · 4 m / 2 m rise","block":"Block · 2 m","pillar":"Pillar · 3 m","building":"Building · 12 × 14 m"}
+static var NAMES: Dictionary=all_names()
+
+static func all_names() -> Dictionary:
+	var result=CORE_NAMES.duplicate()
+	for entry in Catalog.ENTRIES:result[entry.id]=entry.name
+	return result
+
+static func category(kind: String) -> String:
+	var entry=Catalog.find(kind)
+	return entry.category if not entry.is_empty() else "Core & working doors"
+
+static func structure_part(entry: Dictionary) -> Dictionary:
+	var pieces: Array=Civil.build(entry)
+	if pieces.is_empty():pieces=Architecture.build(entry)
+	assert(not pieces.is_empty(),"Missing structure recipe: "+entry.id)
+	var bounds=AABB();var first=true
+	for piece in pieces:
+		for vertex in piece.mesh.get_faces():
+			var point: Vector3=piece.pose*vertex
+			bounds=AABB(point,Vector3.ZERO) if first else bounds.expand(point);first=false
+	var center=bounds.get_center()
+	for piece in pieces:piece.pose.origin-=center
+	var mesh=ArrayMesh.new();var slots=[]
+	for glass in [false,true]:
+		var surface=SurfaceTool.new();surface.begin(Mesh.PRIMITIVE_TRIANGLES);var count=0
+		for piece in pieces:
+			if piece.get("glass",false)!=glass:continue
+			surface.append_from(piece.mesh,0,piece.pose);count+=1
+		if count:surface.commit(mesh);slots.append("glass" if glass else "solid")
+	return {"mesh":mesh,"size":mesh.get_aabb().size,"pieces":pieces,"slots":slots,"catalogue":true}
+
+static func is_door(kind: String) -> bool:
+	return kind in ["door_sliding","door_hinged"]
 
 static func box(size: Vector3, position := Vector3.ZERO) -> Dictionary:
 	var shape := BoxShape3D.new();shape.size=size
@@ -11,6 +47,9 @@ static func box(size: Vector3, position := Vector3.ZERO) -> Dictionary:
 
 static func get_part(kind: String) -> Dictionary:
 	if cache.has(kind): return cache[kind]
+	var entry=Catalog.find(kind)
+	if not entry.is_empty():
+		var part=structure_part(entry);cache[kind]=part;return part
 	var pieces: Array=[];var size := Vector3.ONE
 	match kind:
 		"wall": size=Vector3(4,3,.25);pieces=[box(size)]
@@ -19,9 +58,14 @@ static func get_part(kind: String) -> Dictionary:
 		"floor_large": size=Vector3(8,.25,8);pieces=[box(size)]
 		"block": size=Vector3(2,2,2);pieces=[box(size)]
 		"pillar": size=Vector3(.5,3,.5);pieces=[box(size)]
-		"door":
+		"door", "door_sliding", "door_hinged":
 			size=Vector3(4,3,.25)
 			pieces=[box(Vector3(1,3,.25),Vector3(-1.5,0,0)),box(Vector3(1,3,.25),Vector3(1.5,0,0)),box(Vector3(2,.5,.25),Vector3(0,1.25,0))]
+			# Previews and placement checks use the closed pose. Nearby moving
+			# doors are rendered and collided by forge_door.gd at runtime.
+			if kind=="door_sliding":
+				for x in [-.49,.49]:pieces.append(box(Vector3(.98,2.4,.14),Vector3(x,-.25,0)))
+			elif kind=="door_hinged":pieces.append(box(Vector3(1.94,2.4,.16),Vector3(0,-.25,0)))
 		"window":
 			size=Vector3(4,3,.25)
 			pieces=[box(Vector3(1,3,.25),Vector3(-1.5,0,0)),box(Vector3(1,3,.25),Vector3(1.5,0,0)),box(Vector3(2,.75,.25),Vector3(0,1.125,0)),box(Vector3(2,1,.25),Vector3(0,-1,0))]

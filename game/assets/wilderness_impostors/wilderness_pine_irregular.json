@@ -1,0 +1,424 @@
+{
+  "capture": {
+    "azimuth": "i*TAU/8; 0=+Z",
+    "foliage_tint_included": true,
+    "mips": "native LOD2 alpha masks at each view/resolution (256/128/64/32/16/8/4), coverage-weighted colour/normal, alpha-edge bleed",
+    "neutral_colour": true,
+    "normal_alpha": "1 foliage, 0 bark; coverage in albedo alpha",
+    "normal_rgb": "object_space_normal*.5+.5",
+    "readback": "two explicit offscreen draws; encoded-premultiplied native colour unassociated before storing",
+    "supersample_texture_lod_bias": 2.0,
+    "up": "+Y"
+  },
+  "center": [
+    0.0,
+    0.5,
+    0.0
+  ],
+  "cut": 0.45,
+  "elevations": [
+    0.0,
+    35.0,
+    70.0
+  ],
+  "frame_size": 1.3900426940918,
+  "gutter": 8,
+  "id": "wilderness_pine_irregular",
+  "max_mip_level": 6,
+  "mesh_signature": "af9653ee7673d3b4eb347d1f92f0cf00654d05135e090296b27de28682138207",
+  "schema": 1,
+  "signature": "5f7290aa8ed6676d471311457c82e9104a525aee6d6997e81a85fa3c9150d5b9",
+  "source": "Pine_medium_1",
+  "source_file": "res://assets/performance_trees/pine_lods.glb",
+  "source_lod": 2,
+  "source_sha256": "5471eebff730c7d60bf073d9a63b31a02e0f3e411d103b7e7332d3459b4b15f0",
+  "supersample": 4,
+  "tile_size": 256,
+  "tiles": [
+    {
+      "elevation": 0.0,
+      "foliage_pixels": 1627,
+      "native_mip_coverage": [
+        0.033172607421875,
+        0.02587890625,
+        0.013916015625,
+        0.0048828125,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "supersampled_coverage": 0.0323028564453125,
+      "supersampled_covered_pixels": 2117,
+      "view": 0
+    },
+    {
+      "elevation": 0.0,
+      "foliage_pixels": 1576,
+      "native_mip_coverage": [
+        0.032012939453125,
+        0.025390625,
+        0.012939453125,
+        0.001953125,
+        0.00390625,
+        0.0,
+        0.0
+      ],
+      "supersampled_coverage": 0.0312042236328125,
+      "supersampled_covered_pixels": 2045,
+      "view": 1
+    },
+    {
+      "elevation": 0.0,
+      "foliage_pixels": 1461,
+      "native_mip_coverage": [
+        0.029449462890625,
+        0.0235595703125,
+        0.0126953125,
+        0.005859375,
+        0.00390625,
+        0.0,
+        0.0
+      ],
+      "supersampled_coverage": 0.0294342041015625,
+      "supersampled_covered_pixels": 1929,
+      "view": 2
+    },
+    {
+      "elevation": 0.0,
+      "foliage_pixels": 1514,
+      "native_mip_coverage": [
+        0.030029296875,
+        0.02532958984375,
+        0.012939453125,
+        0.0078125,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "supersampled_coverage": 0.029937744140625,
+      "supersampled_covered_pixels": 1962,
+      "view": 3
+    },
+    {
+      "elevation": 0.0,
+      "foliage_pixels": 1628,
+      "native_mip_coverage": [
+        0.0330352783203125,
+        0.0252685546875,
+        0.01416015625,
+        0.0029296875,
+        0.00390625,
+        0.0,
+        0.0
+      ],
+      "supersampled_coverage": 0.0323028564453125,
+      "supersampled_covered_pixels": 2117,
+      "view": 4
+    },
+    {
+      "elevation": 0.0,
+      "foliage_pixels": 1567,
+      "native_mip_coverage": [
+        0.0316925048828125,
+        0.0247802734375,
+        0.01220703125,
+        0.0029296875,
+        0.0078125,
+        0.0,
+        0.0
+      ],
+      "supersampled_coverage": 0.0312042236328125,
+      "supersampled_covered_pixels": 2045,
+      "view": 5
+    },
+    {
+      "elevation": 0.0,
+      "foliage_pixels": 1452,
+      "native_mip_coverage": [
+        0.0293426513671875,
+        0.023681640625,
+        0.01220703125,
+        0.0078125,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "supersampled_coverage": 0.0294342041015625,
+      "supersampled_covered_pixels": 1929,
+      "view": 6
+    },
+    {
+      "elevation": 0.0,
+      "foliage_pixels": 1524,
+      "native_mip_coverage": [
+        0.030120849609375,
+        0.026123046875,
+        0.01513671875,
+        0.0087890625,
+        0.00390625,
+        0.0,
+        0.0
+      ],
+      "supersampled_coverage": 0.029937744140625,
+      "supersampled_covered_pixels": 1962,
+      "view": 7
+    },
+    {
+      "elevation": 35.0,
+      "foliage_pixels": 1611,
+      "native_mip_coverage": [
+        0.0321044921875,
+        0.02410888671875,
+        0.014892578125,
+        0.00390625,
+        0.00390625,
+        0.0,
+        0.0
+      ],
+      "supersampled_coverage": 0.031219482421875,
+      "supersampled_covered_pixels": 2046,
+      "view": 0
+    },
+    {
+      "elevation": 35.0,
+      "foliage_pixels": 1687,
+      "native_mip_coverage": [
+        0.0326995849609375,
+        0.02435302734375,
+        0.013671875,
+        0.00390625,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "supersampled_coverage": 0.0318450927734375,
+      "supersampled_covered_pixels": 2087,
+      "view": 1
+    },
+    {
+      "elevation": 35.0,
+      "foliage_pixels": 1721,
+      "native_mip_coverage": [
+        0.031982421875,
+        0.02435302734375,
+        0.01611328125,
+        0.0048828125,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "supersampled_coverage": 0.0321044921875,
+      "supersampled_covered_pixels": 2104,
+      "view": 2
+    },
+    {
+      "elevation": 35.0,
+      "foliage_pixels": 1816,
+      "native_mip_coverage": [
+        0.03399658203125,
+        0.0255126953125,
+        0.0146484375,
+        0.0078125,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "supersampled_coverage": 0.03338623046875,
+      "supersampled_covered_pixels": 2188,
+      "view": 3
+    },
+    {
+      "elevation": 35.0,
+      "foliage_pixels": 1924,
+      "native_mip_coverage": [
+        0.036376953125,
+        0.02728271484375,
+        0.016845703125,
+        0.001953125,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "supersampled_coverage": 0.035980224609375,
+      "supersampled_covered_pixels": 2358,
+      "view": 4
+    },
+    {
+      "elevation": 35.0,
+      "foliage_pixels": 1758,
+      "native_mip_coverage": [
+        0.0340118408203125,
+        0.0255126953125,
+        0.01220703125,
+        0.001953125,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "supersampled_coverage": 0.0336456298828125,
+      "supersampled_covered_pixels": 2205,
+      "view": 5
+    },
+    {
+      "elevation": 35.0,
+      "foliage_pixels": 1599,
+      "native_mip_coverage": [
+        0.03009033203125,
+        0.023193359375,
+        0.013427734375,
+        0.0068359375,
+        0.00390625,
+        0.0,
+        0.0
+      ],
+      "supersampled_coverage": 0.0301971435546875,
+      "supersampled_covered_pixels": 1979,
+      "view": 6
+    },
+    {
+      "elevation": 35.0,
+      "foliage_pixels": 1558,
+      "native_mip_coverage": [
+        0.029998779296875,
+        0.02410888671875,
+        0.013671875,
+        0.009765625,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "supersampled_coverage": 0.029937744140625,
+      "supersampled_covered_pixels": 1962,
+      "view": 7
+    },
+    {
+      "elevation": 70.0,
+      "foliage_pixels": 1860,
+      "native_mip_coverage": [
+        0.0314483642578125,
+        0.02362060546875,
+        0.011962890625,
+        0.001953125,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "supersampled_coverage": 0.031707763671875,
+      "supersampled_covered_pixels": 2078,
+      "view": 0
+    },
+    {
+      "elevation": 70.0,
+      "foliage_pixels": 1947,
+      "native_mip_coverage": [
+        0.0323638916015625,
+        0.02325439453125,
+        0.012451171875,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "supersampled_coverage": 0.0326690673828125,
+      "supersampled_covered_pixels": 2141,
+      "view": 1
+    },
+    {
+      "elevation": 70.0,
+      "foliage_pixels": 2004,
+      "native_mip_coverage": [
+        0.0324554443359375,
+        0.02423095703125,
+        0.01171875,
+        0.00390625,
+        0.0,
+        0.015625,
+        0.0
+      ],
+      "supersampled_coverage": 0.032806396484375,
+      "supersampled_covered_pixels": 2150,
+      "view": 2
+    },
+    {
+      "elevation": 70.0,
+      "foliage_pixels": 2134,
+      "native_mip_coverage": [
+        0.03424072265625,
+        0.025634765625,
+        0.01123046875,
+        0.0068359375,
+        0.00390625,
+        0.0,
+        0.0
+      ],
+      "supersampled_coverage": 0.03515625,
+      "supersampled_covered_pixels": 2304,
+      "view": 3
+    },
+    {
+      "elevation": 70.0,
+      "foliage_pixels": 2101,
+      "native_mip_coverage": [
+        0.03497314453125,
+        0.02587890625,
+        0.012451171875,
+        0.001953125,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "supersampled_coverage": 0.035369873046875,
+      "supersampled_covered_pixels": 2318,
+      "view": 4
+    },
+    {
+      "elevation": 70.0,
+      "foliage_pixels": 1958,
+      "native_mip_coverage": [
+        0.0321044921875,
+        0.02301025390625,
+        0.012939453125,
+        0.001953125,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "supersampled_coverage": 0.03289794921875,
+      "supersampled_covered_pixels": 2156,
+      "view": 5
+    },
+    {
+      "elevation": 70.0,
+      "foliage_pixels": 1897,
+      "native_mip_coverage": [
+        0.0310516357421875,
+        0.023193359375,
+        0.010986328125,
+        0.00390625,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "supersampled_coverage": 0.0313568115234375,
+      "supersampled_covered_pixels": 2055,
+      "view": 6
+    },
+    {
+      "elevation": 70.0,
+      "foliage_pixels": 1826,
+      "native_mip_coverage": [
+        0.0301971435546875,
+        0.0225830078125,
+        0.010986328125,
+        0.00390625,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "supersampled_coverage": 0.0306549072265625,
+      "supersampled_covered_pixels": 2009,
+      "view": 7
+    }
+  ],
+  "views": 8
+}

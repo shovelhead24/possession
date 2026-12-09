@@ -10,6 +10,7 @@ var original_car: RigidBody3D
 var menu: CanvasLayer
 var warthog_menu: CanvasLayer
 var tank_menu: CanvasLayer
+var profile_menus := {}
 var driver_look := Vector2.ZERO
 var camera_input_idle := 0.0
 var camera_forward_time := 0.0
@@ -20,6 +21,7 @@ var camera_close_view := false
 var camera_probe := PhysicsShapeQueryParameters3D.new()
 var driving := true
 var driver_model: Node3D
+var driver_base_scale := Vector3.ONE
 var test_controls := false
 var test_steer := 0.0
 var test_throttle := 1.0
@@ -59,6 +61,7 @@ func setup(owner_arena: Node3D) -> void:
 	car.add_child(preload("res://world/wheel_dirt.gd").new())
 	driver_model=importer.import_source(ProjectSettings.globalize_path("res://../prototypes/first-operation/seated_driver.glb").simplify_path())
 	if driver_model:
+		driver_base_scale=driver_model.scale
 		car.add_child(driver_model);driver_model.rotation.y=PI;driver_model.position=seat_position-Vector3(0,.98,0)
 	importer.contact_debug.free();importer.free()
 	vehicles.append(car)
@@ -67,7 +70,7 @@ func setup(owner_arena: Node3D) -> void:
 	add_child(menu);warthog_menu=menu
 	for label in menu.panel.find_children("*","Label",true,false): label.text=label.text.replace("F2 or Esc","F5 or Esc")
 	var config := ConfigFile.new()
-	var path := "user://vehicle_tuning.cfg"
+	var path: String=menu.config_path
 	if config.load(path)!=OK: config.load(menu.legacy_config_path)
 	if config.has_section("vehicle"):
 		for key in config.get_section_keys("vehicle"):
@@ -245,10 +248,13 @@ func create_authored_vehicle(pose: Transform3D) -> RigidBody3D:
 func select_vehicle(vehicle: RigidBody3D) -> void:
 	if car==vehicle: return
 	car.controlled=false;car.set_controls(0,0,true)
-	if vehicle.has_method("fire_cannon"): ensure_tank_menu(vehicle)
+	if car.has_method("set_strafe"):car.set_strafe(0)
+	var kind: String=vehicle.get_meta("vehicle_kind","")
+	if not kind.is_empty():ensure_profile_menu(vehicle,kind)
+	elif vehicle.has_method("fire_cannon"): ensure_tank_menu(vehicle)
 	menu.set_open(false)
-	car=vehicle;menu=tank_menu if vehicle.has_method("fire_cannon") else warthog_menu;menu.car=vehicle
-	seat_position=Vector3(0,2.4,.8) if vehicle.has_method("fire_cannon") else Vector3(-.52,.92,-.08)
+	car=vehicle;menu=profile_menus[kind] if not kind.is_empty() else (tank_menu if vehicle.has_method("fire_cannon") else warthog_menu);menu.car=vehicle
+	seat_position=vehicle.get_meta("driver_seat",Vector3(0,2.4,.8) if vehicle.has_method("fire_cannon") else Vector3(-.52,.92,-.08))
 	look_spring_offset=Vector3.ZERO;look_spring_velocity=Vector3.ZERO
 	menu.loading=true
 	for key in menu.controls:
@@ -256,7 +262,17 @@ func select_vehicle(vehicle: RigidBody3D) -> void:
 	menu.loading=false
 	if driver_model:
 		driver_model.reparent(car,false);driver_model.position=seat_position-Vector3(0,.98,0)
+		driver_model.scale=driver_base_scale*(.85 if kind in ["mongoose","ghost"] else 1.0)
 		driver_model.visible=not car.has_method("fire_cannon")
+
+func ensure_profile_menu(vehicle: RigidBody3D, kind: String) -> void:
+	if profile_menus.has(kind):return
+	var profile=preload("res://world/vehicle_menu.gd").new();profile.vehicle_index=vehicles.find(vehicle)
+	profile.config_path=preload("res://world/wilderness_vehicle_factory.gd").profile_path(kind)
+	profile.settings.camera_distance=vehicle.get_meta("camera_distance",8.0);profile.settings.camera_height=vehicle.get_meta("camera_height",4.0)
+	add_child(profile);profile_menus[kind]=profile
+	for label in profile.panel.find_children("*","Label",true,false):label.text=label.text.replace("F2 or Esc","F5 or Esc")
+	if arena.get("devices"):arena.devices.add_menu(profile)
 
 func ensure_tank_menu(tank: RigidBody3D) -> void:
 	if tank_menu: return

@@ -29,7 +29,7 @@ func near_pose(a: Transform3D,b: Transform3D) -> bool:
 func run() -> void:
 	for kind in Parts.NAMES:
 		var part := Parts.get_part(kind)
-		assert(part.mesh.get_surface_count()==1 and not part.pieces.is_empty())
+		assert(part.mesh.get_surface_count()>=1 and not part.pieces.is_empty())
 		assert(part.mesh.get_aabb().size.is_equal_approx(part.size),kind+" bounds mismatch")
 	var target := Transform3D(Basis.from_euler(Vector3(.3,.8,-.2)),Vector3(50,2,20))
 	for axis in [Vector3.RIGHT,Vector3.LEFT,Vector3.UP,Vector3.DOWN,Vector3.BACK,Vector3.FORWARD]:
@@ -88,6 +88,6 @@ func run() -> void:
 	var hit := space.intersect_ray(query);assert(not hit.is_empty())
 	assert(absf((ramp_pose.affine_inverse()*hit.position).y)<.05)
 	assert(hit.normal.dot(t.basis.y)>.85)
-	print("FORGE_CORE_PASS: 10 meshes, rotated face snap, joined relative transforms, undo/redo, validated save/load, 5021 spatial records, seam query, actual doorway and ramp collision")
+	print("FORGE_CORE_PASS: ",Parts.NAMES.size()," meshes, rotated face snap, joined relative transforms, undo/redo, validated save/load, 5021 spatial records, seam query, actual doorway and ramp collision")
 	arena.free();quit()
 

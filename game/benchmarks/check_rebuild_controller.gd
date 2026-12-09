@@ -26,6 +26,12 @@ class Aliens extends RefCounted:
 	var enemies=[]
 	var grenades=0
 	func handle_input(_event): grenades+=1
+class Forge extends RefCounted:
+	var available=false
+	var uses=0
+	func try_use_door():
+		if not available:return false
+		uses+=1;return true
 class Arena extends Node3D:
 	var ready_to_play=true
 	var on_foot=Foot.new()
@@ -34,6 +40,7 @@ class Arena extends Node3D:
 	var editor={"opened":false,"layer":CanvasLayer.new()}
 	var vehicle_kit={"driving":false,"menu":{"opened":false},"vehicles":[],"driver_look":Vector2.ZERO}
 	var aliens=Aliens.new()
+	var forge=Forge.new()
 	var collision_debug: Node
 	var hud=Label.new()
 func _initialize():
@@ -61,11 +68,16 @@ func run():
 	state.rt=0;bridge.step(state,.016);state.rt=.8;bridge.step(state,.016);assert(not arena.weapons.trigger_held,"Reactivation requires released trigger to arm")
 	state.rt=0;bridge.step(state,.016);state.rt=.8;bridge.step(state,.016);assert(arena.weapons.trigger_held)
 	state.rt=0;state.buttons[JOY_BUTTON_X]=true;bridge.step(state,.016);assert(arena.weapons.reloads==1)
+	state.buttons={};bridge.step(state,.016);arena.forge.available=true
+	state.buttons[JOY_BUTTON_X]=true;bridge.step(state,.016)
+	assert(arena.forge.uses==1 and arena.weapons.reloads==1,"Aimed door takes priority over reload")
+	bridge.step(state,.016);assert(arena.forge.uses==1,"Held X must not repeatedly toggle the door")
 	state.buttons={};bridge.step(state,.016);arena.vehicle_kit.driving=true;state.buttons[JOY_BUTTON_X]=true;bridge.step(state,.016);assert(arena.on_foot.keys[-1]==KEY_E,"Square exits vehicle")
+	assert(arena.forge.uses==1,"Vehicle exit keeps priority over door interaction");arena.forge.available=false
 	arena.vehicle_kit.driving=false;state.buttons={};bridge.step(state,.016);state.buttons[JOY_BUTTON_BACK]=true;bridge.step(state,.016)
 	assert(arena.collision_debug.hud_hidden and arena.weapons.ammo_label.self_modulate.a==0 and arena.weapons.crosshair.self_modulate.a==1,"Create/Tab hides info, preserves reticle alpha")
 	var duplicate=InputEventJoypadButton.new();duplicate.device=0;duplicate.button_index=JOY_BUTTON_A;duplicate.pressed=true
 	assert(bridge.intercept(duplicate) and not arena.on_foot.jump_queued,"Duplicate native event does not dispatch gameplay")
 	var mouse=InputEventMouseMotion.new();mouse.relative=Vector2(3,0);bridge.intercept(mouse);assert(not bridge.using_controller and arena.on_foot.aim_device==-1,"Mouse takeover")
-	print("REBUILD_CONTROLLER_PASS: virtual selection, native fallback, polling, one-shot buttons, R2 release/focus/rearm, Square reload/exit, Create/Tab preserves reticle, duplicate suppression, mouse takeover")
+	print("REBUILD_CONTROLLER_PASS: virtual selection, native fallback, polling, one-shot buttons, R2 release/focus/rearm, X door/reload/exit priority, Create/Tab preserves reticle, duplicate suppression, mouse takeover")
 	quit()

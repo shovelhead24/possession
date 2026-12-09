@@ -109,7 +109,7 @@ func scene_check() -> void:
 	var editor: Node=scene.editor;var edits: Node=scene.destruction
 	var event := InputEventKey.new();event.keycode=KEY_F1;event.pressed=true;scene._input(event)
 	require(editor.opened and editor.panel.visible and not scene.vehicle_kit.driving,"F1 did not enter editor")
-	require(editor.tool_buttons.size()==4,"Editor has unexpected tools")
+	require(editor.tool_buttons.size()==5,"Editor should include Flatten alongside the original tools")
 	var p := ground(scene,200,300)
 	editor.select_tool("mountain");editor.radius_control.value=24;editor.mountain_height=24
 	require(editor.place_mountain(p),"Full scene mountain rejected");await settle(edits)

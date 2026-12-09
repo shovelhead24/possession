@@ -14,7 +14,8 @@ func _ready() -> void:
 
 func prepare_content() -> void:
 	await super.prepare_content()
-	loading.log_event("Preparing fir meshes and original billboard LODs")
+	if has_method("prepare_tree_assets"):await call("prepare_tree_assets")
+	loading.log_event("Preparing tree meshes and distant detail")
 	trees=preload("res://world/tree_patch.gd").new();add_child(trees);trees.setup(self)
 	painted_trees=preload("res://world/tree_paint.gd").new();add_child(painted_trees);painted_trees.setup(self)
 	edited_render_lods=preload("res://world/tree_edited_terrain_lods.gd").new();add_child(edited_render_lods);edited_render_lods.setup(self)

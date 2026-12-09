@@ -1,7 +1,7 @@
 extends Node
 ## Explicit development reload. World state stays owned by the existing managers.
-const PATHS := ["res://world/forge_parts.gd","res://world/forge_world.gd","res://world/actor_preview.gd","res://world/forge_editor.gd","res://world/actor_editor.gd"]
-const FIELDS := ["opened","was_driving","tool","radius","strength","tree_species","tree_height","tree_density","selection","draft","moving","existing_draft","grid","angle_step","face_snap","edge_snap","face_choice","phased","floating","finish","rotation_delta","lift","hold_distance","actor_id","waypoint","operation","new_kind","pending_copy"]
+const PATHS := ["res://world/forge_structure_shapes.gd","res://world/forge_structure_catalog.gd","res://world/forge_structure_civil.gd","res://world/forge_structure_architecture.gd","res://world/forge_parts.gd","res://world/forge_door.gd","res://world/forge_world.gd","res://world/actor_preview.gd","res://world/forge_editor.gd","res://world/actor_editor.gd"]
+const FIELDS := ["opened","was_driving","tool","radius","strength","tree_species","tree_height","tree_density","selection","draft","moving","existing_draft","grid","angle_step","face_snap","edge_snap","face_choice","phased","floating","finish","rotation_delta","lift","hold_distance","actor_id","waypoint","operation","new_kind","pending_copy","palette_category","palette_query"]
 var arena: Node3D
 var busy := false
 var last_result := ""

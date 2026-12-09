@@ -11,6 +11,8 @@ uniform sampler2D ground_breakup : filter_linear_mipmap_anisotropic, repeat_enab
 uniform sampler2D track_mask : filter_linear_mipmap_anisotropic, repeat_disable;
 uniform bool tracks_enabled=false;
 uniform float tile_metres=1.0;
+// Per-site phase changes the secondary field without changing the saved masks.
+uniform vec2 regional_phase=vec2(0.0);
 uniform int grass_sample=0;
 uniform float snow_start=900.0;
 uniform float snow_full=1050.0;
@@ -22,18 +24,30 @@ void fragment(){
  float fine=1.0-smoothstep(8.0,35.0,d);
  vec3 patches=texture(landscape_variation,UV/4800.0+vec2(.5)).rgb;
  vec3 clumps=texture(ground_breakup,UV/512.0).rgb;
+ // A second, rotated sampling of the same reproducible noise field breaks up
+ // the aligned repetition. The macro mask controls its contribution gradually.
+ vec2 rotated=vec2(UV.x*.866-UV.y*.5,UV.x*.5+UV.y*.866);
+ vec3 alternate=texture(ground_breakup,rotated/512.0+regional_phase).rgb;
+ clumps=mix(clumps,alternate,smoothstep(.22,.78,patches.b)*.45);
  vec4 character=texture(landscape_character,UV/4800.0+vec2(.5));
  float dry=clamp(1.0-smoothstep(.25,.7,character.g)+(clumps.g-.5)*.25,0.0,1.0);
  if(grass_sample==1){dry=1.0;}
  if(grass_sample==2){dry=0.0;}
- vec3 straw=texture(dry_straw,UV/tile_metres).rgb;
- vec3 tussocks=texture(dry_tussocks,UV/tile_metres).rgb;
- // Coarsest mip supplies the actual asset's mean colour, not enlarged blades.
- vec3 mean_straw=textureLod(dry_straw,vec2(.5),10.0).rgb;
- vec3 mean_tussocks=textureLod(dry_tussocks,vec2(.5),10.0).rgb;
- vec3 mean_colour=mix(mean_tussocks,mean_straw,dry);
- vec3 close_colour=mix(tussocks,straw,dry);
- float blade_value=dot(close_colour,vec3(.299,.587,.114))/max(dot(mean_colour,vec3(.299,.587,.114)),.02);
+ // Compute gradients before the varying branch: the same anisotropic detail
+ // is retained at the fade boundary, while invisible far detail is not read.
+ vec2 detail_uv=UV/tile_metres;
+ vec2 detail_dx=dFdx(detail_uv);vec2 detail_dy=dFdy(detail_uv);
+ float blade_contrast=1.0;
+ if(fine>0.0){
+  vec3 straw=textureGrad(dry_straw,detail_uv,detail_dx,detail_dy).rgb;
+  vec3 tussocks=textureGrad(dry_tussocks,detail_uv,detail_dx,detail_dy).rgb;
+  // Coarsest mip supplies the actual asset's mean colour, not enlarged blades.
+  vec3 mean_straw=textureLod(dry_straw,vec2(.5),10.0).rgb;
+  vec3 mean_tussocks=textureLod(dry_tussocks,vec2(.5),10.0).rgb;
+  vec3 mean_colour=mix(mean_tussocks,mean_straw,dry);
+  vec3 close_colour=mix(tussocks,straw,dry);
+  blade_contrast=clamp(dot(close_colour,vec3(.299,.587,.114))/max(dot(mean_colour,vec3(.299,.587,.114)),.02),.35,2.2);
+ }
  // Muted meadow palette; preserve strand contrast without the luminous yellow.
  vec3 palette=mix(vec3(.055,.16,.045),vec3(.32,.255,.135),dry);
  float damp=character.r;
@@ -43,7 +57,7 @@ void fragment(){
  float small_patch=texture(ground_breakup,UV/217.0+vec2(.17,.63)).r;
  palette=mix(palette,vec3(.18,.135,.075),smoothstep(.48,.66,small_patch)*dry*.5);
  palette=mix(palette,vec3(.38,.32,.19),smoothstep(.51,.7,clumps.r)*dry*.45);
- vec3 vegetation=palette*mix(1.0,clamp(blade_value,.35,2.2),fine);
+ vec3 vegetation=palette*mix(1.0,blade_contrast,fine);
  // Clumps and bare patches bridge individual blades and landscape-scale colour.
  float middle=1.0+(clumps.r-.5)*.35+(clumps.g-.5)*.4+(clumps.b-.5)*.2;
  vegetation*=middle*mix(.82,1.12,character.a);
@@ -55,12 +69,16 @@ void fragment(){
  vec3 n=normalize(NORMAL);
  // Choose projections from the actual surface, avoiding stretched cliff bands.
  vec3 terrain_point=vec3(UV.x,terrain_height,UV.y);
- vec3 face=abs(normalize(cross(dFdx(terrain_point),dFdy(terrain_point))));
+ vec3 terrain_dx=dFdx(terrain_point);vec3 terrain_dy=dFdy(terrain_point);
+ vec3 face=abs(normalize(cross(terrain_dx,terrain_dy)));
  vec3 weights=pow(face,vec3(4.0));weights/=max(dot(weights,vec3(1.0)),.0001);
- vec3 stone=texture(rock,terrain_point.yz/4.0).rgb*weights.x;
- stone+=texture(rock,terrain_point.xz/4.0).rgb*weights.y;
- stone+=texture(rock,terrain_point.xy/4.0).rgb*weights.z;
- float sv=dot(stone,vec3(.299,.587,.114));
+ float sv=.23;
+ if(fine>0.0){
+  vec3 stone=textureGrad(rock,terrain_point.yz/4.0,terrain_dx.yz/4.0,terrain_dy.yz/4.0).rgb*weights.x;
+  stone+=textureGrad(rock,terrain_point.xz/4.0,terrain_dx.xz/4.0,terrain_dy.xz/4.0).rgb*weights.y;
+  stone+=textureGrad(rock,terrain_point.xy/4.0,terrain_dx.xy/4.0,terrain_dy.xy/4.0).rgb*weights.z;
+  sv=dot(stone,vec3(.299,.587,.114));
+ }
  // Slow, irregular coordinate warping breaks repeated rows without a moving pattern.
  vec3 warped=terrain_point+(patches.gbr-.5)*140.0+(clumps.bgb-.5)*18.0;
  vec3 broad_stone=texture(rock,vec2(warped.y*.8+warped.z*.6,warped.z*.8-warped.y*.6)/53.0).rgb*weights.x;

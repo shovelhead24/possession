@@ -1,0 +1,69 @@
+extends Node
+## Sparse, non-colliding megastructures on the distant ring surface.
+const Ring=preload("res://world/terrain_drive_ring.gd")
+## Four landmarks spanning 150 km, centred across the ring's 50 km width.
+const ARCS=[-75000.0,-25000.0,25000.0,75000.0]
+const LATERAL=0.0
+const HEIGHTS=[3600.0,3900.0,3600.0,3900.0]
+var structures: Array[Node3D]=[]
+var stone: Material
+var dark: Material
+var glow: Material
+var arena: Node3D
+var haze_clock=0.0
+func landmark_material(color: Color, metallic: float, roughness: float, emission: Color) -> ShaderMaterial:
+	var mat=ShaderMaterial.new();mat.shader=preload("res://world/wilderness_landmark.gdshader")
+	mat.set_shader_parameter("base_color",color);mat.set_shader_parameter("material_metallic",metallic);mat.set_shader_parameter("material_roughness",roughness)
+	mat.set_shader_parameter("emissive_color",Vector3(emission.r,emission.g,emission.b));return mat
+func setup(owner_arena: Node3D):
+	arena=owner_arena
+	stone=landmark_material(Color(.35,.39,.40),.45,.68,Color.BLACK)
+	dark=landmark_material(Color(.075,.11,.13),.6,.58,Color.BLACK)
+	glow=landmark_material(Color(.1,.62,.68),0.0,.6,Color(.075,1.2,1.35))
+	update_haze()
+	for i in ARCS.size():
+		var arc: float=ARCS[i]
+		var height: float=arena.backdrop._far_terrain_h(arc,LATERAL)
+		if not is_finite(height):continue
+		var point=Ring.point(arc,height-30.0,LATERAL)
+		var structure=Node3D.new();structure.name="DistantStructure%d" % i
+		structure.set_meta("floating_origin_root",true);arena.add_child(structure)
+		structure.position=point
+		structure.basis=Ring.tangent_basis(point,0.3)
+		structure.scale=Vector3.ONE*(HEIGHTS[i]/78.0)
+		structure.set_meta("ring_arc",arc);structure.set_meta("ring_lateral",LATERAL)
+		build_structure(structure,78.0);structures.append(structure)
+func _process(delta: float):
+	if not arena:return
+	haze_clock-=delta
+	if haze_clock<=0.0:haze_clock=.25;update_haze()
+func update_haze():
+	var env: Environment=arena.daylight.environment
+	var density: float=env.fog_density if env.fog_enabled else 0.0
+	# Match the far-ring's limited haze during fair weather; retain full
+	# obscuration in rain and thick fog so weather still changes the vista.
+	var cap=lerpf(.68,1.0,smoothstep(.0003,.0008,density))
+	var color=env.fog_light_color
+	for mat in [stone,dark,glow]:
+		mat.set_shader_parameter("haze_density",density)
+		mat.set_shader_parameter("haze_color",Vector3(color.r,color.g,color.b))
+		mat.set_shader_parameter("haze_cap",cap)
+func box(parent: Node3D, size: Vector3, position: Vector3, material: Material):
+	var shape=BoxMesh.new();shape.size=size
+	var visual=MeshInstance3D.new();visual.mesh=shape;visual.material_override=material
+	visual.position=position;visual.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF;parent.add_child(visual)
+func build_structure(parent: Node3D, height: float):
+	box(parent,Vector3(30,3,23),Vector3(0,1,0),dark)
+	box(parent,Vector3(13,height*.17,10),Vector3(0,height*.09,0),dark)
+	var tower=MeshInstance3D.new();tower.mesh=tapered(height);tower.material_override=stone
+	tower.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF;parent.add_child(tower)
+	box(parent,Vector3(2.4,height*.76,.45),Vector3(0,height*.45,-7.1),dark)
+	box(parent,Vector3(.85,height*.75,.6),Vector3(0,height*.45,-7.4),glow)
+	box(parent,Vector3(25,2.5,4),Vector3(0,5,-9),stone)
+func tapered(height: float) -> ArrayMesh:
+	var v=[Vector3(-11,5,-7),Vector3(11,5,-7),Vector3(11,5,7),Vector3(-11,5,7),Vector3(-5,height,-4),Vector3(5,height,-4),Vector3(5,height,4),Vector3(-5,height,4)]
+	var faces=[[0,1,5,4],[1,2,6,5],[2,3,7,6],[3,0,4,7],[4,5,6,7],[3,2,1,0]]
+	var st=SurfaceTool.new();st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for face in faces:
+		for n in [0,1,2,0,2,3]:st.add_vertex(v[face[n]])
+	st.generate_normals();return st.commit()

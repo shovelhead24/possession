@@ -1,5 +1,6 @@
 extends RefCounted
-const KINDS := ["squad","grunt","captain","trex","warthog","tank","crate"]
+const KINDS := ["squad","grunt","captain","trex","warthog","mongoose","ghost","scorpion","tank","crate"]
+const VEHICLE_LIMITS := {"warthog":4,"mongoose":4,"ghost":4,"scorpion":2,"tank":2}
 const Ring=preload("res://world/terrain_drive_ring.gd")
 var records: Array=[]
 var next_id := 1
@@ -14,15 +15,16 @@ var revision := 0
 
 func make(kind: String, point: Vector3) -> Dictionary:
 	var c=Ring.coordinates(point)
-	var r={"id":next_id,"kind":kind,"p":[c.x,c.y,c.z],"yaw":0.0,"mode":0,"speed":9.0 if kind=="trex" else (8.0 if kind in ["warthog","tank"] else 1.25),"wait":0.0,"loop":true,"route":[],"enabled":true}
+	var r={"id":next_id,"kind":kind,"p":[c.x,c.y,c.z],"yaw":0.0,"mode":0,"speed":9.0 if kind=="trex" else (8.0 if is_vehicle(kind) else 1.25),"wait":0.0,"loop":true,"route":[],"enabled":true}
 	next_id+=1;return r
 static func point(p: Array) -> Vector3: return Ring.point(p[0],p[1],p[2])
 static func coordinate(p: Vector3) -> Array:
 	var c=Ring.coordinates(p);return [c.x,c.y,c.z]
+static func is_vehicle(kind: String) -> bool: return VEHICLE_LIMITS.has(kind)
 static func modes(kind: String) -> Array:
 	if kind=="crate": return ["Heavy physics crate (160 kg)"]
 	if kind=="trex": return ["Auto: patrol + hunt","Patrol only","Hunt","Hold position"]
-	if kind in ["warthog","tank"]: return ["Parked / drivable","Patrol / drivable"]
+	if is_vehicle(kind): return ["Parked / drivable","Patrol / drivable"]
 	return ["Patrol + combat response","Guard + combat response","Patrol only (no firing)"]
 
 func snapshot() -> Array: return records.duplicate(true)

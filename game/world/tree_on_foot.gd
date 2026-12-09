@@ -24,14 +24,14 @@ func setup(owner_arena: Node3D) -> void:
 	shape=CollisionShape3D.new();var capsule := CapsuleShape3D.new();capsule.radius=.35;capsule.height=1.8
 	shape.shape=capsule;shape.position.y=.9;shape.disabled=true;add_child(shape)
 
-func find_ground(estimate: Vector3, rise := 8.0, fall := 14.0) -> Dictionary:
+func find_ground(estimate: Vector3, rise := 8.0, fall := 14.0, clearance := .06) -> Dictionary:
 	if not arena.streamer.ready_at(estimate): return {}
 	var up := Ring.up_at(estimate)
 	var ray := PhysicsRayQueryParameters3D.create(estimate+up*rise,estimate-up*fall,1)
 	ray.exclude=[get_rid()]
 	var hit := get_world_3d().direct_space_state.intersect_ray(ray)
 	if hit.is_empty() or hit.normal.dot(up)<cos(floor_max_angle): return {}
-	var feet: Vector3=hit.position+up*.06
+	var feet: Vector3=hit.position+up*clearance
 	var query := PhysicsShapeQueryParameters3D.new();query.shape=shape.shape
 	query.transform=Transform3D(Ring.tangent_basis(feet,0),feet+up*.9);query.collision_mask=3;query.exclude=[get_rid()]
 	if not get_world_3d().direct_space_state.intersect_shape(query).is_empty(): return {}
@@ -55,9 +55,31 @@ func exit_vehicle() -> bool:
 	var car: RigidBody3D=arena.vehicle_kit.car
 	if car.linear_velocity.length()>3:
 		notice="Slow down before exiting.";return false
-	for offset in [Vector3(-3.2,0,0),Vector3(3.2,0,0),Vector3(-4.5,0,0),Vector3(4.5,0,0),Vector3(0,0,4.5),Vector3(0,0,-4.5)]:
-		var landing := find_ground(car.global_transform*offset)
-		if not landing.is_empty(): activate_at(landing.feet);return true
+	# Search in the ring's ground plane even if the vehicle has rolled over.
+	var up := Ring.up_at(car.global_position)
+	var forward := car.global_basis.z.slide(up)
+	if forward.length_squared()<.01:
+		var projected_right := car.global_basis.x.slide(up).normalized()
+		forward=projected_right.cross(up).normalized()
+	else:
+		forward=forward.normalized()
+	var right := up.cross(forward).normalized()
+	var offsets: Array[Vector2]=[Vector2(-3.2,0),Vector2(3.2,0),Vector2(-4.5,0),Vector2(4.5,0),Vector2(0,4.5),Vector2(0,-4.5)]
+	# Try nearby diagonals and gaps between trees before admitting defeat.
+	for radius in [3.2,4.5,5.7]:
+		for i in 16:
+			var angle := TAU*float(i)/16.0
+			offsets.append(Vector2(cos(angle),sin(angle))*radius)
+	for offset in offsets:
+		# A capsule at the ray hit intersects the uphill side of sloped ground.
+		# Start a little higher and let gravity settle the player onto the slope.
+		var landing := find_ground(car.global_position+right*offset.x+forward*offset.y,8.0,14.0,.41)
+		if landing.is_empty(): continue
+		# Don't place the player on the far side of a tree or solid wall.
+		var ray := PhysicsRayQueryParameters3D.create(car.global_position+up,landing.feet+up*.9,2)
+		ray.exclude=[get_rid(),car.get_rid()]
+		if not get_world_3d().direct_space_state.intersect_ray(ray).is_empty(): continue
+		activate_at(landing.feet);return true
 	notice="Exit obstructed: move to clear ground.";return false
 
 func enter_vehicle() -> bool:

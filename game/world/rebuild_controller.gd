@@ -108,6 +108,7 @@ func step(state: Dictionary, delta: float, focused: bool=true) -> void:
 	if pressed.has(JOY_BUTTON_X):
 		if arena.vehicle_kit.driving: key(KEY_E);fire_armed=false;return
 		elif not arena.on_foot.active: key(KEY_E);fire_armed=false;return
+		if arena.get("forge") and arena.forge.try_use_door():fire_armed=false;return
 		var near_car=false
 		for car in arena.vehicle_kit.vehicles:
 			if is_instance_valid(car) and car.global_position.distance_to(arena.on_foot.global_position)<=6: near_car=true;break

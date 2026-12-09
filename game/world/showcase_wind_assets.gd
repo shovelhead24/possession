@@ -1,5 +1,12 @@
 extends RefCounted
-static func prepare(source: Mesh,level: int) -> ArrayMesh:
+const Impostor=preload("res://world/wilderness_tree_impostor.gd")
+static func prepare(source: Mesh,level: int,source_lod2: Mesh=null) -> ArrayMesh:
+	if level==3 and source.has_meta("wilderness_impostor") and source.has_meta("impostor_bake"):
+		var bake: Resource=source.get_meta("impostor_bake")
+		var impostor=Impostor.from_bake(bake,true)
+		if source_lod2:
+			impostor.set_meta("wilderness_transition",Impostor.prepare_transition(source_lod2,impostor,true,220,260,false,false))
+		return impostor
 	var mesh=split_billboard(source) if level==3 else source.duplicate() as ArrayMesh
 	for surface in mesh.get_surface_count():
 		var original=mesh.surface_get_material(surface)

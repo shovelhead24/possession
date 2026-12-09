@@ -122,7 +122,7 @@ func keys_for(features: Array) -> Array:
 func valid_features(features: Array) -> bool:
 	if not Recipe.validate(Recipe.document(features)): return false
 	for f in features:
-		if f.kind not in ["hill","lower","tunnel","mountain","carve"] or f.radius>120 or f.height>128: return false
+		if f.kind not in ["hill","lower","flatten","tunnel","mountain","carve"] or f.radius>120 or f.height>128: return false
 		if f.kind in ["hill","lower"] and (not f.has("amount") or f.amount>100000): return false
 		if f.kind=="tunnel":
 			if not f.has("end_x") or Vector3(f.x,f.y,f.z).distance_to(Vector3(f.end_x,f.end_y,f.end_z))>512: return false

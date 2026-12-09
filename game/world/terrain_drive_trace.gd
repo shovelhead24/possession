@@ -49,9 +49,17 @@ func frame_context() -> Dictionary:
 	context["camera_assist"]={"idle_seconds":arena.vehicle_kit.camera_input_idle,"manual_look":str(arena.vehicle_kit.driver_look),"close_view":arena.vehicle_kit.camera_close_view,"lead":vector(arena.vehicle_kit.look_spring_offset)}
 	context["max_fps"]=Engine.max_fps
 	if arena.has_method("ring_position_data"):context["ring_position"]=arena.ring_position_data()
+	var showcase: Node=arena.get("showcase_edits")
+	if showcase:
+		context["showcase_terrain"]={"edits":showcase.completed,"revision":showcase.revision,"applied_revision":showcase.applied_revision,"pending":showcase.pending.size(),"worker_active":showcase.worker!=null,"preview_chunks":showcase.preview_keys.size(),"active_strokes":showcase.active_brushes.size(),"last_build":showcase.last_profiles,"notice":showcase.notice}
 	var viewport_size=arena.get_viewport().get_visible_rect().size
 	var window_size=DisplayServer.window_get_size()
 	context["runtime"]={"viewport_size":[viewport_size.x,viewport_size.y],"window_size":[window_size.x,window_size.y],"window_focused":DisplayServer.window_is_focused(),"vsync_mode":DisplayServer.window_get_vsync_mode()}
+	var viewport=arena.get_viewport()
+	context["anti_aliasing"]={"msaa_3d":viewport.msaa_3d,"screen_space_aa":viewport.screen_space_aa,"render_scale":viewport.scaling_3d_scale,"scaling_mode":viewport.scaling_3d_mode}
+	if arena.get("cloud_review"):
+		var review: Node=arena.cloud_review
+		context["environment_review"]={"settings_open":review.dialog.visible,"weather":str(review.weather_profile.get("name","")),"weather_cycling":review.weather.cycling,"fog_density":float(review.weather_profile.get("fog_density",0.0)),"hour":review.day_cycle.hour,"day_animating":review.day_cycle.animate}
 	context["physics_world"]={"active_objects":Performance.get_monitor(Performance.PHYSICS_3D_ACTIVE_OBJECTS),"collision_pairs":Performance.get_monitor(Performance.PHYSICS_3D_COLLISION_PAIRS),"islands":Performance.get_monitor(Performance.PHYSICS_3D_ISLAND_COUNT)}
 	if arena.get("daylight"):
 		var light: Node=arena.daylight

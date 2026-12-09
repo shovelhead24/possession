@@ -51,3 +51,12 @@ Place, Move and Copy show the actual visual model for grunts, captains, squads, 
 
 ## Altay tank / 2026-10-16
 Altay is available in the actor palette, with actual-model preview, parked/drivable or patrol/drivable modes and the existing route controls. Two authored tanks can stream nearby in addition to the starting showcase tank. See TANK-REBUILD-2026-10-16.md for controls and measured limits.
+
+## Mongoose, Ghost and Scorpion / 2026-11-01
+
+The Wilderness actor palette now includes three new drivable vehicles with
+the current Warthog's finish and visual style. Place them with F1 → Actors +
+patrol routes, save with Ctrl+S, return to play with F1, and use E to enter/exit.
+Each supports parked or patrol behaviour and the existing move/copy/undo/save
+workflow. Ghost and Scorpion fire with LMB or controller RB. Read
+[WILDERNESS-VEHICLES.md](WILDERNESS-VEHICLES.md) for controls, tuning and validation.

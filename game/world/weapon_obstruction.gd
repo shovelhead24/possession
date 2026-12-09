@@ -26,6 +26,30 @@ static func box_planes(size: Vector3) -> Array:
 		var n := Vector3.ZERO;n[axis]=1;planes.append(Plane(n,size[axis]*.5));planes.append(Plane(-n,size[axis]*.5))
 	return planes
 
+static func box_piece(pose: Transform3D, size: Vector3) -> Dictionary:
+	return {"inverse":pose.affine_inverse(),"basis":pose.basis,"planes":box_planes(size)}
+
+static func door_leaf_geometry(forge: Node, record: Dictionary) -> Array:
+	var pieces := []
+	if forge.doors.has(record.id):
+		# Live leaves own their pose. Opening does not edit the saved layout/revision.
+		for collision in forge.doors[record.id].leaf_shapes:
+			pieces.append(box_piece(collision.global_transform,collision.shape.size))
+		return pieces
+	# Keep distant projectiles consistent with the last streamed animation pose.
+	var amount=clampf(float(forge.door_states.get(record.id,[0.0,false])[0]),0,1)
+	var pose := Store.pose(record)
+	var authored: Array=Parts.get_part(record.kind).pieces
+	for index in range(3,authored.size()):
+		var piece: Dictionary=authored[index];var local: Transform3D=piece.pose
+		if record.kind=="door_sliding":
+			local.origin.x+=signf(local.origin.x)*amount
+		else:
+			var pivot=local.origin-Vector3(piece.shape.size.x*.5,0,0)
+			local=Transform3D(Basis(Vector3.UP,-PI*.5*amount),pivot)*Transform3D(local.basis,local.origin-pivot)
+		pieces.append(box_piece(pose*local,piece.shape.size))
+	return pieces
+
 static func cylinder_segment(start: Vector3, end: Vector3, radius: float, height: float) -> Dictionary:
 	if start.y>0 and start.y<height and Vector2(start.x,start.z).length_squared()<radius*radius: return {}
 	var d := end-start;var candidates := []
@@ -54,12 +78,20 @@ static func cast(arena: Node3D, start: Vector3, end: Vector3) -> Dictionary:
 			cache={"revision":forge.store.revision,"parts":{}};forge.set_meta("weapon_geometry",cache)
 		var segment := end-start;var squared := segment.length_squared()
 		for id in forge.nearby((start+end)*.5,start.distance_to(end)*.5+20):
+			if id in forge.hidden_ids:continue
+			var record: Dictionary=forge.by_id[id];var dynamic=Parts.is_door(record.kind)
 			if not cache.parts.has(id):
-				var record: Dictionary=forge.by_id[id];var pose := Store.pose(record);var part := Parts.get_part(record.kind)
-				var entry := {"centre":pose.origin,"radius_squared":part.size.length_squared()*.25,"pieces":[]}
-				for piece in part.pieces:
+				var pose := Store.pose(record);var part := Parts.get_part(record.kind)
+				# The full hinge arc extends beyond a closed doorway's flat bounds.
+				var radius=part.size.length()*.5+(2.0 if dynamic else 0.0)
+				var entry := {"centre":pose.origin,"radius_squared":radius*radius,"pieces":[]}
+				for index in part.pieces.size():
+					if dynamic and index>=3:continue
+					var piece: Dictionary=part.pieces[index]
+					if not piece.get("solid",true):continue
 					var transform: Transform3D=pose*piece.pose;var planes: Array
-					if piece.shape is BoxShape3D: planes=box_planes(piece.shape.size)
+					if piece.has("planes"):planes=piece.planes
+					elif piece.shape is BoxShape3D: planes=box_planes(piece.shape.size)
 					else:
 						planes=box_planes(part.size)
 						planes.append(Plane(Vector3(0,1,float(part.size.y)/part.size.z),0))
@@ -68,7 +100,10 @@ static func cast(arena: Node3D, start: Vector3, end: Vector3) -> Dictionary:
 			var entry: Dictionary=cache.parts[id]
 			var t := clampf((entry.centre-start).dot(segment)/maxf(squared,.000001),0,limit)
 			if entry.centre.distance_squared_to(start+segment*t)>entry.radius_squared: continue
-			for piece in entry.pieces:
+			var pieces: Array=entry.pieces
+			if dynamic:
+				pieces=pieces.duplicate();pieces.append_array(door_leaf_geometry(forge,record))
+			for piece in pieces:
 				var hit := convex_segment(piece.inverse*start,piece.inverse*end,piece.planes)
 				if not hit.is_empty() and hit.t<limit:
 					limit=hit.t;closest={"position":start.lerp(end,limit),"normal":piece.basis*hit.normal,"collider":forge,"forge_id":id}

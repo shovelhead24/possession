@@ -105,7 +105,7 @@ func rebuild(data: Dictionary, key: Vector2i) -> Dictionary:
 	return result
 
 static func edit_bounds(feature: Dictionary) -> Rect2:
-	if feature.kind in ["hill","lower","mountain","carve"]:
+	if feature.kind in ["hill","lower","flatten","mountain","carve"]:
 		return Rect2(Vector2(feature.x,feature.z)-Vector2.ONE*(feature.radius+2),Vector2.ONE*(feature.radius+2)*2)
 	return Recipe.bounds(feature)
 

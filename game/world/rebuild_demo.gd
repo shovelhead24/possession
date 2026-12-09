@@ -51,6 +51,7 @@ func _input(event: InputEvent) -> void:
 		ai_debug.enabled=not ai_debug.enabled;get_viewport().set_input_as_handled();return
 	if collision_debug and ready_to_play and loading.dismissed and event is InputEventKey and event.pressed and not event.echo and event.keycode==KEY_TAB:
 		collision_debug.toggle_hud();get_viewport().set_input_as_handled();return
+	if forge and forge.handle_input(event):get_viewport().set_input_as_handled();return
 	if aliens and aliens.handle_input(event): return
 	if weapons and weapons.handle_input(event): return
 	super._input(event)

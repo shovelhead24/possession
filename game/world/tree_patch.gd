@@ -8,6 +8,8 @@ var names := []
 var candidates: Array[Dictionary]=[]
 var batches := {}
 var uploaded := {}
+var uploaded_fades := {}
+var impostor_transitions := {}
 var count_limit := 0
 var enabled := true
 var cursor := 0
@@ -26,7 +28,7 @@ var last_forward := Vector3.ZERO
 
 func origin_shifted(delta: Vector3):
 	for item in candidates:item.transform.origin-=delta
-	last_camera-=delta;dirty=true;uploaded.clear()
+	last_camera-=delta;dirty=true;uploaded.clear();uploaded_fades.clear()
 	# Shifted batch nodes already render correctly. Re-upload on the usual budget.
 
 func setup(owner_arena: Node3D) -> void:
@@ -34,7 +36,9 @@ func setup(owner_arena: Node3D) -> void:
 	# Static instance slots change ownership when LOD buckets change. Interpolating
 	# those slots would blend unrelated trees and produces streaks during swaps.
 	physics_interpolation_mode=Node.PHYSICS_INTERPOLATION_MODE_OFF
-	if arena.has_method("performance_features") and "--pine-trees" in OS.get_cmdline_user_args() and not "--original-trees" in OS.get_cmdline_user_args():
+	if arena.has_method("wilderness_tree_variation") and not "--original-trees" in OS.get_cmdline_user_args():
+		variants=preload("res://world/wilderness_tree_assets.gd").new().load_meshes()
+	elif arena.has_method("performance_features") and "--pine-trees" in OS.get_cmdline_user_args() and not "--original-trees" in OS.get_cmdline_user_args():
 		variants=preload("res://world/performance_tree_assets.gd").new().load_meshes()
 	else:
 		variants=Assets.new().load_meshes()
@@ -103,7 +107,7 @@ static func choose_lod(distance: float, previous: int) -> int:
 
 func update_batches() -> void:
 	shadow_revision+=1
-	var started := Time.get_ticks_usec();var buckets := {};counts=[0,0,0,0];pending_ground=0
+	var started := Time.get_ticks_usec();var buckets := {};var fades := {};counts=[0,0,0,0];pending_ground=0
 	if dirty and foliage_budget: foliage_budget.invalidate()
 	dirty=false;last_camera=arena.camera.position;last_forward=-arena.camera.global_basis.z
 	var budget_lods=foliage_budget.select(candidates,count_limit,arena.camera) if foliage_budget and foliage_budget.enabled and forced_lod<0 else PackedInt32Array()
@@ -117,28 +121,50 @@ func update_batches() -> void:
 		if distance_squared>650.0*650.0: continue
 		# Approximate projected size: saplings switch earlier than tall firs.
 		item.lod=forced_lod if forced_lod>=0 else (budget_lods[index] if not budget_lods.is_empty() else choose_lod(sqrt(distance_squared)*10.0/item.height,item.lod))
+		var render_lod: int=item.lod
+		var blend=-1.0
+		if forced_lod<0 and item.lod>=2 and variants[names[item.variant]][3].has_meta("wilderness_impostor"):
+			var effective=sqrt(distance_squared)*10.0/item.height
+			var boundary=110.0
+			if not budget_lods.is_empty():
+				boundary=95.0
+				if sqrt(distance_squared)>=10.0:effective*=foliage_budget.density[index]
+			if effective>boundary-8.0 and effective<boundary+8.0:
+				render_lod=4;blend=smoothstep(boundary-8.0,boundary+8.0,effective)
 		var cell := Vector2i((item.point/(192.0 if item.lod==3 else 96.0)).floor())
-		var key := Vector4i(cell.x,cell.y,item.variant,item.lod)
-		if not buckets.has(key): buckets[key]=[]
+		var key := Vector4i(cell.x,cell.y,item.variant,render_lod)
+		if not buckets.has(key): buckets[key]=[];fades[key]=[]
 		buckets[key].append(item.transform);counts[item.lod]+=1
+		if render_lod==4:fades[key].append(Color(0.0,0.0,0.0,blend))
 	for key in buckets:
 		if not batches.has(key):
 			var batch := MultiMeshInstance3D.new();batch.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			batch.multimesh=MultiMesh.new();batch.multimesh.transform_format=MultiMesh.TRANSFORM_3D
-			batch.multimesh.mesh=variants[names[key.z]][key.w];add_child(batch);batches[key]=batch
+			if key.w==4:
+				batch.multimesh.use_custom_data=true
+				if not impostor_transitions.has(key.z):
+					var levels: Array=variants[names[key.z]]
+					impostor_transitions[key.z]=preload("res://world/wilderness_tree_impostor.gd").prepare_transition(levels[2],levels[3],false,0.0,1.0,true,true)
+				batch.multimesh.mesh=impostor_transitions[key.z]
+			else:batch.multimesh.mesh=variants[names[key.z]][key.w]
+			add_child(batch);batches[key]=batch
 	for key in batches.keys():
 		var transforms: Array=buckets.get(key,[])
 		if retire_empty_batches and transforms.is_empty():
-			batches[key].queue_free();batches.erase(key);uploaded.erase(key);continue
+			batches[key].queue_free();batches.erase(key);uploaded.erase(key);uploaded_fades.erase(key);continue
 		var previous: Array=uploaded.get(key,[])
-		if previous==transforms: continue
+		var blend_values: Array=fades.get(key,[])
+		var previous_fades: Array=uploaded_fades.get(key,[])
+		if previous==transforms and previous_fades==blend_values: continue
 		batches[key].position=Vector3.ZERO
 		var mm: MultiMesh=batches[key].multimesh
 		var resized=mm.instance_count!=transforms.size()
 		if resized: mm.instance_count=transforms.size()
 		for i in transforms.size():
 			if resized or i>=previous.size() or previous[i]!=transforms[i]: mm.set_instance_transform(i,transforms[i])
+			if key.w==4 and (resized or i>=previous_fades.size() or previous_fades[i]!=blend_values[i]):mm.set_instance_custom_data(i,blend_values[i])
 		uploaded[key]=transforms
+		uploaded_fades[key]=blend_values
 	update_ms=(Time.get_ticks_usec()-started)/1000.0
 
 func set_enabled(value: bool) -> void:

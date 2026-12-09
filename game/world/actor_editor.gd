@@ -36,7 +36,8 @@ func setup(owner_arena: Node3D) -> void:
 	var body=VBoxContainer.new();body.size_flags_horizontal=Control.SIZE_EXPAND_FILL;body.add_theme_constant_override("separation",7);scroll.add_child(body)
 	heading(body,"ACTORS / PATROL ROUTES")
 	var palette=GridContainer.new();palette.columns=2;body.add_child(palette)
-	for item in [["Grunt","grunt"],["Captain","captain"],["Squad (5)","squad"],["T. rex","trex"],["Warthog","warthog"],["Altay tank","tank"],["Heavy crate","crate"]]: button(palette,"+ "+item[0],begin_place.bind(item[1]))
+	for item in [["Grunt","grunt"],["Captain","captain"],["Squad (5)","squad"],["T. rex","trex"],["Warthog","warthog"],["Mongoose","mongoose"],["Ghost","ghost"],["Scorpion","scorpion"],["Altay tank","tank"],["Heavy crate","crate"]]:
+		var entry=button(palette,"+ "+item[0],begin_place.bind(item[1]));entry.set_meta("actor_kind",item[1])
 	actor_list=ItemList.new();actor_list.custom_minimum_size.y=85;body.add_child(actor_list);actor_list.item_selected.connect(func(index): select_actor(int(actor_list.get_item_metadata(index))))
 	var actions=HBoxContainer.new();body.add_child(actions)
 	button(actions,"Select",func(): operation="")
@@ -111,14 +112,14 @@ func begin_place(kind: String) -> void:
 func begin_operation(value: String) -> void:
 	if selected().is_empty(): actors.store.notice="Select an actor first.";return
 	if selected().kind=="crate" and value in ["add_point","move_point"]: actors.store.notice="Crates are physics props and have no patrol route.";return
-	if not actors.editable(actor_id): actors.store.notice="Exit this Warthog before editing its spawn.";return
+	if not actors.editable(actor_id): actors.store.notice="Exit this vehicle before editing its spawn.";return
 	if value=="move_point" and waypoint<0: actors.store.notice="Select a waypoint first.";return
 	operation=value;actors.store.notice="Click loaded terrain. Esc cancels."
 func select_actor(id: int) -> void:
 	actor_id=id;waypoint=-1;operation="";refresh_actors()
 func change(key: String, value: Variant) -> void:
 	if syncing_actor or selected().is_empty(): return
-	if not actors.editable(actor_id): actors.store.notice="Exit this Warthog before editing it.";refresh_actors();return
+	if not actors.editable(actor_id): actors.store.notice="Exit this vehicle before editing it.";refresh_actors();return
 	var before=actors.store.snapshot();selected()[key]=value;actors.store.commit(before);refresh_actors()
 func commit_at(point: Vector3) -> void:
 	var before=actors.store.snapshot();var record=selected()
@@ -148,20 +149,20 @@ func copy_actor() -> void:
 	pending_copy=record.duplicate(true);operation="copy";actors.store.notice="Click the copied spawn position. Esc cancels without changing the layout."
 
 func delete_actor() -> void:
-	if not actors.editable(actor_id): actors.store.notice="Exit this Warthog before removing it.";return
+	if not actors.editable(actor_id): actors.store.notice="Exit this vehicle before removing it.";return
 	actors.store.erase([actor_id]);actor_id=0;operation="";refresh_actors()
 func remove_point() -> void:
-	if not actors.editable(actor_id): actors.store.notice="Exit this Warthog before editing its route.";return
+	if not actors.editable(actor_id): actors.store.notice="Exit this vehicle before editing its route.";return
 	var record=selected()
 	if record.is_empty() or waypoint<0 or waypoint>=record.route.size(): return
 	var before=actors.store.snapshot();record.route.remove_at(waypoint);waypoint=mini(waypoint,record.route.size()-1);actors.store.commit(before);refresh_actors()
 func reorder_point(direction: int) -> void:
-	if not actors.editable(actor_id): actors.store.notice="Exit this Warthog before editing its route.";return
+	if not actors.editable(actor_id): actors.store.notice="Exit this vehicle before editing its route.";return
 	var record=selected()
 	if record.is_empty() or waypoint<0 or waypoint+direction<0 or waypoint+direction>=record.route.size(): return
 	var before=actors.store.snapshot();var p=record.route[waypoint];record.route[waypoint]=record.route[waypoint+direction];record.route[waypoint+direction]=p;waypoint+=direction;actors.store.commit(before);refresh_actors()
 func clear_route() -> void:
-	if not actors.editable(actor_id): actors.store.notice="Exit this Warthog before editing its route.";return
+	if not actors.editable(actor_id): actors.store.notice="Exit this vehicle before editing its route.";return
 	if selected().is_empty(): return
 	var before=actors.store.snapshot();selected().route=[];waypoint=-1;actors.store.commit(before);refresh_actors()
 func focus_actor() -> void:
@@ -184,7 +185,7 @@ func refresh_actors() -> void:
 		for i in record.route.size():
 			var p=record.route[i];waypoint_list.add_item("%d   arc %.1f / height %.1f / across %.1f" % [i+1,p[0],p[1],p[2]])
 		if waypoint>=0 and waypoint<record.route.size(): waypoint_list.select(waypoint)
-	actor_summary.text="%d actors / %s\nRuntime budget: 10 aliens, 2 T. rexes, 4 Warthogs, 2 tanks + 8 crates nearby. Extra actors wait; distant actors suspend." % [actors.store.records.size(),"Unsaved" if actors.store.unsaved() else "Saved"]
+	actor_summary.text="%d actors / %s\nRuntime budget: 10 aliens, 2 T. rexes, 4 each Warthog / Mongoose / Ghost, 2 each Scorpion / Altay + 8 crates nearby. Extra actors wait; distant actors suspend." % [actors.store.records.size(),"Unsaved" if actors.store.unsaved() else "Saved"]
 	syncing_actor=false;actor_revision=actors.store.revision;draw_markers()
 func draw_markers() -> void:
 	if not is_instance_valid(markers) or not actors: return
@@ -274,5 +275,5 @@ func _process(delta: float) -> void:
 
 func actor_history_allowed() -> bool:
 	for id in actors.live:
-		if not actors.editable(id): actors.store.notice="Exit the authored Warthog before undo, redo or reload.";return false
+		if not actors.editable(id): actors.store.notice="Exit the authored vehicle before undo, redo or reload.";return false
 	return true

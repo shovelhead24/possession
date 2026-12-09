@@ -28,6 +28,7 @@ var weather_profile: Dictionary={}
 var weather_restore: Dictionary={}
 var tabs: TabContainer
 var viewpoints: Node
+var ring_uniform_state: Array=[]
 func setup(owner_arena: Node3D):
 	arena=owner_arena;process_priority=104
 	var planet_source=Image.load_from_file("res://world/materials/sky_blue_planet.png")
@@ -137,6 +138,7 @@ func select_shaders():
 	var use_experiments: bool=mode>0 or (day_cycle!=null and day_cycle.enabled) or (not weather_profile.is_empty() and not weather_profile.is_original)
 	if use_experiments==experimental_shaders:return
 	experimental_shaders=use_experiments
+	ring_uniform_state.clear()
 	for mat in cached.materials:
 		mat.shader=preload("res://world/performance_cloud_cards.gdshader") if use_experiments else preload("res://world/sky_cached_billboard.gdshader")
 	upper.shader=preload("res://world/performance_cloud_upper.gdshader") if use_experiments else preload("res://world/sky_high_painterly.gdshader")
@@ -248,20 +250,27 @@ func update_ring_lighting() -> void:
 	for surface in [arena.backdrop._mat,arena.backdrop._wall_mat]:
 		surface.set_shader_parameter("cycle_moon",planet)
 		surface.set_shader_parameter("cycle_moon_gain",.10*(1.0-float(weather_profile.get("upper_fill",0.0))*.85))
-	arena.sky_comparison.painted_material.set_shader_parameter("planet_image",planet_texture)
 	arena.sky_comparison.painted_material.set_shader_parameter("planet_direction",planet)
 	for sky in [arena.sky_comparison.painted_material,arena.sky_comparison.original_sky.sky_material]:
 		sky.set_shader_parameter("local_up",up)
 		sky.set_shader_parameter("day",day)
 		sky.set_shader_parameter("star_rot",(day_cycle.hour-12.0)*TAU/24.0 if day_cycle.enabled else 0.0)
-		sky.set_shader_parameter("star_axis",Vector3(0,-sin(day_cycle.SUN_TILT),cos(day_cycle.SUN_TILT)))
 	var materials: Array=[arena.backdrop._mat,arena.backdrop._wall_mat,upper]
 	materials.append_array(cached.materials)
-	for material in materials:
-		material.set_shader_parameter("ring_cycle_enabled",day_cycle.enabled)
-		if not day_cycle.enabled:continue
-		material.set_shader_parameter("cycle_sun",direction)
-		material.set_shader_parameter("cycle_origin",Ring.offset())
-		material.set_shader_parameter("cycle_radius",Ring.Frame.CIRCUMFERENCE/TAU)
-		material.set_shader_parameter("cycle_sun_gain",float(weather_profile.get("sun_gain",1.0)))
-		material.set_shader_parameter("cycle_ambient_gain",float(weather_profile.get("ambient_gain",1.0)))
+	# Sun/cloud animation remains full rate. These inputs only change on a
+	# weather/cycle transition or origin shift; avoid resending them every frame.
+	var state=[day_cycle.enabled,Ring.offset(),float(weather_profile.get("sun_gain",1.0)),float(weather_profile.get("ambient_gain",1.0)),planet_texture]
+	if state!=ring_uniform_state:
+		ring_uniform_state=state
+		arena.sky_comparison.painted_material.set_shader_parameter("planet_image",planet_texture)
+		for sky in [arena.sky_comparison.painted_material,arena.sky_comparison.original_sky.sky_material]:
+			sky.set_shader_parameter("star_axis",axis)
+		for material in materials:
+			material.set_shader_parameter("ring_cycle_enabled",day_cycle.enabled)
+			if not day_cycle.enabled:continue
+			material.set_shader_parameter("cycle_origin",state[1])
+			material.set_shader_parameter("cycle_radius",Ring.Frame.CIRCUMFERENCE/TAU)
+			material.set_shader_parameter("cycle_sun_gain",state[2])
+			material.set_shader_parameter("cycle_ambient_gain",state[3])
+	if day_cycle.enabled:
+		for material in materials:material.set_shader_parameter("cycle_sun",direction)

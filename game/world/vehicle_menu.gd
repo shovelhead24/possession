@@ -11,19 +11,29 @@ var car
 var vehicle_index := 0
 var config_path="user://vehicle_tuning.cfg"
 var legacy_config_path := ""
+var title_label: Label
 
 func _ready() -> void:
 	kit=get_parent();car=kit.vehicles[vehicle_index];layer=20
-	if car.has_method("fire_cannon"): config_path="user://tank_wheel_tuning.cfg"
+	if car.has_method("fire_cannon") and config_path=="user://vehicle_tuning.cfg": config_path="user://tank_wheel_tuning.cfg"
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--vehicle-tuning-dir="):
+			config_path=arg.trim_prefix("--vehicle-tuning-dir=").path_join(config_path.get_file());legacy_config_path=""
 	panel=PanelContainer.new();panel.position=Vector2(24,24);panel.size=Vector2(540,620);add_child(panel)
 	var background=StyleBoxFlat.new();background.bg_color=Color(.055,.065,.075,1)
 	background.content_margin_left=16;background.content_margin_right=16;background.content_margin_top=12;background.content_margin_bottom=12
 	panel.add_theme_stylebox_override("panel",background)
 	var column=VBoxContainer.new();column.add_theme_constant_override("separation",10);panel.add_child(column)
-	var title=Label.new();title.text="ALTAY / VEHICLE SETUP" if car.has_method("fire_cannon") else "WARTHOG / VEHICLE SETUP";title.add_theme_font_size_override("font_size",24);column.add_child(title)
+	title_label=Label.new();title_label.text=str(car.get_meta("display_name","ALTAY" if car.has_method("fire_cannon") else "WARTHOG")).to_upper()+" / VEHICLE SETUP";title_label.add_theme_font_size_override("font_size",24);column.add_child(title_label)
 	var hint=Label.new();hint.text="F2 or Esc closes · Changes apply immediately\nVehicle brakes while this menu is open.";column.add_child(hint)
 	var tabs=TabContainer.new();tabs.custom_minimum_size=Vector2(510,430);column.add_child(tabs)
-	if car.has_method("fire_cannon"):
+	if car.get_meta("vehicle_kind","")=="ghost":
+		var mobility=page(tabs,"Hovercraft")
+		slider(mobility,"top_speed","Speed limit · m/s",8,40,1,car.top_speed)
+		slider(mobility,"hover_height","Hover clearance · m",.4,1.4,.05,car.hover_height)
+		slider(mobility,"engine_force","Thrust",500,8000,100,car.engine_force)
+		slider(mobility,"steer_rate","Turning response",.3,4,.1,car.steer_rate)
+	elif car.has_method("fire_cannon"):
 		var mobility=page(tabs,"Mobility")
 		slider(mobility,"top_speed","Speed limit · m/s",5,18,1,car.top_speed)
 		slider(mobility,"engine_force","Drive force per wheel · N",500,4000,100,car.engine_force)
@@ -106,6 +116,7 @@ func save_settings() -> void:
 	var config=ConfigFile.new()
 	for key in controls:
 		config.set_value("vehicle",key,settings[key] if key.begins_with("camera_") else car.get(key))
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(config_path).get_base_dir())
 	config.save(config_path)
 
 func load_settings() -> void:
@@ -134,4 +145,5 @@ func reset_defaults() -> void:
 func _process(_delta: float) -> void:
 	for i in range(camera_buttons.size()): camera_buttons[i].set_pressed_no_signal(int(settings.camera_mode)==i)
 	if opened and car.has_method("fire_cannon"): readout.text="%.0f km/h · cannon ready in %.1f s" % [car.linear_velocity.length()*3.6,car.cooldown]
+	elif opened and car.get_meta("vehicle_kind","")=="ghost":readout.text="%.0f km/h · %d lift probes grounded" % [car.linear_velocity.length()*3.6,car.grounded_count]
 	elif opened: readout.text="%.0f km/h · %d wheels grounded · %.2f m compression" % [car.linear_velocity.length()*3.6,car.grounded_count,car.max_compression]
