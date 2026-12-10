@@ -14,6 +14,12 @@ Four 4.8 km sites are instantiated at setup. Visibility changes with distance. T
 
 World supplies geometry and edit footprints. Rendering owns representation costs and transitions. Art owns silhouettes. Tools must preserve explicit painted choices.
 
+## Maintenance
+
+Keep painted choices and procedural placements distinguishable. Record seed, site, population by pool, spacing constraint and edit footprint. Compare the same region before and after reload. Capture transition failures at the viewing distance where they occur.
+
+[Resume and record work](../engineering/departments.md) · `python -B tools/departments.py start environment`
+
 ## Next acceptance check
 
 Repeat a seed after a rebase, compare roots, inspect distribution across site edges and verify crater masking, collision and undo. Compare daylight and the dark interval from the same outdoor viewpoint.

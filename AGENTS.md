@@ -1,5 +1,9 @@
 # Possession | Development
 
+Run `python -B tools/departments.py start` from this checkout at the start of development. Read the latest handover, then use `start <department>` for the relevant history. Follow [department maintenance](docs/engineering/departments.md). Check for outstanding work before editing.
+
+At the end of meaningful work, including a paused investigation, record evidence, failures and the next step. Use `python -B tools/departments.py draft short-name --lead AREA` and complete the new file in `docs/handovers`. Review each affected brief, explain unchanged guidance and record any full reviews. Run `python -B tools/project_audit.py` and `python -B tools/departments.py check`. Before committing a handover also run `check --staged` with that tool. Preserve unrelated work. A handover does not authorise publishing.
+
 Start with [STATUS.md](STATUS.md), [ownership](docs/departments/README.md) and [workflow](docs/engineering/workflow.md). This checkout targets `main` and `game/world/wilderness_demo.tscn`. Verify the branch, scene, Git changes and actual launcher before editing. The editor uses this scene by default. Player data is stored in the separate Possession profile.
 
 - Keep the staged comparison builds, launchers, uncommitted work and player settings intact. Do not write to the shared DEM junction. Never reset or clean a player's checkout.

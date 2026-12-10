@@ -14,6 +14,12 @@ Each demonstration inherited a working baseline as features returned after perfo
 
 Protect the loading sequence, explicit scene and saved state. Let domain owners supply settings and events. UI presents the briefing. QA verifies a clean start and shutdown.
 
+## Maintenance
+
+Preserve the staged performance rebuilds. Trace a class through the active scene before consolidating similar code. Record which build, launch path and saved state a change affects. Coordinate the session handover and the queue of full reviews. Verify startup, recovery and department coverage after a change to the integration process.
+
+[Resume and record work](../engineering/departments.md) · `python -B tools/departments.py start architecture`
+
 ## Next acceptance check
 
 Trace construction, loading and teardown in an isolated run. Verify only the intended briefing appears and report resource warnings even on a functional pass.

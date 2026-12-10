@@ -14,6 +14,12 @@ Squads can select multiple predators. The bolt damage path compares a hit agains
 
 UI represents ammo, aim and input. Intelligence chooses targets. Physics supplies impact events. World owns the resulting crater. Judge the sound and visible response alongside the hit.
 
+## Maintenance
+
+Preserve the player's ability to read an attack and respond. For damage changes record the actual target, weapon, obstruction, hit region and resulting health. Keep the two-predator case open until both spawn orders agree with the intended rule.
+
+[Resume and record work](../engineering/departments.md) · `python -B tools/departments.py start combat`
+
 ## Next acceptance check
 
 Run the same engagement on foot and from a vehicle. Track projectile contacts, damage, blocked shots and the player’s opportunity to counter. Repeat with a second predator.

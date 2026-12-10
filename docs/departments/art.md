@@ -14,6 +14,12 @@ Seeded tree recipes and repeatable captures offer a working pattern. The separat
 
 Environment selects placement. Rendering checks in-game cost. Characters owns runtime contact. UI tests whether the player reads the asset state. Keep source, recipe and derived resource distinguishable.
 
+## Maintenance
+
+Keep each source model or recipe traceable to its runtime representation. Record seed, scale, rig, material assumptions and capture distance for an accepted asset. Retain the reason for rejecting a variant. A preview alone cannot settle scale or contact in play.
+
+[Resume and record work](../engineering/departments.md) · `python -B tools/departments.py start art`
+
 ## Next acceptance check
 
 Try a relay master and two variants only after greybox validation. Check player scale, pivot hierarchy, collision, silhouettes and deployment in daylight and twilight. Stop for diagnosis if retries exceed three.

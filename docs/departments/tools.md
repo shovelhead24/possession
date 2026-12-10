@@ -14,6 +14,12 @@ The editor loads separately selected layouts. Terrain and painted-tree paths als
 
 Tools owns what a brush, placement or undo means. UI owns common interaction conventions. World applies geometry. Operations interprets authored starting conditions.
 
+## Maintenance
+
+List every file a tool reads or writes, including sibling data and backups. Record compatibility and undo behaviour before changing a format. For development tools document the difference between reading, creating a new file and installing a local hook. Preserve existing work on retries.
+
+[Resume and record work](../engineering/departments.md) · `python -B tools/departments.py start tools`
+
 ## Next acceptance check
 
 Place a structure, door, patrol and painted grove. Edit terrain, undo and redo. Save copies, restart, verify coordinates, counts, collision, door use and patrol state across a rebase.

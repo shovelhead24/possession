@@ -1,0 +1,8 @@
+#!/bin/sh
+# Possession department check. Work in progress can span several commits.
+test -f tools/departments.py || exit 0
+if git diff --cached --quiet -- docs/handovers/; then
+    echo "Possession checkpoint. Include a handover when finishing the session." >&2
+    exit 0
+fi
+exec python -B tools/departments.py check --staged

@@ -18,6 +18,12 @@ For a relay, Operations supplies link and support state. UI owns the words, symb
 
 At 1366×768 in the restored development build, squad status labels near the left edge cover the vehicle and controls text on foot. Recheck with the diagnostics enabled at the saved starting point. Keep the controls legible when several units overlap the HUD.
 
+## Maintenance
+
+Track the input device, resolution, focus owner and visible prompts for each interaction problem. Recheck readability with several unit labels visible. Keep essential information available with audio muted and without reliance on colour alone.
+
+[Resume and record work](../engineering/departments.md) · `python -B tools/departments.py start ui`
+
 ## Next acceptance check
 
 At 1366×768 test keyboard, mouse and controller through briefing, menu, vehicle and return to walking. Check focus after disconnect, no input leaking through menus, immediate ammo updates and readable prompts. Test link lost versus asset unavailable with sound muted and without colour cues.

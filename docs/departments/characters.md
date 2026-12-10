@@ -14,6 +14,12 @@ The predator schedules poses according to screen size or distance. Its grounding
 
 Intelligence owns target choice. Characters owns pose and attachment. Combat owns hit timing. Physics supplies world movement. Review the shared predator script together.
 
+## Maintenance
+
+Keep grounding and bite corrections tied to their specific rig. Record the pose, contact points, frame rate and failing interval in a movement sequence. Recheck attachment and release if Combat changes the timing or Physics changes the support surface.
+
+[Resume and record work](../engineering/departments.md) · `python -B tools/departments.py start characters`
+
 ## Next acceptance check
 
 Capture a complete slope, turn, bite, release and recovery from two views. Measure stance drift and victim-to-mouth offset. Repeat at low and high frame rates in Wilderness.

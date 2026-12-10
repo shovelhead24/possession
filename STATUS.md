@@ -22,6 +22,10 @@ A separate checkout restored the history, 35 LFS files and 296 terrain inputs. G
 
 Reproduce the reported terrain seam while driving and establish frame times for a forest traversal and a live firefight. Keep the scene, run settings, route and symptoms with the results. [Roadmap](ROADMAP.md) · [Test safety and scenarios](docs/engineering/validation.md)
 
+## Continuing a session
+
+Run `python -B tools/departments.py start` in the project root for the newest handover, unfinished work and reviews due. Use the [maintenance guide](docs/engineering/departments.md) for recording a change. The repository holds the record across sessions.
+
 ## Start a task
 
 1. Read the [current design](docs/design/current.md) and [decision guide](docs/design/decisions.md). Earlier documents describe several generations of the project.

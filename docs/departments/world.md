@@ -14,6 +14,12 @@ Home terrain streams 200 m tiles. The four detailed sites use a different edit p
 
 Physics needs support under wheels. Intelligence needs ground-change bounds. Environment needs stable roots. Keep ring-space identity through rebasing. A visible surface alone cannot certify contact.
 
+## Maintenance
+
+Preserve ring-space identity, authored edits and procedural detail. Treat the reported distant seam as unresolved. Record the first failing coordinates, direction, tile boundary, origin shift and surface heights before deciding whether the fault is in sampling, display or collision. Protect the original saves and compare edited and untouched ground.
+
+[Resume and record work](../engineering/departments.md) · `python -B tools/departments.py start world`
+
 ## Next acceptance check
 
 Log the first bad crossing in both directions. Compare rendered and collision heights before and after rebasing. Edit near the boundary, undo, reload and verify the original save stays intact. Test an unrelated site change on copies.

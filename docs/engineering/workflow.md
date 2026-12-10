@@ -27,6 +27,8 @@ The old comparison builds are evidence of a staged performance reconstruction. D
 
 ## Handover template
 
+Use the [maintenance guide](departments.md) to create the dated session record and check all affected departments. A checkpoint can span several commits. Finish with one handover covering the whole change, including any unresolved questions.
+
 | Record | Capture |
 | --- | --- |
 | Scope | Lead, collaborators, branch, revision, scene and relevant working changes |

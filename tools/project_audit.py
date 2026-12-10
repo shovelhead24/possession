@@ -57,7 +57,8 @@ def verify():
     docs = [DEPTS / (a + ".md") for a in sorted(AREAS)]
     docs += [ROOT / f for f in ("STATUS.md", "ROADMAP.md", "docs/departments/README.md",
              "docs/engineering/workflow.md", "docs/engineering/recovery.md",
-             "docs/engineering/validation.md", "docs/design/current.md", "docs/design/decisions.md")]
+             "docs/engineering/validation.md", "docs/engineering/departments.md",
+             "docs/design/current.md", "docs/design/decisions.md", "AGENTS.md")]
     for f in docs:
         if not f.is_file():
             issues.append("Missing " + str(f))

@@ -14,6 +14,12 @@ Wheeled, tracked and hover vehicles have different support and tuning requiremen
 
 World publishes collision readiness. Combat handles weapon consequences. Characters own rider poses. UI owns controls and feedback. Operations retains occupied actors.
 
+## Maintenance
+
+Keep suspension, tyre contact and support measurements tied to a vehicle and its tuning. Record speed, direction, ground readiness and contact loss on the same timeline. Compare the original settings after every test involving copied tuning.
+
+[Resume and record work](../engineering/departments.md) · `python -B tools/departments.py start physics`
+
 ## Next acceptance check
 
 Check braking, steering and exit on rotated ground. Cross a seam at speed and after a crater. Record loss of support, body speed, contact normals and any freeze or unexpected impulse.

@@ -14,6 +14,12 @@ Rare tree pools are separate from regular tree batches. The earlier comparison c
 
 Environment defines populations, Art defines appearance and UI exposes quality settings. Report memory alongside timing. Preserve sky, haze and lighting of held weapons.
 
+## Maintenance
+
+The staged rebuild restored features incrementally to recover performance. Preserve those comparison paths until matched tests justify a replacement. A small initial download is an accessibility goal. Compare recipe size, generated cache size, first-use cost, frame times and visible quality before moving generation offline. Count regular, rare and scatter pools separately.
+
+[Resume and record work](../engineering/departments.md) · `python -B tools/departments.py start rendering`
+
 ## Next acceptance check
 
 Verify the population of each comparison group, restore original visibility, repeat the control and measure while crossing transition distances. Compare matched frames at native scale and inspect shutdown logs.

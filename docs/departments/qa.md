@@ -14,6 +14,12 @@ Existing tests range from pure checks to full scenes and asset writers. Some nam
 
 Every department supplies the expected result and failure case. QA independently checks the real scene, documented limitations and player-save integrity. Only the player grants approval.
 
+## Maintenance
+
+Retain the smallest reproduction, expected failure, fixture provenance and exact verification command. Separate recorded observations, visual inspection and player approval. Changes to the handover checker need a disposable repository test covering both an incomplete and a finished session.
+
+[Resume and record work](../engineering/departments.md) · `python -B tools/departments.py start qa`
+
 ## Next acceptance check
 
 Use the [validation protocol](../engineering/validation.md). Confirm scene identity and settings, distinguish diagnostic overhead, record slow frames and compare cold and warm runs. Retain the smallest reproducible failure.

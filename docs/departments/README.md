@@ -18,6 +18,10 @@ Pick one lead for the change. Consult another department when its inputs, output
 | [UI and player interaction](ui.md) | Player controls, remapping design, controller focus, device recovery, HUD, reticles, menus, briefings, map interaction and accessible feedback. |
 | [Quality assurance](qa.md) | Reproduction, benchmark validity, save isolation, diagnostics, regression evidence and visual evaluation. |
 
+## Continuing the work
+
+Each brief doubles as instructions for the next specialist. Read its evidence, interfaces, maintenance guidance and next acceptance check. Its filename without the extension is the department key. Run `python -B tools/departments.py start rendering` for an example. [Maintenance and handover](../engineering/departments.md) explains what to update, how to record a check and when to review a whole department.
+
 ## File coverage
 
 [World file register](world-files.json) assigns a primary maintainer to each script, scene, shader, shader include and JSON file under `game/world`. The paths are relative to that directory. The lead for a specific behaviour can differ from the file maintainer. For example, Intelligence coordinates changes to `aliens/trex.gd` while Characters leads a foot-contact correction. Record new paths in the same change and check with `python tools/project_audit.py`.

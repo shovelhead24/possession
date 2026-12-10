@@ -14,6 +14,12 @@ The [sandbox state](../../prototypes/first-operation/mission_state.gd) distingui
 
 Operations decides whether a request succeeds. UI presents the reason and the known map. Intelligence controls individual units. Tools stores the initial layout. Persistent outcomes must survive actor retirement.
 
+## Maintenance
+
+Track each outcome from trigger to saved consequence. Name the build that demonstrates it. Separate relay connectivity from asset availability and distinguish player knowledge from simulation state. Preserve open campaign questions until creative direction settles them.
+
+[Resume and record work](../engineering/departments.md) · `python -B tools/departments.py start operations`
+
 ## Next acceptance check
 
 Use the [state fixture](../../prototypes/first-operation/test_state.gd) as a reference. Demonstrate offline, linking, connected, exhausted and interrupted states at the relay. Leave, return and verify a local victory remains.

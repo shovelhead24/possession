@@ -14,6 +14,12 @@ The predator scan timer reuses a positive target. Empty searches can repeat on e
 
 World supplies surface changes. Operations retains encounter outcomes. Characters and Combat depend on stable attack targets. QA records the actual target and visible cue.
 
+## Maintenance
+
+Track the decision the actor made and what it could perceive at that moment. Record candidate count, scan interval, invalidation event and time to the first useful route. Keep empty searches and crowded encounters separate in performance reports.
+
+[Resume and record work](../engineering/departments.md) · `python -B tools/departments.py start intelligence`
+
 ## Next acceptance check
 
 Compare empty, occluded and visible candidates. Log query counts and acquisition delay. Detonate a remote grenade and a local one, then time the first useful path. Check hidden predator versus visible player.
