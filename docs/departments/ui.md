@@ -14,6 +14,10 @@ The player learns through equipment, voices, objects and behaviour. Keep ordinar
 
 For a relay, Operations supplies link and support state. UI owns the words, symbols, prompts, audio acknowledgement and interaction. Art supplies the moving antenna. Rendering ensures legibility. Tools owns editor commands and QA owns diagnostic capture. Combat owns aim behaviour.
 
+## Observed issue
+
+At 1366×768 in the restored development build, squad status labels near the left edge cover the vehicle and controls text on foot. Recheck with the diagnostics enabled at the saved starting point. Keep the controls legible when several units overlap the HUD.
+
 ## Next acceptance check
 
 At 1366×768 test keyboard, mouse and controller through briefing, menu, vehicle and return to walking. Check focus after disconnect, no input leaking through menus, immediate ammo updates and readable prompts. Test link lost versus asset unavailable with sound muted and without colour cues.

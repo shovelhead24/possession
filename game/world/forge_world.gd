@@ -116,7 +116,7 @@ func origin_shifted(delta: Vector3):
 func setup(owner_arena: Node3D) -> void:
 	arena=owner_arena;physics_interpolation_mode=Node.PHYSICS_INTERPOLATION_MODE_OFF
 	store.base=arena.source.identity
-	store.path=OS.get_user_data_dir().get_base_dir().path_join("Rebuild Demo/construction.json")
+	store.path="user://construction.json"
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--forge-file="): store.path=arg.trim_prefix("--forge-file=")
 	for color in Parts.COLORS:

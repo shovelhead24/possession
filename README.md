@@ -1,8 +1,8 @@
-# Possession | Wilderness
+# Possession | Development
 
 Start at [development status](STATUS.md) for the current scene and [the roadmap](ROADMAP.md) for priorities. [Design](docs/design/current.md) · [Departments](docs/departments/README.md) · [Recovery](docs/engineering/recovery.md) · [Tests](docs/engineering/validation.md)
 
-The watcher instructions below describe an earlier deployment. The development build runs locally with explicit scene and layout paths.
+Use the main branch and open the game folder in Godot 4.5.1 Compatibility. See Recovery for LFS and external terrain data. The old watcher below targets a different checkout. Keep it disabled for this workflow.
 
 ---
 

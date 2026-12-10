@@ -17,7 +17,7 @@ func origin_shifted(delta: Vector3):
 func setup(owner_arena: Node3D) -> void:
 	arena=owner_arena;process_physics_priority=-40
 	store.base=arena.source.identity
-	store.path=OS.get_user_data_dir().get_base_dir().path_join("Rebuild Demo/actors.json")
+	store.path="user://actors.json"
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--actors-file="): store.path=arg.trim_prefix("--actors-file=")
 	if not FileAccess.file_exists(store.path): seed_defaults()

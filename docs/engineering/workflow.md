@@ -5,7 +5,7 @@
 | Class | Purpose | Rule |
 | --- | --- | --- |
 | Stable | Reproduce an experience the player has approved. | Record exact commit, scene, settings, dependencies and approval. Preserve its launcher. The audit did not assign a new stable label. |
-| Development | Integrate features in Wilderness. | Work from `wilderness-demo` and its explicit scene. Verify the actual checkout and uncommitted changes first. |
+| Development | Integrate features in Possession. | Work from `main` and its explicit scene. Verify the actual checkout and uncommitted changes first. |
 | Experiment | Investigate a change in isolation. | For risky or concurrent work use a separate branch and worktree or independent copy with an isolated user-data directory, test layouts and output. Bring back only reviewed changes. |
 
 The old comparison builds are evidence of a staged performance reconstruction. Do not remove duplicated implementations based on their names. Identify who calls them and measure any benefit of replacing them.
@@ -20,7 +20,7 @@ The old comparison builds are evidence of a staged performance reconstruction. D
 ## Integration and handover
 
 - Review only the intended changes. Avoid sweeping generated imports, cache churn, local logs or personal settings into a change. Retain required metadata and generated resources deliberately. Do not untrack files automatically.
-- If the player sees a change in Wilderness, update [its briefing](../../game/world/wilderness_demo_brief.json) with date, test goal, changes and controls. Set the path before adding the loading node. Check the displayed result. Other builds use their own briefings.
+- If the player sees a change in Possession, update [its briefing](../../game/world/wilderness_demo_brief.json) with date, test goal, changes and controls. Set the path before adding the loading node. Check the displayed result. Other builds use their own briefings.
 - Verify failures time out, only owned processes stop, and saved data is unchanged. Check startup, frame time, shutdown and the corresponding comparison when relevant.
 - Update the affected department brief for new constraints or failed approaches. Link a cross-system decision in the [decision guide](../design/decisions.md). Update [status](../../STATUS.md) when the integration target or result changes. Keep one current backlog in [the roadmap](../../ROADMAP.md).
 - A local test never requires a push. Treat publishing, changing launchers, moving the demo or promoting Stable as separate actions. Confirm the player’s intention before replacing a preserved build.

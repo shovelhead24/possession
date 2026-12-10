@@ -73,6 +73,9 @@ def verify():
     brief = json.loads(load(WORLD / "wilderness_demo_brief.json"))
     if not brief.get("iteration") or not brief.get("controls"):
         issues.append("Missing briefing iteration or controls")
+    config = load(ROOT / "game/project.godot")
+    if 'config/name="Possession"' not in config or 'run/main_scene="res://world/wilderness_demo.tscn"' not in config:
+        issues.append("Recheck Possession project identity and default scene")
     return issues, ownership
 
 

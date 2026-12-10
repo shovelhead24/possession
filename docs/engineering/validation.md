@@ -10,7 +10,7 @@
 | [Rare forest](../../game/benchmarks/check_wilderness_rare_scene.gd) | Full scene, changes of detail, edits, rebasing | Requires specific output and layout path fragments. Check `--rare-output` and `rare-tree-review/player-copies`. |
 | [Vehicle workflow](../../game/benchmarks/check_wilderness_vehicles.gd) | Entry, cameras, actor placement and streaming | Requires an isolated `vehicles-review` path and tuning. Verify every output flag. |
 | [AI profile](../../game/benchmarks/profile_aliens_world.gd) and [bite probe](../../game/benchmarks/diagnose_rex_world_bite.gd) | Older encounter references | These instantiate Rebuild. Recreate the action in Wilderness before drawing current conclusions. |
-| [Scene check](../../game/benchmarks/check_wilderness_demo.gd) | Briefing and rendering exercise | Hard-coded capture destination. Redirect in an isolated copy before use. |
+| [Scene check](../../game/benchmarks/check_wilderness_demo.gd) | Briefing and rendering exercise | Supply an existing `--review-output=` directory and all layout, device, tuning and aim paths below a sky-test directory. Use an isolated profile. |
 | [Terrain baker](../../game/benchmarks/bake_showcases.gd) and [tree baker](../../game/benchmarks/bake_wilderness_tree_impostors.gd) | Generate derived assets | They write project files. Use separate copies. Check rendered output and source identities. |
 
 ## Full-scene isolation
@@ -29,7 +29,7 @@
 | `--devices-file=` and `--aim-settings-file=` | Independent device and aim settings |
 | `--drive-trace-dir=` | Dedicated diagnostics output where supported |
 
-Without forge and actor overrides the source can fall back to **Rebuild Demo** paths outside the project-specific directory. Also isolate screenshots, caches and any fixed absolute outputs. Review script-specific path guards. Use a timeout outside the test, collect standard output and errors, and stop only processes created for this run.
+The archived Wilderness build defaults to **Rebuild Demo** for actors and construction. The main build defaults to the live Possession profile. Always override both. Also isolate screenshots, caches and any fixed absolute outputs. Review script-specific path guards. Use a timeout outside the test, collect standard output and errors, and stop only processes created for this run.
 
 ## First benchmark
 

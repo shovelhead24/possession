@@ -28,7 +28,7 @@ func run():
 	for path in [arena.destruction.save_path,arena.painted_trees.store.path,arena.forge.store.path,arena.actors.store.path]:
 		if not check("rare-tree-review/player-copies" in path.replace("\\","/"),"Four isolated layouts required"):quit(1);return
 	await settle();await capture("rare-briefing")
-	check("Twelve rare tree silhouettes" in arena.loading.brief.iteration,"Rare briefing missing")
+	check(arena.loading.brief.title=="Possession","Possession briefing missing")
 	arena.loading.close()
 	while not arena.cloud_review.viewpoints.player_start.startup_checked or arena.cloud_review.viewpoints.player_start.restoring:await process_frame
 	arena.floating_origin.enabled=false;arena.on_foot.set_process(false);arena.on_foot.set_physics_process(false);arena.weapons.presentation_enabled=false;arena.hud.hide()

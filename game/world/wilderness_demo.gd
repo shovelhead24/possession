@@ -35,7 +35,7 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	super._process(delta)
 	if ready_to_play and hud_refresh_due:
-		hud.text=hud.text.replace("SKY DEMO /","WILDERNESS DEMO /")
+		hud.text=hud.text.replace("SKY DEMO /","POSSESSION /")
 		var lines=hud.text.split("\n")
 		if lines.size()>1:lines[1]=lines[1].replace(" FPS |", " FPS | "+ring_position_text()+"\n")
 		hud.text="\n".join(lines)

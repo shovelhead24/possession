@@ -1,6 +1,6 @@
 # Possession | Playable milestones
 
-Work from [Wilderness](STATUS.md). Each milestone ends with a demonstration and the evidence needed to decide the next change. These priorities carry no calendar estimate.
+Work from [Possession on main](STATUS.md). Each milestone ends with a demonstration and the evidence needed to decide the next change. These priorities carry no calendar estimate.
 
 ## 1. Measure the existing game
 

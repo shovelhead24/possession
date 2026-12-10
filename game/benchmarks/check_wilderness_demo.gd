@@ -1,12 +1,33 @@
 extends SceneTree
 const Ring=preload("res://world/terrain_drive_ring.gd")
-const OUT="C:/Users/Bran the builder/Documents/Codex/2026-10-27/c-users-bran-the-builder-documents/work/"
+var output_dir := ""
 func _initialize():
 	create_timer(420).timeout.connect(func():push_error("WILDERNESS_TIMEOUT");quit(1))
+	var required := ["--drive-edits-file=", "--tree-paint-file=", "--forge-file=", "--actors-file=", "--vehicle-tuning-dir=", "--devices-file=", "--aim-settings-file=", "--review-output="]
+	var remaining := required.duplicate()
+	for argument in OS.get_cmdline_user_args():
+		for prefix in required:
+			if not argument.begins_with(prefix):
+				continue
+			var path := String(argument).trim_prefix(prefix).replace("\\", "/").simplify_path()
+			if not remaining.has(prefix) or not path.is_absolute_path() or "/sky-test/" not in path:
+				push_error("Expected isolated review path for "+prefix)
+				quit(1)
+				return
+			if prefix == "--review-output=":
+				output_dir = path
+			remaining.erase(prefix)
+	if not remaining.is_empty() or not DirAccess.dir_exists_absolute(output_dir):
+		push_error("Supply all isolated layout and settings flags plus an existing --review-output= directory under sky-test")
+		quit(1)
+		return
 	run.call_deferred()
 func capture(name: String):
 	await RenderingServer.frame_post_draw
-	root.get_texture().get_image().save_png(OUT+name+".png")
+	var result = root.get_texture().get_image().save_png(output_dir.path_join(name+".png"))
+	if result != OK:
+		push_error("Capture failed: "+name)
+		quit(1)
 func lock_input(node: Node):
 	node.set_process_input(false);node.set_process_unhandled_input(false);node.set_process_unhandled_key_input(false)
 	for child in node.get_children():lock_input(child)
@@ -22,7 +43,7 @@ func timing(label: String):
 func run():
 	root.size=Vector2i(1366,768)
 	var arena=load("res://world/wilderness_demo.tscn").instantiate();root.add_child(arena)
-	assert(OS.get_user_data_dir().get_file()=="Wilderness Demo","Demo needs its own Godot user-data directory")
+	assert(OS.get_user_data_dir().get_file()=="Possession","Check the project user-data directory")
 	while not arena.ready_to_play or not arena.loading.ready_to_enter:await process_frame
 	assert("sky-test" in arena.destruction.save_path and "sky-test" in arena.forge.store.path and "sky-test" in arena.actors.store.path and "sky-test" in arena.painted_grass.store.path)
 	await capture("wilderness-brief")

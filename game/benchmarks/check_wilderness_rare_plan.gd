@@ -24,7 +24,12 @@ func run():
 				points.append(point);regions[planner.key_for(point)]=site_index;records.append({"x":point.x,"z":point.y,"site":site_index,"height":pose.basis.y.length()*10})
 		site_counts.append(points.size()-start);node.free()
 	check(points.size()==11978,"Source tree population did not load")
-	var painted=JSON.parse_string(FileAccess.get_file_as_string("res://../../wilderness-player/painted-trees.json"))
+	var painted: Variant = {}
+	for argument in OS.get_cmdline_user_args():
+		if argument.begins_with("--tree-paint-file="):
+			var paint_file := String(argument).trim_prefix("--tree-paint-file=")
+			painted = JSON.parse_string(FileAccess.get_file_as_string(paint_file))
+			check(painted is Dictionary and painted.has("trees"), "Could not read the supplied tree fixture")
 	var painted_count=painted.trees.size() if painted is Dictionary and painted.has("trees") else 0
 	var quota=roundi((points.size()+painted_count)*.045)
 	var started=Time.get_ticks_msec();var first=planner.build(points,0x4f444454,float(quota)/points.size(),regions)

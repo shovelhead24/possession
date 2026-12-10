@@ -1,14 +1,22 @@
 # Possession | Development status
 
-**Start here for Wilderness.** The integration branch is `wilderness-demo` in the independent Wilderness checkout. Source baseline reviewed on 9 December 2026 at `fc056a4`. GitHub advertised that same branch tip. Recheck the branch, working tree and launcher at the start of each session.
+**Start here for Possession.** Integrate on `main`. Wilderness is the preserved baseline. The scene keeps its internal filename to protect resource paths. Source baseline reviewed on 9 December 2026 at `fc056a4`. GitHub advertised that same branch tip. Recheck the branch, working tree and launcher at the start of each session.
 
 | Question | Answer |
 | --- | --- |
-| What do I launch? | Godot 4.5.1 Compatibility on Windows, project `game`, explicit scene `res://world/wilderness_demo.tscn`. The editor default is `tree_demo.tscn`. The desktop shortcut uses live saves. |
+| What do I launch? | Godot 4.5.1 Compatibility on Windows, project `game`, explicit scene `res://world/wilderness_demo.tscn`. The editor and Possession shortcut use the same scene. Both use the Possession save profile. |
 | What works together? | Wilderness assembles the earlier demos, four detailed landscapes, 22 tree forms, editable local terrain, construction, actors, vehicles and combat. Availability varies by site. This is a source inventory. |
 | What is still separate? | The tactical sandbox in `prototypes/first-operation` has relay logic. A complete relay operation in Wilderness remains a goal. |
 | What is approved? | Preserve every comparison build. No project-wide stable release was designated in this audit. Promotion requires a named player-approved build and a recovery check. |
-| What changed here? | Documentation, responsibility assignments and an offline checker. No gameplay or performance change. No new Godot run or visual approval. |
+| What changed here? | The independent main checkout uses the Possession profile, a new briefing and the Wilderness scene by default. No player approval or performance result is implied. |
+
+## Launch and saves
+
+Use the Possession desktop shortcut or run the Godot 4.5.1 project in `game`. This project uses its own Godot user-data directory. For an existing installation, copy the approved layout directory (including its sidecars) and corresponding tuning files into a fresh Possession profile before first play. Never overwrite an existing profile. Previous shortcuts retain their own paths. See [recovery](docs/engineering/recovery.md) for additional terrain inputs.
+
+## Recovery check, 10 December 2026
+
+A separate checkout restored the history, 35 LFS files and 296 terrain inputs. Godot 4.5.1 imported the project and rendered the briefing and saved starting point at 1366×768 with isolated copies. The scene loaded 1,087 home terrain edits, 44 showcase edits, 3,889 painted trees, 4,038 grass records, 32 actors and no authored construction. Four landscapes and 22 tree forms were registered. This run used the tracked import metadata. It did not test a packaged export or measure driving performance.
 
 ## Next playable result
 
