@@ -11,6 +11,15 @@ var initialized=false
 var regions: Array=[]
 var test_pads: Dictionary={}
 
+var grid: ShaderMaterial
+
+func grid_material() -> ShaderMaterial:
+	if grid:return grid
+	grid=ShaderMaterial.new();var shader=Shader.new()
+	shader.code="shader_type spatial; render_mode cull_disabled; void fragment(){ vec2 p=fract(UV*60.0); float line=step(0.96,max(p.x,p.y)); ALBEDO=mix(vec3(0.22,0.25,0.28),vec3(0.7,0.75,0.8),line); ROUGHNESS=1.0; }"
+	grid.shader=shader
+	return grid
+
 func origin_shifted(delta: Vector3):
 	centre-=delta
 	for region in regions:region.centre-=delta
@@ -36,9 +45,7 @@ func test_pad(near_origin: bool=false) -> Vector3:
 	arrays[Mesh.ARRAY_TEX_UV]=PackedVector2Array([Vector2(0,0),Vector2(0,1),Vector2(1,0),Vector2(1,0),Vector2(0,1),Vector2(1,1)])
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays)
 	var visual=MeshInstance3D.new();visual.mesh=mesh
-	var material=ShaderMaterial.new();var shader=Shader.new()
-	shader.code="shader_type spatial; render_mode cull_disabled; void fragment(){ vec2 p=fract(UV*60.0); float line=step(0.96,max(p.x,p.y)); ALBEDO=mix(vec3(0.22,0.25,0.28),vec3(0.7,0.75,0.8),line); ROUGHNESS=1.0; }"
-	material.shader=shader;visual.material_override=material;body.add_child(visual);arena.add_child(body)
+	visual.material_override=grid_material();body.add_child(visual);arena.add_child(body)
 	regions.append({"body":body,"centre":point,"test_pad":true});test_pads[near_origin]=point
 	return point
 

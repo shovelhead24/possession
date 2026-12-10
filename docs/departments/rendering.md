@@ -4,6 +4,8 @@ Frame cost, shaders, shadows, batching, lighting, texture residency and transiti
 
 ## Current evidence
 
+The [ridge investigation](../handovers/2026-12-10-ridge-hitch.md) found the first draw of the tree transition with fog and the nearby fill light could stall the Warthog view. The [Compatibility warmup](../../game/world/wilderness_shader_warmup.gd) draws small groups of material samples in the real viewport with and without fog, inside and outside the camera fill light. It also draws the weapon viewport. Keep sample creation before the preview, restore weapon visibility and sky mode, and free temporary geometry. Register materials created only during play explicitly. [Check coverage](../engineering/validation.md#checking-shader-coverage) on a fresh and a populated cache. If changing startup weather, local lighting, camera placement or forest materials, verify the first drive with a fresh shader as well as a repeat.
+
 The [forest profile](../handovers/2026-12-10-forest-performance.md) separates regular, rare and other scatter batches. When a rare tree changes detail, refresh the old and new groups only. Retire empty groups, preserve order and use a full rebuild on forced updates, mask changes and redistribution. Compare active mesh and buffer contents against forced regeneration. The single-frame CPU update and the displayed frame interval are separate measurements.
 
 The driving backdrop enables `DRIVE_JOIN` in [ring_vibes](../../game/mocks/ring_vibes.gdshader). It uses the detailed satellite lighting near the last Millstreet tiles and the original distant colour beyond the blend. Keep the subpixel ownership overlap under MSAA. Check both directions after shader changes and compare day, night and frame cost.

@@ -108,6 +108,7 @@ func prepare_content() -> void:
 	var landmarks=preload("res://world/wilderness_landmarks.gd").new();landmarks.name="WildernessLandmarks";add_child(landmarks);landmarks.setup(self)
 	painted_grass=preload("res://world/grass_paint.gd").new();add_child(painted_grass);painted_grass.setup(self)
 	editor.add_grass_tools()
+	await preload("res://world/wilderness_shader_warmup.gd").new().run(self)
 
 func is_showcase_footprint(point: Vector3) -> bool:
 	if not showcases:return false

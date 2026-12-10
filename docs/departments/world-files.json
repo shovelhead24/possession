@@ -224,6 +224,7 @@
   "wilderness_rare_tree_pools.gd": "rendering",
   "wilderness_rare_tree_variants.gd": "environment",
   "wilderness_scorpion.gd": "physics",
+  "wilderness_shader_warmup.gd": "rendering",
   "wilderness_tree_assets.gd": "art",
   "wilderness_tree_catalog.gd": "environment",
   "wilderness_tree_distribution.gd": "environment",

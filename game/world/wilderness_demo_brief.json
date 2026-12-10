@@ -1,7 +1,7 @@
 {
   "title": "Possession",
-  "iteration": "2026-12-10 / Forest performance",
-  "goal": "Compare the first and second load. Drive through the autumn forest and engage a squad. Watch for pauses, missing trees or changes to edited ground.",
-  "changes": "Unchanged terrain edits now load from a local cache after the first run. Forests update only the tree groups that change detail as you drive. Tree density and graphics settings are unchanged.",
-  "controls": "Enter begins play. E enters or exits a vehicle. Use WASD to move, Space to brake and C to switch cameras.\nOn foot, use the left mouse button to fire and R to reload.\nCtrl+F4 opens landscape viewpoints and graphics settings. F8 starts or stops diagnostics."
+  "iteration": "2026-12-10 / First-use shader test",
+  "goal": "Drive the autumn ridge, switch weapons and try clear skies, rain and mist. Watch for a pause the first time each appears.",
+  "changes": "Loading now prepares shaders for forests, vehicles, weapons and weather. The first launch can take longer. Repeat the same route to compare.",
+  "controls": "Enter begins play. E enters or exits a vehicle. Use WASD to move, Space to brake and C to switch cameras.\nOn foot, use Q to cycle weapons, left click to fire and R to reload.\nCtrl+F4 opens landscape viewpoints and graphics settings. F8 starts or stops diagnostics."
 }

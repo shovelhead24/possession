@@ -6,7 +6,7 @@ Work from [Possession on main](STATUS.md). Each milestone ends with a demonstrat
 
 **Lead — QA.** [The December baseline](docs/handovers/2026-12-10-forest-performance.md) now covers the fixed view, both directions through the autumn grove, a ridge drive and two live engagements. The comparison separates rare trees. Keep the two Millstreet crossings as regression cases. [Measurement protocol](docs/engineering/validation.md)
 
-Repeat loads reuse edited terrain columns. Tree updates avoid unrelated groups. The next performance question is the intermittent ridge hitch near arc 9969 m, lateral 9149 m. Compare first-use and warmed runs with event timings. Exit when the slowest frames can be associated with actual work and replayed within documented variation. The baseline is available for travel and combat work.
+Repeat loads reuse edited terrain columns. Tree updates avoid unrelated groups. The [first-use shader tests](docs/handovers/2026-12-10-ridge-hitch.md#shader-coverage) now span driving, combat, viewpoints and weather. Repeat on a new shader cache after lighting or material changes. Next, separate memory pressure and driver waits on weather changes from shorter CPU spikes during driving and combat. Exit when the slowest frames can be associated with actual work and replayed within documented variation. The baseline is available for travel and combat work.
 
 ## 2. Make continuous travel convincing
 
