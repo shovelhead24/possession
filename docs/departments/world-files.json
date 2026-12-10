@@ -105,6 +105,7 @@
   "rebuild_tank_factory.gd": "art",
   "rebuild_weapons.gd": "combat",
   "rigid_mesh_batch.gd": "rendering",
+  "regional_join.gd": "world",
   "ring_frame.gd": "world",
   "runtime_mesh_lod.gd": "rendering",
   "sdf_arena.gd": "world",

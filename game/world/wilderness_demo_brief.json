@@ -1,7 +1,7 @@
 {
   "title": "Possession",
-  "iteration": "2026-12-09 / Development build",
-  "goal": "Check your starting position, terrain edits, trees and placed vehicles. Drive a familiar route and compare it with Wilderness.",
-  "changes": "Possession now opens directly into the ringworld. This build uses its own copy of your Wilderness world and settings. Changes made here stay in Possession.",
+  "iteration": "2026-12-10 / Regional terrain crossings",
+  "goal": "Drive across the boundaries toward Lofoten (arc −41,200 m) and Schwarzwald (+48,600 m), then turn back. Watch the wheel contacts and ground ahead.",
+  "changes": "The last detailed tiles now meet a gradual transition into each neighbouring region. The car uses the same surface you see. Report any gap, sudden braking or sharp ridge with the arc and lateral coordinates.",
   "controls": "Enter: begin. Ctrl+F4 → Viewpoints: visit a landscape. Weather and Daylight provide lighting comparisons.\nCtrl+F4 → Trees: edit appearance weights, Apply weights to preview, Save weights to keep them, or Reset defaults. Zero excludes a model.\nF1 → Paint trees: choose the weighted mix or an explicit shape. Ctrl+S saves terrain and foliage; Ctrl+Z/Y undo/redo."
 }

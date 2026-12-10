@@ -10,7 +10,7 @@ Exit when another run can reproduce the baseline within documented variation and
 
 ## 2. Make continuous travel convincing
 
-**Lead — World.** Reproduce the actual distant seam independently of the proposed autumn–alpine connector. Resolve handoffs between visual ground, collision, edit ownership and streaming. Then use the 1.2 km gap as a study in adding authored-quality landforms to coarse data. Drive both ways, deform the ground, leave and return. Verify saved edits and bounded memory. Check the ring wrap separately.
+**Lead — World.** Extend the [two tested Millstreet crossings](docs/handovers/2026-12-10-regional-terrain-crossings.md) to oblique routes and long return drives. Check distant lighting, edit ownership and streaming independently of the proposed autumn–alpine connector. Then use the 1.2 km gap as a study in adding authored-quality landforms to coarse data. Drive both ways, deform the ground, leave and return. Verify saved edits and bounded memory. Check the ring wrap separately.
 
 ## 3. Prove a readable fight
 

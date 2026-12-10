@@ -8,6 +8,8 @@ var preview_total := 0
 var loading_home := false
 var home_pending := true
 var arena_extent := 96.0
+const RegionalJoin = preload("res://world/regional_join.gd")
+var regional_join: RefCounted
 const NEAR_EXTENT := 8000.0
 const NEAR_STEP := 128.0
 var near_band: MeshInstance3D
@@ -72,6 +74,11 @@ func setup(owner_arena: Node3D) -> void:
 		source=source.replace("vec2(local_arc / home_patch_size.x, -UV.y / home_patch_size.y)", "home_origin + vec2(local_arc / home_patch_size.x, -UV.y / home_patch_size.y)")
 	source=source.replace("uniform vec3 to_sun", "uniform sampler2D ownership : filter_nearest, repeat_disable;\nuniform vec2 ownership_origin = vec2(-256.0);\nuniform vec3 to_sun")
 	source=source.replace("void fragment() {", "void fragment() {\n vec2 owner_uv=(vec2(UV.x-ring_circumference*floor(UV.x/ring_circumference+0.5),UV.y)/200.0+-ownership_origin)/512.0;\n if(all(greaterThanEqual(owner_uv,vec2(0.0))) && all(lessThan(owner_uv,vec2(1.0))) && texture(ownership,owner_uv).r>0.5) discard;")
+	if "ring_landing" in arena:
+		source = "#define DRIVE_JOIN\n" + source
+		# A fragment centre can lie just inside the last tile while an MSAA
+		# sample covers the exterior. Keep a pixel of backing at that edge.
+		source = source.replace("if(all(greaterThanEqual(owner_uv", "if((UV2.y < 0.5 || UV2.x < -clamp(fwidth(UV2.x), 0.02, 0.5)) && all(greaterThanEqual(owner_uv")
 	shader.code = source
 	_mat.shader = shader
 	if arena.source:
@@ -141,10 +148,23 @@ func _build_arena_band() -> void:
 		if arc > 8000 and arc < circumference-8000: arcs.append(arc)
 	for arc in [-8000.0,-3500.0,-1000.0,-arena_extent*1.7,-arena_extent,0.0,arena_extent,arena_extent*1.7,1000.0,3500.0,8000.0]:
 		arcs.append(fposmod(arc,circumference))
+	if "ring_landing" in arena:
+		regional_join = RegionalJoin.new()
+		regional_join.configure(arena.source.metadata)
+		regional_join.add_rows(arcs, circumference)
+		_mat.set_shader_parameter("drive_edges", regional_join.limits)
 	arcs=sorted_unique(arcs)
 	arcs.append(circumference)
 	var lateral: Array[float] = [-25000,-22000,-19000,-16000,-13000,-10000,-8000,-3500,-1000,-arena_extent*1.7,-arena_extent,0,arena_extent,arena_extent*1.7,1000,3500,8000,10000,13000,16000,19000,22000,25000]
 	lateral=sorted_unique(lateral)
+	_band = MeshInstance3D.new()
+	_band.mesh = regional_join.build(self, arcs, lateral) if regional_join else _original_band(arcs,lateral)
+	_band.material_override = _mat
+	_band.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(_band)
+	_build_near_band(arcs,lateral)
+
+func _original_band(arcs: Array[float], lateral: Array[float]) -> ArrayMesh:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for arc in arcs:
@@ -160,12 +180,7 @@ func _build_arena_band() -> void:
 			var a := i*lateral.size()+j;var b := a+lateral.size()
 			for index in [a,b,a+1,a+1,b,b+1]: st.add_index(index)
 	st.generate_normals()
-	_band = MeshInstance3D.new()
-	_band.mesh = st.commit()
-	_band.material_override = _mat
-	_band.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(_band)
-	_build_near_band(arcs,lateral)
+	return st.commit()
 
 static func sorted_unique(values: Array[float]) -> Array[float]:
 	values.sort();var result: Array[float]=[]

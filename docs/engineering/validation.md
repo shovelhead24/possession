@@ -11,6 +11,8 @@
 | [Vehicle workflow](../../game/benchmarks/check_wilderness_vehicles.gd) | Entry, cameras, actor placement and streaming | Requires an isolated `vehicles-review` path and tuning. Verify every output flag. |
 | [AI profile](../../game/benchmarks/profile_aliens_world.gd) and [bite probe](../../game/benchmarks/diagnose_rex_world_bite.gd) | Older encounter references | These instantiate Rebuild. Recreate the action in Wilderness before drawing current conclusions. |
 | [Scene check](../../game/benchmarks/check_wilderness_demo.gd) | Briefing and rendering exercise | Supply an existing `--review-output=` directory and all layout, device, tuning and aim paths below a sky-test directory. Use an isolated profile. |
+| [Regional heights and collision](../../game/benchmarks/check_regional_join.gd) | Godot headless with the real DEM. Checks edge samples, rebase, local edits and exterior collision to 4.5 km. | Writes a separate terrain cache. The edit test rebuilds in memory. |
+| [Warthog crossings](../../game/benchmarks/drive_regional_join.gd) | Rendered scene, in-memory saved start and four short drives at lateral 220 m. | Use all eight overrides below plus `--review-output=` pointing to an existing absolute directory under `sky-test`. All overrides must be within that directory. Allow a 600 s external timeout. |
 | [Terrain baker](../../game/benchmarks/bake_showcases.gd) and [tree baker](../../game/benchmarks/bake_wilderness_tree_impostors.gd) | Generate derived assets | They write project files. Use separate copies. Check rendered output and source identities. |
 
 ## Full-scene isolation

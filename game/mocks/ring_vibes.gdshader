@@ -1,5 +1,10 @@
 shader_type spatial;
+#ifdef DRIVE_JOIN
+render_mode diffuse_burley, specular_disabled, cull_disabled;
+uniform vec2 drive_edges;
+#else
 render_mode unshaded, cull_disabled;
+#endif
 // reverted 2026-07-23: attempted cull_back broke rendering (winding fix was wrong direction).
 // Back to known-good double-sided. Walk mode is the real fix for the underneath-disorientation issue.
 // Ring vibe mock: manual N.L lighting from an in-plane sun so the terminator
@@ -92,5 +97,21 @@ void fragment() {
 		float density = textureLod(road_tex, tuv, 5.0).r;   // blurred road density -> "settlement" proxy
 		col += vec3(1.0, 0.75, 0.4) * density * night * (1.0 - light_fog) * 1.1;  // emissive at night
 	}
+#ifdef DRIVE_JOIN
+	// Match the detailed ground's satellite lookup and scene lighting.
+	// Reflect the border into the neighbouring photo to avoid a smeared edge.
+	float d = UV2.x;
+	float weight = 0.0;
+	ALBEDO = vec3(0.0);
+	if (has_sat && UV2.y > 0.5 && d > -4000.0 && d < 500.0) {
+		float folded = local_arc < 0.0 ? drive_edges.x + abs(d) : drive_edges.y - abs(d);
+		vec2 uv_home = home_origin + vec2(folded, -UV.y) / home_patch_size;
+		weight = 1.0 - smoothstep(0.0, 500.0, d) - smoothstep(2000.0, 4000.0, -d);
+		ALBEDO = texture(sat_tex, uv_home).rgb * weight;
+	}
+	ROUGHNESS = 1.0;
+	EMISSION = col * (1.0 - weight);
+#else
 	ALBEDO = col;
+#endif
 }

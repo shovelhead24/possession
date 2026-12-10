@@ -14,6 +14,7 @@ var max_phase_ms := 0.0
 var max_resident := 0
 var plan_clock := 0.0
 var world_bounds: Rect2
+var regional_join: RefCounted
 var force_starvation := false
 var pause_generation := false
 var cold_source: RefCounted
@@ -24,8 +25,9 @@ var last_phase_at := 0
 func setup(owner_arena: Node3D) -> void:
 	arena=owner_arena;process_physics_priority=-100
 	var meta: Dictionary=arena.source.metadata
-	var spacing: float=meta.m_per_px
-	world_bounds=Rect2(Vector2(-float(meta.camera_px[0])*spacing,-(float(meta.h)-2-float(meta.camera_px[1]))*spacing),Vector2(float(meta.w)-2,float(meta.h)-2)*spacing)
+	world_bounds=preload("res://world/regional_join.gd").tile_bounds(meta)
+	if arena.get("backdrop"):
+		regional_join = arena.backdrop.get("regional_join")
 	plan()
 
 func valid_key(key: Vector2i) -> bool:
@@ -38,10 +40,36 @@ func key_at(point: Vector3) -> Vector2i:
 
 func ready_at(point: Vector3) -> bool:
 	if force_starvation: return false
+	# At the join the four wheel margins can have different providers.
+	# A nearby regional body cannot vouch for a missing detailed tile.
+	if regional_join and absf(regional_join.outside(Ring.coordinates(point).x)) < 32.0:
+		for offset in [Vector3(-12,0,-12),Vector3(12,0,-12),Vector3(-12,0,12),Vector3(12,0,12)]:
+			var sample_point: Vector3 = point + offset
+			if not valid_key(key_at(sample_point)):
+				if not arena.ring_landing.ready_at(sample_point): return false
+			elif not arena.tile_entries.has(key_at(sample_point)): return false
+		return true
 	if arena.get("ring_landing") and arena.ring_landing.ready_at(point):return true
 	for offset in [Vector3(-12,0,-12),Vector3(12,0,-12),Vector3(-12,0,12),Vector3(12,0,12)]:
 		if not arena.tile_entries.has(key_at(point+offset)): return false
 	return true
+
+# A landing tour suspends normal streaming. A saved start or a click
+# just inside the edge still needs its detailed tile, including any edits.
+var landing_key: Variant = null
+
+func prepare_landing(point: Vector3) -> void:
+	var key := key_at(point)
+	if not valid_key(key) or arena.tile_entries.has(key): return
+	var previous := process_mode
+	process_mode = Node.PROCESS_MODE_INHERIT
+	landing_key = key
+	plan()
+	var deadline := Time.get_ticks_msec() + 15000
+	while not arena.tile_entries.has(key) and Time.get_ticks_msec() < deadline:
+		await get_tree().physics_frame
+	landing_key = null
+	process_mode = previous
 
 func plan() -> void:
 	if arena.destruction and arena.destruction.busy(): return
@@ -58,11 +86,15 @@ func plan() -> void:
 		for x in range(car_key.x-1,car_key.x+2):
 			var key := Vector2i(x,z)
 			if valid_key(key): wanted[key]=true
+	if landing_key != null: wanted[landing_key] = true
 	pending.clear()
 	for key in wanted:
 		if arena.tile_entries.has(key) or (worker and key==job_key) or (not stage.is_empty() and stage.key==key) or (not publish.is_empty() and publish.key==key): continue
 		pending.append(key)
 	pending.sort_custom(func(a,b): return (Vector2(a)*200+Vector2.ONE*100-Vector2(ring_focus.x,ring_focus.z)).length_squared()<(Vector2(b)*200+Vector2.ONE*100-Vector2(ring_focus.x,ring_focus.z)).length_squared())
+	if landing_key != null and pending.has(landing_key):
+		pending.erase(landing_key)
+		pending.push_front(landing_key)
 	# Remove a bounded number per planning tick; never remove the parked car's support.
 	var removed := 0
 	for key in arena.tile_entries.keys():

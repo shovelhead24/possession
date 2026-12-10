@@ -6,6 +6,8 @@ Frame cost, shaders, shadows, batching, lighting, texture residency and transiti
 
 Rare tree pools are separate from regular tree batches. The earlier comparison collects other MultiMeshes as scatter. Its tree-off case can leave rare trees visible. A single rare LOD change can rebuild pools. Measure before changing it.
 
+The driving backdrop enables `DRIVE_JOIN` in [ring_vibes](../../game/mocks/ring_vibes.gdshader). It uses the detailed satellite lighting near the last Millstreet tiles and the original distant colour beyond the blend. Keep the subpixel ownership overlap under MSAA. Check both directions after shader changes and compare day, night and frame cost.
+
 **Read first** — [performance_showcases](../../game/world/performance_showcases.gd) · [wilderness_rare_tree_pools](../../game/world/wilderness_rare_tree_pools.gd) · [wilderness_tree_impostor](../../game/world/wilderness_tree_impostor.gd) · [wilderness_tree_impostor_settings](../../game/world/wilderness_tree_impostor_settings.gd) · [weapon_world_lighting](../../game/world/weapon_world_lighting.gd)
 
 [Background and prior work](../../WILDERNESS-TREE-IMPOSTORS.md)

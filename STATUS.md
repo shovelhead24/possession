@@ -20,7 +20,7 @@ A separate checkout restored the history, 35 LFS files and 296 terrain inputs. G
 
 ## Next playable result
 
-Reproduce the reported terrain seam while driving and establish frame times for a forest traversal and a live firefight. Keep the scene, run settings, route and symptoms with the results. [Roadmap](ROADMAP.md) · [Test safety and scenarios](docs/engineering/validation.md)
+The first two [regional crossings](docs/handovers/2026-12-10-regional-terrain-crossings.md) passed isolated Warthog runs at lateral 220 m. Check additional routes and player feedback. Establish frame times for a forest traversal and a live firefight. Keep the scene, run settings, route and symptoms with the results. [Roadmap](ROADMAP.md) · [Test safety and scenarios](docs/engineering/validation.md)
 
 ## Continuing a session
 

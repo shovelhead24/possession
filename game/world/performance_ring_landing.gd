@@ -2,6 +2,7 @@ extends Node
 ## Pick the displayed ring triangles, then provide a bounded collision neighborhood.
 const Ring=preload("res://world/terrain_drive_ring.gd")
 var arena: Node3D
+var regional_join: RefCounted
 var faces=PackedVector3Array()
 var pickers: Array=[]
 var support: StaticBody3D
@@ -41,7 +42,9 @@ func test_pad(near_origin: bool=false) -> Vector3:
 	regions.append({"body":body,"centre":point,"test_pad":true});test_pads[near_origin]=point
 	return point
 
-func setup(owner_arena: Node3D):arena=owner_arena
+func setup(owner_arena: Node3D):
+	arena=owner_arena
+	regional_join=arena.streamer.get("regional_join")
 
 func initialize():
 	if initialized:return
@@ -68,32 +71,39 @@ func ready_at(point: Vector3) -> bool:
 			var local=Ring.tangent_basis(region.centre,0).inverse()*(point-region.centre)
 			if absf(local.x)<290 and absf(local.z)<290 and absf(local.y)<30:return true
 			continue
+		if region.get("exterior",false) and regional_join.outside(Ring.coordinates(point).x)<0.0:continue
 		if point.distance_to(region.centre)<350.0:return true
 	return false
 
 func prepare(point: Vector3):
 	if arena.showcases and arena.showcases.contains(point):return
-	await initialize()
+	var distance_out: float = regional_join.outside(Ring.coordinates(point).x) if regional_join else -INF
+	var exterior := distance_out >= -600.0
+	if exterior and distance_out < 0.0 and arena.cloud_review.viewpoints.active:
+		await arena.streamer.prepare_landing(point)
+	if not exterior: await initialize()
 	for region in regions:
-		if point.distance_to(region.centre)<150.0:return
-	var local_faces=PackedVector3Array()
-	# Keep entire triangles intersecting the neighborhood, matching visible geometry.
+		if region.get("exterior",false)==exterior and point.distance_to(region.centre)<150.0:return
 	var absolute=Ring.absolute_point(point)
-	var area=AABB(absolute-Vector3.ONE*600.0,Vector3.ONE*1200.0)
-	for i in range(0,faces.size(),3):
-		var box=AABB(faces[i],Vector3.ZERO).expand(faces[i+1]).expand(faces[i+2])
-		if not area.intersects(box.grow(.1)):continue
-		# Do not put the coarse backdrop on top of authored, streamed terrain.
-		var mid=(faces[i]+faces[i+1]+faces[i+2])/3.0
-		if arena.tile_entries.has(arena.streamer.key_at(Ring.local_point(mid))):continue
-		for j in 3:local_faces.append(faces[i+j]-absolute)
+	var local_faces=PackedVector3Array()
+	if exterior:
+		local_faces = regional_join.nearby_faces(absolute)
+	else:
+		var area=AABB(absolute-Vector3.ONE*600.0,Vector3.ONE*1200.0)
+		for i in range(0,faces.size(),3):
+			var box=AABB(faces[i],Vector3.ZERO).expand(faces[i+1]).expand(faces[i+2])
+			if not area.intersects(box.grow(.1)):continue
+			# Do not put the coarse backdrop on top of authored, streamed terrain.
+			var mid=(faces[i]+faces[i+1]+faces[i+2])/3.0
+			if arena.tile_entries.has(arena.streamer.key_at(Ring.local_point(mid))):continue
+			for j in 3:local_faces.append(faces[i+j]-absolute)
 	if local_faces.is_empty():return
 	var body=StaticBody3D.new();body.position=point;body.collision_layer=1;body.collision_mask=0
 	var shape=CollisionShape3D.new();var mesh=ConcavePolygonShape3D.new();mesh.backface_collision=true;mesh.set_faces(local_faces)
 	shape.shape=mesh;body.add_child(shape);arena.add_child(body)
 	await get_tree().physics_frame
 	support=body;centre=point
-	regions.append({"body":body,"centre":point})
+	regions.append({"body":body,"centre":point,"exterior":exterior})
 	if regions.size()>4:
 		for region in regions.duplicate():
 			if regions.size()<=4:break
@@ -104,9 +114,17 @@ func prepare(point: Vector3):
 
 var updating=false
 func _process(_delta: float):
-	if updating or not is_instance_valid(support) or arena.cloud_review.viewpoints.active:return
+	if updating or arena.cloud_review.viewpoints.active:return
 	var focus: Vector3=arena.vehicle_kit.car.global_position if arena.vehicle_kit.driving else arena.on_foot.global_position
 	if not arena.vehicle_kit.driving and not arena.on_foot.active:return
+	# Begin support before the last tile, even on a continuous drive from
+	# home with no prior fly-to, mouse pick or remote landing.
+	if regional_join:
+		var distance_out: float = regional_join.outside(Ring.coordinates(focus).x)
+		if distance_out < -300.0:
+			if distance_out >= -600.0 or not is_instance_valid(support):return
+			if not regions.is_empty() and regions.back().get("exterior",false):return
+	elif not is_instance_valid(support):return
 	var distance=INF
 	for region in regions:distance=minf(distance,focus.distance_to(region.centre))
 	if distance>180.0:
