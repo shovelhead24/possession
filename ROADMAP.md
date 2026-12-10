@@ -4,13 +4,13 @@ Work from [Possession on main](STATUS.md). Each milestone ends with a demonstrat
 
 ## 1. Measure the existing game
 
-**Lead — QA.** With Rendering, Physics and Intelligence, repeat a stationary control, dense forest drive, on-foot engagement and vehicle encounter on the player's hardware. Repair benchmark classification of rare tree pools before using the forest comparison. Record the route to a reported seam, including ring coordinates, speed and direction. Keep it as a regression case. [Measurement protocol](docs/engineering/validation.md)
+**Lead — QA.** With Rendering, Physics and Intelligence, repeat a stationary control, dense forest drive, on-foot engagement and vehicle encounter on the player's hardware. Repair benchmark classification of rare tree pools before using the forest comparison. Retain the two Millstreet crossings as regression cases. [Measurement protocol](docs/engineering/validation.md)
 
 Exit when another run can reproduce the baseline within documented variation and the most expensive frames can be associated with actual events. Choose the first optimisation from those results.
 
 ## 2. Make continuous travel convincing
 
-**Lead — World.** Extend the [two tested Millstreet crossings](docs/handovers/2026-12-10-regional-terrain-crossings.md) to oblique routes and long return drives. Check distant lighting, edit ownership and streaming independently of the proposed autumn–alpine connector. Then use the 1.2 km gap as a study in adding authored-quality landforms to coarse data. Drive both ways, deform the ground, leave and return. Verify saved edits and bounded memory. Check the ring wrap separately.
+**Lead — World.** The [two tested Millstreet crossings](docs/handovers/2026-12-10-regional-terrain-crossings.md) are solved for now. Use the 1.2 km autumn–alpine gap as a study in adding authored-quality landforms to coarse data. Drive both ways, deform the ground, leave and return. Verify saved edits and bounded memory. Check the ring wrap separately.
 
 ## 3. Prove a readable fight
 

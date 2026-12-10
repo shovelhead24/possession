@@ -22,7 +22,7 @@ Preserve ring-space identity, authored edits and procedural detail. Millstreet o
 
 ## Next acceptance check
 
-Repeat both vehicle crossings away from lateral 220 m, including oblique approaches and a sustained return. Compare rendered and collision heights after rebasing. Edit near the boundary, undo, reload from disk and verify the original save stays intact. Test an unrelated site change on copies.
+The player considers the two Millstreet seams solved for now. If a regression is reported or the handoff changes, repeat both crossings including oblique approaches and a sustained return. Compare rendered and collision heights after rebasing. Edit near the boundary, undo, reload from disk and verify the original save stays intact. Test an unrelated site change on copies.
 
 **Candidate scripts** — [check_regional_join](../../game/benchmarks/check_regional_join.gd) · [drive_regional_join](../../game/benchmarks/drive_regional_join.gd) · [test_floating_origin](../../game/benchmarks/test_floating_origin.gd) · [check_stream_cache_revisit](../../game/benchmarks/check_stream_cache_revisit.gd) · [check_wilderness_sdf_integration](../../game/benchmarks/check_wilderness_sdf_integration.gd)
 
