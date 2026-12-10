@@ -6,6 +6,8 @@ Ring coordinates, data sources, surface queries, streamed ground, collision publ
 
 Home terrain streams 200 m tiles. The four detailed sites use a different edit path over baked surfaces. Their shared save checks every site hash. A scene change can reject edits for unaffected sites. Preserve safe rejection until migration is tested.
 
+The [startup cache](../../game/world/wilderness_edit_columns.gd) stores only derived column meshes for edited tiles in the initial Wilderness square. It is separate from the terrain recipe and the live worker. Pure crater tiles still follow the cell path. A changed ordered local recipe, source identity, generator or payload forces a rebuild. Include any new geometry dependencies in the fingerprint. Keep column recipes available for live edits. Run [the cache regression](../../game/benchmarks/check_wilderness_edit_columns.gd) and compare cold and warm geometry before changing this path. [Results](../handovers/2026-12-10-forest-performance.md).
+
 **Read first** — [regional_join](../../game/world/regional_join.gd) · [ring_frame](../../game/world/ring_frame.gd) · [terrain_drive_ring](../../game/world/terrain_drive_ring.gd) · [terrain_drive_stream](../../game/world/terrain_drive_stream.gd) · [terrain_drive_backdrop](../../game/world/terrain_drive_backdrop.gd) · [performance_floating_origin](../../game/world/performance_floating_origin.gd) · [showcase_height_source](../../game/world/showcase_height_source.gd) · [showcase_sdf_edits](../../game/world/showcase_sdf_edits.gd) · [terrain_drive_destruction](../../game/world/terrain_drive_destruction.gd)
 
 [Background and prior work](../../FLOATING-ORIGIN.md)

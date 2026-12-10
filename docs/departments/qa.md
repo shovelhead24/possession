@@ -4,7 +4,7 @@ Reproduction, benchmark validity, save isolation, diagnostics, regression eviden
 
 ## Current evidence
 
-Existing tests range from pure checks to full scenes and asset writers. Some name an older scene or a fixed output path. A functional success can coexist with a shutdown leak. Diagnostic recording can affect timing.
+Existing tests range from pure checks to full scenes and asset writers. Some name an older scene or a fixed output path. A functional success can coexist with a shutdown leak. The rare scene can report success and then leak three autumn stone resources. Verbose shutdown crashed during two runs. Keep the external timeout and inspect the log after the functional result. Diagnostic recording can affect timing.
 
 **Read first** — [terrain_drive_trace](../../game/world/terrain_drive_trace.gd) · [vehicle_trace](../../game/world/vehicle_trace.gd) · [ai_diagnostics](../../game/world/ai_diagnostics.gd) · [rebuild_collision_debug](../../game/world/rebuild_collision_debug.gd)
 
@@ -24,6 +24,8 @@ Retain the smallest reproduction, expected failure, fixture provenance and exact
 
 Use the [validation protocol](../engineering/validation.md). Confirm scene identity and settings, distinguish diagnostic overhead, record slow frames and compare cold and warm runs. Retain the smallest reproducible failure.
 
-**Candidate scripts** — [profile_wilderness_compare](../../game/benchmarks/profile_wilderness_compare.gd) · [check_wilderness_demo](../../game/benchmarks/check_wilderness_demo.gd) · [check_terrain_drive_trace](../../game/benchmarks/check_terrain_drive_trace.gd)
+**Candidate scripts** — [profile_wilderness_play](../../game/benchmarks/profile_wilderness_play.gd) · [profile_wilderness_compare](../../game/benchmarks/profile_wilderness_compare.gd) · [check_wilderness_demo](../../game/benchmarks/check_wilderness_demo.gd) · [check_terrain_drive_trace](../../game/benchmarks/check_terrain_drive_trace.gd)
+
+Follow the [autumn protocol](../engineering/validation.md#repeating-the-autumn-performance-run) on disposable copies. Check actual client size, the saved start and incoming fire. Keep the first use of new shaders separate from repeat runs. Investigate the intermittent outbound hitch around lateral 9149 m before claiming a frame pacing fix. [Baseline and limitations](../handovers/2026-12-10-forest-performance.md).
 
 Inspect the target scene and side effects before running. [Test isolation](../engineering/validation.md) · [Ownership index](README.md)

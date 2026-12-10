@@ -84,9 +84,18 @@ func run():
 	var backend=Edits.new();arena.showcase_edits=backend;arena.add_child(backend);backend.arena=arena;backend.set_process(false)
 	backend.sites=[{"info":{"arc":cluster.center.x,"lateral":cluster.center.y},"node":site,"scatter":backend.collect_scatter(site)}]
 	var scatter: Array=backend.sites[0].scatter
-	check(scatter.size()==cluster.nodes.size()+1 and scatter[0].body==grass_body,"SDF scatter lost the unrelated adjacent grass body")
+	# Trunk collision has its own entry so even a fully rare cluster keeps its body.
+	var expected=cluster.nodes.duplicate()
+	expected.append(grass)
+	var body_only=0
 	for record in scatter:
-		if record.visual!=grass:check(record.body==body and record.bounds==cluster.bounds,"SDF collector failed to resolve the explicit shared body")
+		if record.visual==null:body_only+=1
+		else:
+			check(expected.has(record.visual),"SDF collector returned a duplicate or unexpected draw")
+			expected.erase(record.visual)
+		if record.visual==grass:check(record.body==grass_body,"SDF scatter lost the unrelated adjacent grass body")
+		else:check(record.body==body and record.bounds==cluster.bounds,"SDF collector failed to resolve the explicit shared body")
+	check(expected.is_empty() and body_only==1,"Expected every visual and one independent trunk body")
 	var targets=[]
 	for draw in cluster.nodes:targets.append(source_index(draw,0))
 	for id in targets:backend.cuts.append({"kind":"hill","x":points[id].x,"y":300.0,"z":points[id].y,"radius":.3,"strength":1.0})

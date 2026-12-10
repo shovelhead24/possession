@@ -6,6 +6,8 @@ Regional character, ecology, vegetation placement, weather, water, sky and dayli
 
 Four 4.8 km sites are instantiated at setup. Visibility changes with distance. Ten regular and twelve rare tree forms share stable source roots. The default rare target is 4.5% and spacing can limit it. Older seven-pine measurements have narrower coverage.
 
+The [autumn test](../handovers/2026-12-10-forest-performance.md) checks both directions through the grove at arc 10308. For regular trees the nearest point of the root bounds rules out fully near batches beyond 220 m. Inside that distance a single far corner over 220 m is sufficient. Keep the 220–260 m transition and 1800 m static threshold. Recheck all detail selections after changes to group bounds.
+
 **Read first** — [performance_showcases](../../game/world/performance_showcases.gd) · [wilderness_forest_mix](../../game/world/wilderness_forest_mix.gd) · [wilderness_rare_tree_plan](../../game/world/wilderness_rare_tree_plan.gd) · [wilderness_tree_distribution](../../game/world/wilderness_tree_distribution.gd) · [performance_weather](../../game/world/performance_weather.gd) · [performance_day_cycle](../../game/world/performance_day_cycle.gd)
 
 [Background and prior work](../../WILDERNESS-RARE-TREES.md)

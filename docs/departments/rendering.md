@@ -4,7 +4,7 @@ Frame cost, shaders, shadows, batching, lighting, texture residency and transiti
 
 ## Current evidence
 
-Rare tree pools are separate from regular tree batches. The earlier comparison collects other MultiMeshes as scatter. Its tree-off case can leave rare trees visible. A single rare LOD change can rebuild pools. Measure before changing it.
+The [forest profile](../handovers/2026-12-10-forest-performance.md) separates regular, rare and other scatter batches. When a rare tree changes detail, refresh the old and new groups only. Retire empty groups, preserve order and use a full rebuild on forced updates, mask changes and redistribution. Compare active mesh and buffer contents against forced regeneration. The single-frame CPU update and the displayed frame interval are separate measurements.
 
 The driving backdrop enables `DRIVE_JOIN` in [ring_vibes](../../game/mocks/ring_vibes.gdshader). It uses the detailed satellite lighting near the last Millstreet tiles and the original distant colour beyond the blend. Keep the subpixel ownership overlap under MSAA. Check both directions after shader changes and compare day, night and frame cost.
 

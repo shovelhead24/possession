@@ -53,14 +53,14 @@ func cached_base(p: Vector3, _radius: float, _rough: float) -> float:
 func sample(p: Vector3) -> float:
 	return Recipe.compose(p,base_sample(p),cuts)
 
-func rebuild(data: Dictionary, key: Vector2i) -> Dictionary:
+func rebuild(data: Dictionary, key: Vector2i, startup_cache=null) -> Dictionary:
 	var relevant := []
 	for feature in cuts:
 		if edit_bounds(feature).intersects(Rect2(Vector2(key)*200,Vector2.ONE*200).grow(1)): relevant.append(feature)
 	cuts=relevant
 	if cuts.is_empty(): return data
 	for cut in cuts:
-		if cut.kind!="carve": return rebuild_columns(data,key)
+		if cut.kind!="carve": return rebuild_columns(data,key,startup_cache)
 	var cells := {}
 	for cut in cuts:
 		var centre := Vector3(cut.x,cut.y,cut.z)
@@ -109,7 +109,7 @@ static func edit_bounds(feature: Dictionary) -> Rect2:
 		return Rect2(Vector2(feature.x,feature.z)-Vector2.ONE*(feature.radius+2),Vector2.ONE*(feature.radius+2)*2)
 	return Recipe.bounds(feature)
 
-func rebuild_columns(data: Dictionary, key: Vector2i) -> Dictionary:
+func rebuild_columns(data: Dictionary, key: Vector2i, startup_cache=null) -> Dictionary:
 	var started := Time.get_ticks_usec()
 	var rebuilt := 0;var reused := 0;var base_calls := 0
 	var columns := {}
@@ -130,6 +130,9 @@ func rebuild_columns(data: Dictionary, key: Vector2i) -> Dictionary:
 			for j in 3: indices.append(data.indices[i+j])
 	var normals: PackedVector3Array=data.normals.duplicate()
 	var ordered := cuts
+	# Recompute the footprint and per-column recipes even on a hit. Subsequent
+	# live edits reuse the same unchanged columns as a full cold build.
+	var restored: Dictionary=startup_cache.read(source.identity,key,ordered) if startup_cache else {}
 	for column in columns:
 		var area := Rect2(Vector2(column)*8,Vector2.ONE*8).grow(.1)
 		cuts=[]
@@ -150,7 +153,10 @@ func rebuild_columns(data: Dictionary, key: Vector2i) -> Dictionary:
 		var bottom := floorf((extent.x-displacement-8)/32)*32
 		var top := ceilf((extent.y+displacement+8)/32)*32
 		var patch: Dictionary
-		if column_parts.has(column) and column_recipes[column]==cuts:
+		if restored.has(column):
+			patch=restored[column]
+			column_parts[column]=patch;column_recipes[column]=cuts.duplicate(true);reused+=1
+		elif column_parts.has(column) and column_recipes[column]==cuts:
 			patch=column_parts[column];reused+=1
 		else:
 			patch=field_cache.build(Vector3(column.x*8,bottom,column.y*8),Vector3i(4,roundi((top-bottom)/2),4),2.0,cuts,3,0,true,cached_base,source.identity)
@@ -164,6 +170,7 @@ func rebuild_columns(data: Dictionary, key: Vector2i) -> Dictionary:
 	cuts=ordered
 	for column in column_parts.keys():
 		if not columns.has(column): column_parts.erase(column);column_recipes.erase(column)
+	if startup_cache and rebuilt>0:startup_cache.write(source.identity,key,ordered,column_parts)
 	var result := data.duplicate()
 	result.vertices=vertices;result.normals=normals;result.indices=indices;result.render_lods={};result.cached=false
 	profile={"ms":(Time.get_ticks_usec()-started)/1000.0,"rebuilt_columns":rebuilt,"reused_columns":reused,"base_evaluations":base_calls}

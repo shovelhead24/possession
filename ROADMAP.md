@@ -4,9 +4,9 @@ Work from [Possession on main](STATUS.md). Each milestone ends with a demonstrat
 
 ## 1. Measure the existing game
 
-**Lead — QA.** With Rendering, Physics and Intelligence, repeat a stationary control, dense forest drive, on-foot engagement and vehicle encounter on the player's hardware. Repair benchmark classification of rare tree pools before using the forest comparison. Retain the two Millstreet crossings as regression cases. [Measurement protocol](docs/engineering/validation.md)
+**Lead — QA.** [The December baseline](docs/handovers/2026-12-10-forest-performance.md) now covers the fixed view, both directions through the autumn grove, a ridge drive and two live engagements. The comparison separates rare trees. Keep the two Millstreet crossings as regression cases. [Measurement protocol](docs/engineering/validation.md)
 
-Exit when another run can reproduce the baseline within documented variation and the most expensive frames can be associated with actual events. Choose the first optimisation from those results.
+Repeat loads reuse edited terrain columns. Tree updates avoid unrelated groups. The next performance question is the intermittent ridge hitch near arc 9969 m, lateral 9149 m. Compare first-use and warmed runs with event timings. Exit when the slowest frames can be associated with actual work and replayed within documented variation. The baseline is available for travel and combat work.
 
 ## 2. Make continuous travel convincing
 

@@ -31,7 +31,7 @@ func warm(source: RefCounted, key: Vector2i, features: Array) -> void:
 				for x in range(column.x,column.x+2): entry.builder.lattice(Vector3(x,y,z)*8)
 	entry.warm=true
 
-func build(source: RefCounted, key: Vector2i, features: Array, supplied := {}) -> Dictionary:
+func build(source: RefCounted, key: Vector2i, features: Array, supplied := {}, startup_cache=null) -> Dictionary:
 	var identity: String=source.identity+str(key)
 	if not entries.has(identity):
 		var builder := Cuts.new();builder.source=source;builder.field_cache=fields
@@ -46,4 +46,4 @@ func build(source: RefCounted, key: Vector2i, features: Array, supplied := {}) -
 	# Unedited tiles return entry.base directly. Publication adds mutable Node and
 	# collision-cursor fields, so give each caller its own dictionary. Packed mesh
 	# arrays remain shared (copy-on-write); cached geometry stays primitive-only.
-	return entry.builder.rebuild(entry.base,key).duplicate()
+	return entry.builder.rebuild(entry.base,key,startup_cache).duplicate()

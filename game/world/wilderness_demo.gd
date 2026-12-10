@@ -1,4 +1,5 @@
 extends "res://world/sky_demo.gd"
+var startup_columns: RefCounted
 var performance_clock := 0.0
 var cloud_review: Node
 var ring_landing: Node
@@ -60,7 +61,19 @@ func prepare_tree_assets() -> void:
 	var source_trees=preload("res://world/wilderness_tree_assets.gd").new().load_source_meshes()
 	for id in missing:
 		await preload("res://benchmarks/bake_wilderness_tree_impostors.gd").build(source_trees,settings.CACHE_DIRECTORY,id)
+func prepare_source() -> void:
+	super.prepare_source()
+	if not destruction.cuts.is_empty():
+		startup_columns=preload("res://world/wilderness_edit_columns.gd").new()
+
+func build_tile(key: Vector2i) -> Dictionary:
+	if not startup_columns:return super.build_tile(key)
+	return destruction.edit_cache.build(source,key,destruction.cuts,source.build_tile(key),startup_columns)
+
 func prepare_content() -> void:
+	if startup_columns:
+		print("EDIT_COLUMNS hits=",startup_columns.hits," written=",startup_columns.written)
+		startup_columns=null
 	await super.prepare_content()
 	weapons.select_weapon(4) # Halo CE Plasma Rifle, the blue/silver second rifle.
 	# Only the original 3.2 km local terrain square gets the grass study.

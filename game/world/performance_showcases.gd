@@ -146,22 +146,26 @@ func _process(delta: float):
 		coverage_msaa=current_msaa
 		for material in wind_materials:
 			if material.shader.has_meta("rare_sparse_coverage"):material.set_shader_parameter("coverage_msaa",bool(current_msaa))
-	var coord=Ring.coordinates(arena.camera.global_position)
+	var eye: Vector3=arena.camera.global_position
+	var coord=Ring.coordinates(eye)
 	for i in instances.size():
 		instances[i].visible=Vector2(coord.x-sites[i].arc,coord.z-sites[i].lateral).length()<6800.0
 	if forest_mix:forest_mix.rare_pools.update_lods()
 	for batch in tree_batches:
 		if not batch.node.is_visible_in_tree():continue
-		var distance=arena.camera.global_position.distance_to(batch.node.global_position)
+		var distance=eye.distance_to(batch.node.global_position)
 		var farthest=distance
 		if batch.has("lod_bounds"):
-			farthest=0.0
-			var local: Vector3=batch.node.to_local(arena.camera.global_position)
+			var local: Vector3=batch.node.to_local(eye)
 			var bounds: AABB=batch.lod_bounds
-			distance=arena.camera.global_position.distance_to(batch.node.to_global(local.clamp(bounds.position,bounds.end)))
-			for x in [bounds.position.x,bounds.end.x]:
-				for y in [bounds.position.y,bounds.end.y]:
-					for z in [bounds.position.z,bounds.end.z]:farthest=maxf(farthest,arena.camera.global_position.distance_to(batch.node.to_global(Vector3(x,y,z))))
+			distance=eye.distance_to(batch.node.to_global(local.clamp(bounds.position,bounds.end)))
+			# Only a box whose nearest point is within 220 m can be entirely
+			# inside the near band. Most groves need no corner tests at all.
+			farthest=distance
+			if distance<=220:
+				for corner in 8:
+					farthest=maxf(farthest,eye.distance_to(batch.node.to_global(bounds.get_endpoint(corner))))
+					if farthest>220:break
 		var level=2 if distance<240 else (3 if distance<1800 else 4)
 		var impostor: Mesh=wind_variants[batch.species][3]
 		if impostor.has_meta("wilderness_transition"):

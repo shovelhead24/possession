@@ -10,26 +10,39 @@ func clear():
 func add(cluster: Dictionary, index: int, variant: int):
 	records.append({"site":cluster.parent,"pose":cluster.transform*cluster.transforms[index],"point":cluster.points[index],"variant":variant,"hidden":false,"lod":-1,"color":cluster.colors[index] if not cluster.colors.is_empty() else Color.WHITE,"custom":cluster.custom[index] if not cluster.custom.is_empty() else Color.WHITE})
 func update_lods(force=false):
-	var changed=force
+	if records.is_empty():
+		if force:rebuild()
+		return
+	var dirty={}
+	var eye: Vector3=manager.arena.camera.global_position
 	for record in records:
-		var distance=manager.arena.camera.global_position.distance_to(record.site.to_global(record.pose.origin))
+		var distance=eye.distance_to(record.site.to_global(record.pose.origin))
 		var lod=2 if distance<=220 else (5 if distance<260 else (3 if distance<1800 else 4))
-		if lod!=record.lod:record.lod=lod;changed=true
-	if changed:rebuild()
+		if lod==record.lod:continue
+		if record.lod>=0:dirty[record.pool_key]=true
+		record.lod=lod
+		record.pool_key="%d/%d/%d" % [record.site.get_instance_id(),record.variant,lod]
+		dirty[record.pool_key]=true
+	if force:rebuild()
+	elif not dirty.is_empty():rebuild(dirty)
 func update_masks(backend: Node, cuts: Array):
 	var changed=false
 	for record in records:
 		var hidden=backend.affects_point(cuts,Vector3(record.point.x,0,record.point.y))
 		if record.hidden!=hidden:record.hidden=hidden;changed=true
 	if changed:rebuild()
-func rebuild():
+# Empty dirty set means full rebuild (new distribution, masks or forced refresh).
+# Keep record order stable and retire a pool when its last member leaves.
+func rebuild(dirty: Dictionary={}):
 	var groups={}
 	for record in records:
 		if record.hidden or record.lod<0:continue
-		var key="%d/%d/%d" % [record.site.get_instance_id(),record.variant,record.lod]
+		var key=record.pool_key
+		if not dirty.is_empty() and not dirty.has(key):continue
 		if not groups.has(key):groups[key]=[]
 		groups[key].append(record)
-	for draw in pools.values():draw.visible=false
+	for key in pools:
+		if (dirty.is_empty() or dirty.has(key)) and not groups.has(key):pools[key].visible=false
 	for key in groups:
 		var group: Array=groups[key];var first: Dictionary=group[0];var draw: MultiMeshInstance3D
 		if pools.has(key):draw=pools[key]

@@ -6,7 +6,7 @@
 
 | Candidate | What it can tell us | Limitation |
 | --- | --- | --- |
-| [Wilderness comparison](../../game/benchmarks/profile_wilderness_compare.gd) | Controlled static view, shadows, diagnostics and MSAA | Recheck rare-tree classification and preserve original visibility. No driving result. |
+| [Wilderness comparison](../../game/benchmarks/profile_wilderness_compare.gd) | Controlled static view, shadows, diagnostics and MSAA | Counts regular, rare and other scatter independently and restores visibility. For motion and combat run [Wilderness play](../../game/benchmarks/profile_wilderness_play.gd). |
 | [Rare forest](../../game/benchmarks/check_wilderness_rare_scene.gd) | Full scene, changes of detail, edits, rebasing | Requires specific output and layout path fragments. Check `--rare-output` and `rare-tree-review/player-copies`. |
 | [Vehicle workflow](../../game/benchmarks/check_wilderness_vehicles.gd) | Entry, cameras, actor placement and streaming | Requires an isolated `vehicles-review` path and tuning. Verify every output flag. |
 | [AI profile](../../game/benchmarks/profile_aliens_world.gd) and [bite probe](../../game/benchmarks/diagnose_rex_world_bite.gd) | Older encounter references | These instantiate Rebuild. Recreate the action in Wilderness before drawing current conclusions. |
@@ -42,3 +42,13 @@ Start with a fixed forest view. Repeat a forest drive in both directions, a squa
 Count regular trees, rare pools and other scatter independently. Restore original states between cases. Retest improvements in motion. Historical 34.03 to 30.59 ms measurements were a static shader comparison. The resource warnings reported by a full forest fixture deserve a fresh shutdown check.
 
 Save the run log and a short summary with the [handover](workflow.md). A failed assertion, timeout, unexamined leak or unverified scene belongs in that summary.
+
+## Repeating the autumn performance run
+
+Use the full-scene isolation above. In the disposable copy give the project a fresh name, verify the resolved profile with a headless probe and copy the required caches into that private profile only. Keep the parent assets and prototype rig files beside the copied game. For a cold edited-column comparison start without the derived possession-edit-columns-v1 directory in this new profile. Keep the ordinary base terrain, tree and satellite caches constant. Never clear a player's cache.
+
+Use Godot 4.5.1 with `--path game --windowed --resolution 1366x768 --disable-vsync --script res://benchmarks/profile_wilderness_play.gd --` and the eight explicit overrides above plus `--review-output=<absolute path>`. Use a fresh existing directory under `sky-test` for each process. Place all override files and directories there. Allow a 600 second external timeout. The script activates the mouse briefly for weapon fire. Leave the game in focus without manual inputs. Require exit zero, no script or renderer errors and `PROFILE_FINISHED failures=0`. Keep the CSV files, screenshots and stdout together.
+
+The December fixture starts at arc 10000, lateral 9150 with 32 authored actors. Preserve the player start, terrain edits, vegetation and tuning sidecars. Static viewpoints suspend gameplay. Live cases retain streaming, default diagnostics and the real Warthog. Test controls drive at full throttle for six seconds after settling. Starts are independent. High test health prevents respawn. Squads receive contact and the player holds fire during the on-foot exchange. Compare the same cases across fresh launches, check travel, projectiles and damage, and separate startup, frame time and the final synchronous tree update sweep. The sweep measures 64 CPU calls without drawing. Its hash records detail selections. Twelve more positions compare incremental pool buffers with full regeneration.
+
+For isolated graphics comparisons use the same arguments with `res://benchmarks/profile_wilderness_compare.gd`. The no-diagnostics case disables the passive drive recorder only. Both scripts keep capture and CSV writing outside timed intervals. Frame intervals come from process signals. Physics time is Godot's sampled monitor. Static MiB measures engine allocations, not total system or GPU memory. The stream phase is the most recently recorded event. Compare its timestamp with the sample interval before attributing a stall.

@@ -212,6 +212,7 @@
   "wilderness_demo.gd": "architecture",
   "wilderness_demo.tscn": "architecture",
   "wilderness_demo_brief.json": "ui",
+  "wilderness_edit_columns.gd": "world",
   "wilderness_forest_mix.gd": "environment",
   "wilderness_graphics.gd": "ui",
   "wilderness_hover_vehicle.gd": "physics",
