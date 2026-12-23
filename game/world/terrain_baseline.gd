@@ -54,7 +54,7 @@ func _ready() -> void:
 func build() -> void:
 	loading_started=Time.get_ticks_msec()
 	await get_tree().process_frame
-	source=Source.new()
+	source=create_source()
 	source.curve_to_ring=curve_to_ring
 	if not source.initialize():
 		push_error("Baseline DEM could not load");get_tree().quit(1);return
@@ -84,6 +84,9 @@ func build() -> void:
 
 func prepare_content() -> void:
 	pass
+
+func create_source() -> RefCounted:
+	return Source.new()
 
 func prepare_source() -> void:
 	pass

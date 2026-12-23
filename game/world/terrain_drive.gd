@@ -26,6 +26,9 @@ func prepare_source() -> void:
 	if FileAccess.file_exists(destruction.save_path):
 		destruction.load_edits(true);loading.log_event(destruction.notice)
 
+func ground_material(_key: Vector2i) -> Material:
+	return material
+
 func build_tile(key: Vector2i) -> Dictionary:
 	return destruction.apply(source.build_tile(key),key)
 

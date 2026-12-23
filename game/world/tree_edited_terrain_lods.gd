@@ -122,7 +122,8 @@ func _process(delta: float) -> void:
 	if not next.is_empty():
 		job=next
 		var arrays: Array=entries[job.id].full.surface_get_arrays(0)
-		var identity: String=arena.source.identity+str(job.key)+arena.destruction.current_signature+"edited-render-v1"
+		var tile_identity: String=arena.source.tile_identity(job.key) if arena.source.has_method("tile_identity") else arena.source.identity
+		var identity: String=tile_identity+str(job.key)+arena.destruction.current_signature+"edited-render-v1"
 		worker=Thread.new()
 		if worker.start(build.bind(arrays,identity,arena.source,job.key,job.generate))!=OK: worker=null;job={};status="Could not start render worker."
 

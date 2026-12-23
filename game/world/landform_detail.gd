@@ -4,7 +4,7 @@ extends RefCounted
 ## Every sample depends only on its own ring coordinate and the base gradient:
 ## no simulation, neighbours, tile borders or stored payload. Any two tiles
 ## that share a coordinate compute exactly the same height.
-## Not used by the playable scene yet. See docs/handovers for evidence.
+## Used by corridor_terrain.gd. See docs/handovers for evidence.
 const Frame = preload("res://world/ring_frame.gd")
 
 ## Regional character. `cell` is the largest gully spacing in metres and must

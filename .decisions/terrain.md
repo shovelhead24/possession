@@ -66,3 +66,9 @@ follow-ups: `docs/sdf-authoring-plan.md`.
 **Status:** SUPERSEDED 2026-07-27 by terrain-lod-cdlod
 **Decision:** The real terrain needs camera-relative, continuous LOD — clipmap (concentric sliding resolution rings) or distance-driven quadtree — with crack-free transitions between levels (shared edge verts or skirts). Not the mock's fixed fine-centre/coarse-flank tiers (world-stuck, hard seam). Clipmap-vs-quadtree is open. Ties to the substrate resolution pyramid (docs/terrain/substrate.md) and R2 curvature (docs/research/r2-ring-curvature.md). The `game/mocks/ring_vibes` mock is the working basis for prototyping this — preserved on the `terrain-lod` branch.
 **Why:** Fine detail near the camera, cheap far, following the player — the standard requirement for a walkable world at ring scale on potato hardware. Recorded now because the mock surfaced the requirement concretely; the specific technique is a real implementation-pass decision, deliberately left open.
+
+### corridor-owned-tiles — Authored ground replaces whole streamed tiles, not saves or landscapes
+**Date:** 2026-12-23
+**Status:** active
+**Decision:** New ground between landscapes is a height source that owns specific 200 m tiles. It takes exact edge heights from the landscapes, returns to home height at its outer edge, and caches under its own identity. Home identity, `base_hash` and the landscape manifest do not change.
+**Why:** Saved home edits are bound to `base_hash` and saved landscape edits to the hashes of every manifest site. Changing the home heights or adding a fifth landscape would reject the player's work. Owning tiles keeps streaming, collision, craters and disk caches on their existing paths.

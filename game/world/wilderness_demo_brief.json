@@ -1,7 +1,7 @@
 {
   "title": "Possession",
-  "iteration": "2026-12-10 / First-use shader test",
-  "goal": "Drive the autumn ridge, switch weapons and try clear skies, rain and mist. Watch for a pause the first time each appears.",
-  "changes": "Loading now prepares shaders for forests, vehicles, weapons and weather. The first launch can take longer. Repeat the same route to compare.",
+  "iteration": "2026-12-23 / Autumn to alpine corridor",
+  "goal": "Drive from autumn to alpine. Leave autumn at arc 12,400, lateral 7,750 and head for arc 13,600, lateral 9,725. Try the open ridge one way and the sheltered gully the other. Do both choices feel different?",
+  "changes": "The gap between the two landscapes is now a ridge with a pass, a gully and rolling ground. The outside of both landscapes slopes down instead of ending in a cliff. No trees or enemies there yet.",
   "controls": "Enter begins play. E enters or exits a vehicle. Use WASD to move, Space to brake and C to switch cameras.\nOn foot, use Q to cycle weapons, left click to fire and R to reload.\nCtrl+F4 opens landscape viewpoints and graphics settings. F8 starts or stops diagnostics."
 }

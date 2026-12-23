@@ -8,6 +8,7 @@ var regional_satellite: Node
 var painted_grass: Node3D
 var showcases: Node
 var showcase_edits: Node
+var corridor: Node
 func ring_position_data() -> Dictionary:
 	var mode="view" if cloud_review and cloud_review.viewpoints.active else ("vehicle" if vehicle_kit.driving else ("player" if on_foot.active else "camera"))
 	var point: Vector3=camera.global_position
@@ -61,6 +62,13 @@ func prepare_tree_assets() -> void:
 	var source_trees=preload("res://world/wilderness_tree_assets.gd").new().load_source_meshes()
 	for id in missing:
 		await preload("res://benchmarks/bake_wilderness_tree_impostors.gd").build(source_trees,settings.CACHE_DIRECTORY,id)
+func create_source() -> RefCounted:
+	return preload("res://world/wilderness_source.gd").new()
+
+func ground_material(key: Vector2i) -> Material:
+	if corridor and corridor.terrain and corridor.terrain.owns(key):return corridor.material
+	return super.ground_material(key)
+
 func prepare_source() -> void:
 	super.prepare_source()
 	if not destruction.cuts.is_empty():
@@ -98,6 +106,7 @@ func prepare_content() -> void:
 	floating_origin.enabled=not "--no-floating-origin" in OS.get_cmdline_user_args()
 	showcases=preload("res://world/performance_showcases.gd").new();add_child(showcases);showcases.setup(self)
 	showcase_edits=preload("res://world/showcase_sdf_edits.gd").new();add_child(showcase_edits);showcase_edits.setup(self)
+	corridor=preload("res://world/wilderness_corridor.gd").new();add_child(corridor);corridor.setup(self)
 	var phases=[Vector2(.13,.27),Vector2(.41,.08),Vector2(.68,.39),Vector2(.23,.74)]
 	for index in mini(showcases.instances.size(),phases.size()):
 		for child in showcases.instances[index].get_children():
