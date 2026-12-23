@@ -14,6 +14,8 @@ The predator scan timer reuses a positive target. Empty searches can repeat on e
 
 In play a squad arrives one soldier at a time over several drawn frames, captain first. `spread_arrivals` is off by default so that checks can stream a squad and inspect it at once.
 
+The player chose enemy weapons, tactics and vehicles as the next focus. [Enemy work handoff](../handovers/2026-12-23-enemy-work-handoff.md)
+
 ## Interfaces
 
 World supplies surface changes. Operations retains encounter outcomes. Characters and Combat depend on stable attack targets. QA records the actual target and visible cue.

@@ -20,6 +20,8 @@ The Warthog has two rides in [vehicle_menu](../../game/world/vehicle_menu.gd): t
 
 [vehicle_headlights](../../game/world/vehicle_headlights.gd) gives each Warthog two shadowless beams from the lamps on its model. They come on by themselves in the dark for the car being driven, and H overrides that until the next dusk or dawn.
 
+Placed vehicles can follow a route without a visible driver, through [actor_world](../../game/world/actor_world.gd). Enemy crews are planned next, and vehicle weapons still accept only the player. [Enemy work handoff](../handovers/2026-12-23-enemy-work-handoff.md)
+
 Keep suspension, tyre contact and support measurements tied to a vehicle and its tuning. Record speed, direction, ground readiness and contact loss on the same timeline. Compare the original settings after every test involving copied tuning.
 
 [Resume and record work](../engineering/departments.md) · `python -B tools/departments.py start physics`

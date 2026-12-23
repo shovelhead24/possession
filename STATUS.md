@@ -20,13 +20,15 @@ A separate checkout restored the history, 35 LFS files and 296 terrain inputs. G
 
 ## Next playable result
 
+**Next focus, set by the player on 23 December 2026: enemies.** New weapons, new tactics and enemies in vehicles. Start from the [enemy work handoff](docs/handovers/2026-12-23-enemy-work-handoff.md) on branch `terrain-generation`.
+
 The first two [regional crossings](docs/handovers/2026-12-10-regional-terrain-crossings.md) passed isolated Warthog runs at lateral 220 m. The player considers these seams solved for now. Keep the tests for regressions. The [autumn baseline](docs/handovers/2026-12-10-forest-performance.md) covers a stationary view, two driving routes and live combat on foot and in a vehicle. Repeat loading and CPU time for tree detail changes improved. The [shader coverage investigation](docs/handovers/2026-12-10-ridge-hitch.md#shader-coverage) extends the ridge fix to landscape, weapons, lighting and weather. Compatibility prepares material samples before the briefing. Check the first launch separately from a repeat. Keep the 1366×768 drive and combat tests for regressions. [Roadmap](ROADMAP.md) · [Test safety and scenarios](docs/engineering/validation.md)
 
 ## On a branch, not merged
 
 `terrain-generation` (23 December 2026) fills the autumn–alpine gap with a drivable [corridor](docs/handovers/2026-12-23-corridor.md): a bare ridge, a sheltered gully, [trees and boulders](docs/handovers/2026-12-23-corridor-scenery.md), and squads that [fight from the boulders](docs/handovers/2026-12-23-corridor-cover.md) and from [landscape rocks](docs/handovers/2026-12-23-landscape-cover.md). [Boulder groups](docs/handovers/2026-12-23-landscape-boulders.md) stand around the authored squads in autumn and alpine. The player [approved the gully fight](docs/handovers/2026-12-23-corridor-cover-approval.md). Player saves and the four landscapes are unchanged.
 
-A [weathered Tatra valley](docs/handovers/2026-12-23-tatra-valley.md) at arc 38,000 combines real mountain elevation with procedural gullies. It has a 9 km track, forest and boulders. A [river, two lakes and grass](docs/handovers/2026-12-23-valley-water-heavy-warthog.md) follow, with a heavier Warthog ride in the F5 menu, which the player accepts for now. The [freeze beside enemy groups is fixed and the Warthog has headlights](docs/handovers/2026-12-23-hitches-headlights.md).
+A [weathered Tatra valley](docs/handovers/2026-12-23-tatra-valley.md) at arc 38,000 combines real mountain elevation with procedural gullies. It has a 9 km track, forest and boulders. A [river, two lakes and grass](docs/handovers/2026-12-23-valley-water-heavy-warthog.md) follow, with a heavier Warthog ride in the F5 menu, which the player accepts for now. The Warthog has headlights, and the [freeze beside enemy groups](docs/handovers/2026-12-23-hitches-headlights.md) is mostly gone, in the player's words "but not completely".
 
 **Cost to weigh before merging:** on the i5-10210U with Intel UHD, adding trees and boulders took the scripted drives from 47 to 38 fps in the gully and from 49 to 44 on the ridge. These are single runs against the bare corridor. The corridor has not been compared with `main`. The saved layout has no enemies in the corridor.
 

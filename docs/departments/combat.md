@@ -10,6 +10,8 @@ Squads can select multiple predators. The bolt damage path compares a hit agains
 
 [Background and prior work](../../WEAPONS-REBUILD.md)
 
+Every reptile soldier fires the same plasma bolt. Damage, cadence and colour are written into [squad_enemy](../../game/world/aliens/squad_enemy.gd) and bolt speed into `bolts.gd`, chosen only by captain or grunt. No vehicle in Wilderness has `take_hit`, so none can be damaged by shots. [Enemy work handoff](../handovers/2026-12-23-enemy-work-handoff.md)
+
 ## Interfaces
 
 UI represents ammo, aim and input. Intelligence chooses targets. Physics supplies impact events. World owns the resulting crater. Judge the sound and visible response alongside the hit.
