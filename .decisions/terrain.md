@@ -78,3 +78,9 @@ follow-ups: `docs/sdf-authoring-plan.md`.
 **Status:** active
 **Decision:** Keep map data for mountains, valleys and ridgelines, chosen for drama. Add gullies and spurs procedurally between its samples. Use invented ridges only to enliven flat ground or shape a route. Bake the result into a height grid that owns its tiles, on ground without saved edits.
 **Why:** The gully filter follows slope, so it does almost nothing on the flat home map, and the real maps are smooth between samples. Together they supply what each lacks. Fully invented terrain looked more artificial in a side-by-side comparison. Baking allows a track and scenery to be fitted to the final ground at no running cost.
+
+### region-water-in-the-bake — Rivers and lakes belong to a region's bake
+**Date:** 2026-12-23
+**Status:** active
+**Decision:** Carve river and lake beds into the height grid and store the water levels beside it. Levels only fall downstream. Water is drawn from those levels and has no effect on physics.
+**Why:** The bed, banks, track, trees and grass then agree without any work while playing, and water cannot run uphill or cross the track.

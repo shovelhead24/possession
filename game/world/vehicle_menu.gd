@@ -12,6 +12,11 @@ var vehicle_index := 0
 var config_path="user://vehicle_tuning.cfg"
 var legacy_config_path := ""
 var title_label: Label
+## Complete Warthog rides. Everything not listed stays as the player set it.
+const RIDES := {
+	"Heavy":{"mass":2400.0,"spring_rate":46000.0,"damping":13000.0,"bump_damping_percent":45.0,"travel_limit":.28,"stop_damping":9000.0,"air_steady":4.0},
+	"Original":{"mass":800.0,"spring_rate":28000.0,"damping":2300.0,"bump_damping_percent":100.0,"travel_limit":.28,"stop_damping":0.0,"air_steady":0.0},
+}
 
 func _ready() -> void:
 	kit=get_parent();car=kit.vehicles[vehicle_index];layer=20
@@ -48,8 +53,26 @@ func _ready() -> void:
 		slider(turret,"cannon_damage","Direct hit damage",25,200,5,car.cannon_damage)
 	else:
 		var suspension=page(tabs,"Suspension")
-		slider(suspension,"spring_rate","Spring stiffness · N/m",10000,60000,1000,car.spring_rate)
-		slider(suspension,"damping","Damping · Ns/m",500,6000,100,car.damping)
+		if not car.has_meta("vehicle_kind"):
+			car.reference_mass=RIDES["Original"].mass
+			var ride=page(tabs,"Ride");tabs.move_child(ride,0);tabs.current_tab=0
+			var rides=HBoxContainer.new();ride.add_child(rides)
+			for name in RIDES:
+				var choose=Button.new();choose.text=name+" ride";choose.custom_minimum_size=Vector2(150,42);rides.add_child(choose)
+				choose.pressed.connect(func(): apply_values(RIDES[name]))
+			slider(ride,"mass","Weight · kg (engine and brakes scale with it)",600,4000,50,car.mass)
+			slider(ride,"air_steady","Steadiness in the air",0,8,.5,car.air_steady)
+			slider(ride,"stop_damping","Hard landing cushion · Ns/m",0,20000,500,car.stop_damping)
+			for index in [1,2,3]:
+				var row=HBoxContainer.new();ride.add_child(row)
+				var keep=Button.new();keep.text="Save as my setup %d"%index;keep.custom_minimum_size=Vector2(190,34);row.add_child(keep)
+				var use=Button.new();use.text="Use my setup %d"%index;use.custom_minimum_size=Vector2(190,34);row.add_child(use)
+				use.disabled=not FileAccess.file_exists(slot_path(index))
+				keep.pressed.connect(func(): save_slot(index);use.disabled=not FileAccess.file_exists(slot_path(index)))
+				use.pressed.connect(func(): load_slot(index))
+		slider(suspension,"spring_rate","Spring stiffness · N/m",10000,80000,1000,car.spring_rate)
+		slider(suspension,"damping","Damping · Ns/m",500,20000,100,car.damping)
+		slider(suspension,"bump_damping_percent","Damping over bumps · % (lower absorbs more)",10,100,5,car.bump_damping_percent)
 		slider(suspension,"travel_limit","Travel each way · m",.12,.28,.01,car.travel_limit)
 		slider(suspension,"grip","Tyre grip",.4,2,.05,car.grip)
 		var steering=page(tabs,"Steering")
@@ -104,6 +127,29 @@ func slider(box: VBoxContainer,key: String,label: String,low: float,high: float,
 		else: car.set(key,v)
 		save_settings())
 
+## Setups the player keeps. Nothing writes these
+## except the save button, so later tuning cannot lose them.
+func slot_path(index: int) -> String:
+	return config_path.get_basename()+"-setup-%d.cfg"%index
+
+func save_slot(index: int) -> void:
+	var config=ConfigFile.new()
+	for key in controls:
+		if not key.begins_with("camera_"): config.set_value("vehicle",key,car.get(key))
+	if config.save(slot_path(index))!=OK: push_warning("Could not save this Warthog setup")
+
+func load_slot(index: int) -> void:
+	var config=ConfigFile.new()
+	if config.load(slot_path(index))!=OK: return
+	var values={}
+	for key in config.get_section_keys("vehicle"): values[key]=config.get_value("vehicle",key)
+	apply_values(values)
+
+func apply_values(values: Dictionary) -> void:
+	for key in values:
+		if controls.has(key) and (values[key] is float or values[key] is int): controls[key].value=values[key]
+	save_settings()
+
 func set_open(value: bool) -> void:
 	opened=value;panel.visible=value
 	Input.mouse_mode=Input.MOUSE_MODE_VISIBLE if value else Input.MOUSE_MODE_CAPTURED
@@ -118,6 +164,7 @@ func save_settings() -> void:
 		config.set_value("vehicle",key,settings[key] if key.begins_with("camera_") else car.get(key))
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(config_path).get_base_dir())
 	config.save(config_path)
+	if kit.has_method("share_tuning"): kit.share_tuning(self)
 
 func load_settings() -> void:
 	var config=ConfigFile.new()

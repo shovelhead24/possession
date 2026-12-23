@@ -16,6 +16,8 @@ var material: Material
 var far_material: ShaderMaterial
 var far_views: Array[MeshInstance3D] = []
 var scenery: Node
+var water: Node
+var grass: Node3D
 
 func setup(owner_arena: Node3D) -> bool:
 	var began := Time.get_ticks_msec()
@@ -30,6 +32,8 @@ func setup(owner_arena: Node3D) -> bool:
 	make_far_view()
 	scenery=preload("res://world/corridor_scenery.gd").new();scenery.name="Valley";add_child(scenery)
 	scenery.setup(arena,terrain,preload("res://world/valley_scenery_plan.gd").new())
+	water=preload("res://world/valley_water.gd").new();add_child(water);water.setup(arena,terrain)
+	grass=preload("res://world/valley_grass.gd").new();add_child(grass);grass.setup(arena,terrain)
 	add_viewpoints()
 	print("VALLEY_READY ms ",Time.get_ticks_msec()-began)
 	return true
@@ -114,11 +118,13 @@ const FRAGMENT_CODE := """void fragment(){
  float spur=shape.a*2.0-1.0;
  float steep=slope;
 #ifdef FAR_VIEW
- // Loaded tiles own their ground. Overlap a little so no gap can open.
+ // Loaded tiles own their ground. Overlap a little so no gap can open, but only
+ // against ground that is not loaded: these large triangles bridge gullies and
+ // would look like solid ground above the real one.
  vec2 tile=(UV+valley_start)/200.0;
- vec2 inset=abs(fract(tile)-.5);
+ vec2 nearest=sign(fract(tile)-.5)*step(vec2(.44),abs(fract(tile)-.5));
  vec2 owner=(floor(tile)-ownership_origin+.5)/512.0;
- if(max(inset.x,inset.y)<.44&&texture(ownership,owner).r>.5){discard;}
+ if(texture(ownership,owner).r>.5&&texture(ownership,owner+vec2(nearest.x,0.0)/512.0).r>.5&&texture(ownership,owner+vec2(0.0,nearest.y)/512.0).r>.5&&texture(ownership,owner+nearest/512.0).r>.5){discard;}
  vec2 tilt=shape.rg*2.0-1.0;
  float up=sqrt(max(1.0-dot(tilt,tilt),.0025));
  steep=length(tilt)/up;

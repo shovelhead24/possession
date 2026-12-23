@@ -28,9 +28,90 @@ func run():
 	if "--drive=up" in args:await follow("up",line)
 	if "--drive=down" in args:
 		line.reverse();await follow("down",line)
+	if "--quick" in args:
+		await false_ground(land);await nature_cost(land)
+		await follow("part of the way",line.slice(78,120))
+	if "--water-views" in args:await water_views(land)
 	if "--views-only" in args:await views(land,last)
 	print("CORRIDOR_RESULT failures ",failures)
 	quit(0 if failures==0 else 1)
+
+## The distant mountains must not show where the real ground is loaded. Finds the
+## gully they bridge highest beside a tile edge, and compares the picture there
+## with and without them, using the old overlap rule and the current one.
+func false_ground(land):
+	var best=-INF;var spot=Vector2.ZERO
+	for i in range(170,300,2):
+		for x in range(-440,441,40):
+			for z in [-160,-80,0,80,160]:
+				var p: Vector2=(land.track[i]+Vector2(x,z)).snapped(Vector2.ONE*200)
+				if absi(z)%160==0:p.y=land.track[i].y+z
+				else:p.x=land.track[i].x+x
+				p=p.snapped(Vector2.ONE*8);var cell=((p-land.area.position)/40.0).floor();var t=(p-land.area.position)/40.0-cell;var h=[]
+				for c in [Vector2(0,0),Vector2(1,0),Vector2(0,1),Vector2(1,1)]:h.append(land.surface_height(land.area.position+(cell+c)*40.0))
+				var above=lerpf(lerpf(h[0],h[1],t.x),lerpf(h[2],h[3],t.x),t.y)-1.0-land.surface_height(p)
+				if above>best:best=above;spot=p
+	await place(land.track[235] if spot==Vector2.ZERO else spot,0.0);await settle()
+	arena.vehicle_kit.car.hide()
+	var view=arena.cloud_review.viewpoints;view.begin()
+	var eye=Ring.point(spot.x+30,land.surface_height(spot)+best+26,spot.y+34)
+	view.camera.global_position=eye;view.camera.look_at(Ring.point(spot.x,land.surface_height(spot),spot.y),Ring.up_at(eye))
+	arena.valley.grass.hide();arena.cloud_review.day_cycle.animate=false
+	var code: String=arena.valley.far_material.shader.code;var first=code.find(" vec2 nearest=");var last=code.find("{discard;}",first)
+	var old=code.substr(0,first)+" vec2 inset=abs(fract(tile)-.5);vec2 owner=(floor(tile)-ownership_origin+.5)/512.0;if(max(inset.x,inset.y)<.44&&texture(ownership,owner).r>.5)"+code.substr(last)
+	var share={}
+	for name in ["old","new"]:
+		var shader=Shader.new();shader.code=old if name=="old" else code;arena.valley.far_material.shader=shader
+		var shots=[]
+		for shown in [true,false,true]:
+			for node in arena.valley.far_views:node.visible=shown
+			for i in 25:await process_frame
+			await RenderingServer.frame_post_draw
+			var shot=root.get_texture().get_image();shot.convert(Image.FORMAT_RGB8);shots.append(shot)
+			if shown:shot.save_png(output.path_join("false-ground-%s.png"%name))
+		var differ=0;var noise=0;var total=0
+		for y in range(int(shots[0].get_height()*.45),shots[0].get_height(),4):
+			for x in range(0,shots[0].get_width(),4):
+				total+=1
+				var middle=(shots[0].get_pixel(x,y)+shots[2].get_pixel(x,y))*.5;var c=middle-shots[1].get_pixel(x,y);var d=shots[0].get_pixel(x,y)-shots[2].get_pixel(x,y)
+				differ+=int(maxf(absf(c.r),maxf(absf(c.g),absf(c.b)))>.06);noise+=int(maxf(absf(d.r),maxf(absf(d.g),absf(d.b)))>.06)
+		share[name]=100.0*differ/total
+		print("CORRIDOR_FALSE_GROUND %s rule covers %.2f%% of the near picture, noise %.2f%%"%[name,share[name],100.0*noise/total])
+	for node in arena.valley.far_views:node.visible=true
+	arena.valley.grass.show();arena.vehicle_kit.car.show();view.finish()
+	expect(share.old>.5 and share.new<share.old*.1,"no false ground where it stood %.1f m above the real one"%best)
+
+func nature_cost(land):
+	var a: Vector2=land.track[230];var b: Vector2=land.track[250]
+	await place(a,0.0);await settle()
+	var view=arena.cloud_review.viewpoints;view.begin()
+	var eye=Ring.point(a.x,land.surface_height(a)+3,a.y)
+	view.camera.global_position=eye;view.camera.look_at(Ring.point(b.x,land.surface_height(b)+8,b.y),Ring.up_at(eye))
+	for i in 60:await process_frame
+	await cost("valley, grass",[arena.valley.grass])
+	await cost("valley, water",arena.valley.water.pieces)
+	view.finish()
+
+## Enough for ground, water and grass near the camera; distant tiles still load.
+func nearby():
+	var began=Time.get_ticks_msec()
+	while Time.get_ticks_msec()-began<9000:await process_frame
+
+func water_views(land):
+	var river: Array=land.info.river
+	for i in [[1090,1060,2.0],[700,680,2.2]]:
+		var a=Vector2(river[i[0]][0],river[i[0]][1]);var b=Vector2(river[i[1]][0],river[i[1]][1])
+		var side=(b-a).normalized().orthogonal()*17.0
+		await place(a+side*3.2,0.0);await nearby()
+		await look("water-river-%d"%i[0],Vector3(a.x+side.x,i[2],a.y+side.y),Vector3(b.x,1,b.y))
+	for i in 2:
+		var lake=land.info.lakes[i];var c=Vector2(lake.centre[0],lake.centre[1]);var toward=(land.track[-1 if i==0 else 0]-c).normalized()
+		var eye=c+toward*(float(lake.edge[0])*1.35+20)
+		await place(eye+toward*12,0.0);await nearby()
+		await look("water-lake-%d"%i,Vector3(eye.x,28.0 if i==0 else 7.0,eye.y),Vector3(c.x-toward.x*60,2,c.y-toward.y*60))
+	var p: Vector2=land.track[200];var q: Vector2=land.track[215]
+	await place(p,0.0);await nearby()
+	await look("water-track",Vector3(p.x,2.2,p.y),Vector3(q.x,3,q.y))
 
 func views(land,last):
 	var spots=[[60,75,2.2,6.0],[130,148,2.2,8.0],[230,250,2.2,10.0],[330,345,2.2,14.0]]
@@ -67,6 +148,8 @@ func views(land,last):
 	await cost("valley, trees",trees)
 	await cost("valley, boulders",rocks)
 	await cost("valley, near ground",arena.tiles)
+	await cost("valley, grass",[arena.valley.grass])
+	await cost("valley, water",arena.valley.water.pieces)
 	view.finish()
 
 func cost(label: String,nodes: Array):

@@ -34,4 +34,4 @@ The corridor's [plan](../../game/world/corridor_scenery_plan.gd) decides where t
 
 The [landscape boulder plan](../../game/world/landscape_boulder_plan.gd) lists fixed areas and keep-clear circles, and [landscape_boulders](../../game/world/landscape_boulders.gd) builds them inside the baked landscapes at load. The landscape editor then clears and restores them like baked rocks. Add an area there instead of rebaking: a rebake rejects saved landscape edits. Run `check_landscape_boulders.gd` after a change.
 
-The Tatra valley takes tree and boulder places from its [bake](../../tools/terrain-lab/bake_valley.py). [corridor_scenery](../../game/world/corridor_scenery.gd) stands up both plans.
+The Tatra valley takes tree and boulder places from its [bake](../../tools/terrain-lab/bake_valley.py). [corridor_scenery](../../game/world/corridor_scenery.gd) stands up both plans. [valley_water](../../game/world/valley_water.gd) draws the baked river and lakes: visual only, nothing floats. [valley_grass](../../game/world/valley_grass.gd) grows tufts near the camera from position alone and stores nothing. The bake's track channel also covers water, so grass stays off both.

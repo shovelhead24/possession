@@ -8,6 +8,18 @@ var impact_lift := 1.5
 var spring_rate := 28000.0
 var damping := 2300.0
 var travel_limit := .28
+## Damping while the wheel is pushed up, as a share of `damping`. Below 100 a
+## bump is absorbed instead of kicking the body.
+var bump_damping_percent := 100.0
+## When set, drive and brake forces follow the weight, so a heavier vehicle
+## keeps its acceleration. Zero leaves them as tuned.
+var reference_mass := 0.0
+## Damping inside the bump stop, Ns/m. Zero is the original undamped stop, which
+## throws the body back up after a hard landing.
+var stop_damping := 0.0
+## Steadies roll and pitch while at most one wheel touches, per second. The car
+## also eases level with the ground's up. Zero is the original free tumble.
+var air_steady := 0.0
 var grip := 1.15
 var steer_max := 31.5127
 var steer_fast := 11.4592
@@ -180,6 +192,7 @@ func _physics_process(dt: float) -> void:
 	var steer_limit=deg_to_rad(lerpf(steer_max,minf(steer_fast,steer_max),clampf(linear_velocity.length()/25,0,1)))
 	steering=move_toward(steering,turn*steer_limit,dt*steer_rate)
 	grounded_count=0;max_compression=0
+	var weight=mass/reference_mass if reference_mass>0.0 else 1.0
 	var space=get_world_3d().direct_space_state
 	if cached_travel_limit!=travel_limit:
 		cached_travel_limit=travel_limit
@@ -208,10 +221,12 @@ func _physics_process(dt: float) -> void:
 			compression=maxf(0,geom.hub.y-droop.hub.y)
 			var lever: Vector3=hit.position-global_position
 			var contact_v=linear_velocity+angular_velocity.cross(lever-global_basis*center_of_mass)
-			var load=clampf(compression*spring_rate-contact_v.dot(up)*damping,0,18000)
-			if target_y>bump.hub.y: load+=minf((target_y-bump.hub.y)*60000,12000)
+			var rate=contact_v.dot(up)
+			var damper=damping*(bump_damping_percent/100.0 if rate<0 else 1.0)
+			var load=clampf(compression*spring_rate-rate*damper,0,18000*weight)
+			if target_y>bump.hub.y: load+=clampf((target_y-bump.hub.y)*60000*weight-rate*stop_damping,0,12000*weight)
 			if trace_suspension:
-				c.trace_forces.merge({"spring_force":compression*spring_rate,"damper_force":-contact_v.dot(up)*damping,"bump_force":minf(maxf(0,target_y-bump.hub.y)*60000,12000),"load":load,"target_y":target_y,"bump_height":bump.hub.y,"contact_up_speed":contact_v.dot(up)},true)
+				c.trace_forces.merge({"spring_force":compression*spring_rate,"damper_force":-rate*damper,"bump_force":minf(maxf(0,target_y-bump.hub.y)*60000,12000),"load":load,"target_y":target_y,"bump_height":bump.hub.y,"contact_up_speed":contact_v.dot(up)},true)
 			apply_force(up*load,lever)
 			forces_applied+=1
 			var forward=-global_basis.z
@@ -219,7 +234,7 @@ func _physics_process(dt: float) -> void:
 			forward=forward.slide(hit.normal).normalized()
 			var right=forward.cross(hit.normal).normalized()
 			var drive=throttle*engine_force*2*(front_power_percent/100.0 if c.front else 1-front_power_percent/100.0) if controlled else 0.0
-			drive*=stream_drive_scale
+			drive*=stream_drive_scale*weight
 			if linear_velocity.length()>stream_speed_limit: drive=0.0
 			if absf(c.get("omega",0.0)*radius)>top_speed and signf(drive)==signf(c.get("omega",0.0)): drive=0
 			var brake=0.0
@@ -227,8 +242,9 @@ func _physics_process(dt: float) -> void:
 			elif handbrake_active: brake=handbrake_torque(c.front)
 			elif braking: brake=brake_strength*2*(front_brake_percent/100.0 if c.front else 1-front_brake_percent/100.0)
 			if stream_braking: brake=maxf(brake,brake_strength*stream_brake_amount)
+			brake*=weight
 			c.drive_allocation=drive;c.brake_allocation=brake
-			var dynamics=preload("res://world/tyre_dynamics.gd").step(c.get("omega",0.0),contact_v.dot(forward),contact_v.dot(right),radius,load,grip,drive*radius,brake,dt)
+			var dynamics=preload("res://world/tyre_dynamics.gd").step(c.get("omega",0.0),contact_v.dot(forward),contact_v.dot(right),radius,load,grip,drive*radius,brake,dt,weight)
 			c.omega=dynamics.omega;c.slip=dynamics.slip
 			apply_force(right*dynamics.force.x+forward*dynamics.force.y,lever)
 			grounded_count+=1;c.grounded=true;c.contact=hit.position
@@ -260,6 +276,9 @@ func _physics_process(dt: float) -> void:
 		var middle=mount.lerp(seat,.5)
 		rod(c.links[5],mount,middle);rod(c.links[6],middle,seat)
 		rod(c.links[7],mount,seat)
+	if air_steady>0.0 and grounded_count<=1 and up.dot(gravity_up)>-.2:
+		var turning := angular_velocity-gravity_up*angular_velocity.dot(gravity_up)
+		angular_velocity+=(up.cross(gravity_up)*air_steady*1.2-turning*air_steady)*dt
 	if global_position.y < recovery_floor:
 		global_transform=Transform3D(Basis.IDENTITY,Vector3(-17,2,9));linear_velocity=Vector3.ZERO;angular_velocity=Vector3.ZERO
 

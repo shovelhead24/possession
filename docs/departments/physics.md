@@ -16,6 +16,8 @@ World publishes collision readiness. Combat handles weapon consequences. Charact
 
 ## Maintenance
 
+The Warthog has two rides in [vehicle_menu](../../game/world/vehicle_menu.gd): the original light one and a heavy one, with three slots for the player's own setups. Engine, brake and tyre forces scale with weight through `reference_mass`. Old tuning files load unchanged. Compare setups with [measure_ride](../../game/benchmarks/measure_ride.gd) over several lines each, because one run on rough slopes is mostly chance.
+
 Keep suspension, tyre contact and support measurements tied to a vehicle and its tuning. Record speed, direction, ground readiness and contact loss on the same timeline. Compare the original settings after every test involving copied tuning.
 
 [Resume and record work](../engineering/departments.md) · `python -B tools/departments.py start physics`

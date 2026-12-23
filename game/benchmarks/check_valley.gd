@@ -60,6 +60,45 @@ func _initialize():
 		for i in range(1,land.track.size()):
 			if absf(item.p.y-land.track[i].y)<60:near=minf(near,item.p.distance_to(Geometry2D.get_closest_point_to_segment(item.p,land.track[i-1],land.track[i]))-item.get("radius",.4))
 	expect(near>6.0 and outside==0,"%d trees and %d boulders, nearest %.1f m from the track"%[plan.trees.size(),plan.rocks.size(),near])
+	# Water: always downhill, wet along its whole length, held by its banks.
+	var river: Array=land.info.river;var rises=0;var shallowest=INF;var open=0;var gap=INF
+	for i in range(3,river.size()-3):
+		var p=Vector2(river[i][0],river[i][1]);var level: float=river[i][2]
+		if river[i+1][2]>level+.001:rises+=1
+		shallowest=minf(shallowest,level-land.surface_height(p))
+		var side=(Vector2(river[i+1][0],river[i+1][1])-p).normalized().orthogonal()
+		for x in [-15.0,15.0]:
+			if land.surface_height(p+side*x)<level:open+=1
+		for t in land.track:gap=minf(gap,p.distance_to(t))
+	expect(rises==0 and shallowest>.3,"river falls all the way over %d m, shallowest %.2f m"%[river.size()*8,shallowest])
+	expect(open<river.size()*.02,"banks hold the river: %d of %d edge points below the water"%[open,river.size()*2])
+	expect(gap>40,"river stays %.0f m or more from the track"%gap)
+	var joins=absf(river[0][2]-land.info.lakes[0].level)+absf(river[-1][2]-land.info.lakes[1].level)
+	expect(joins<.1,"river meets both lakes level, off by %.2f m"%joins)
+	for lake in land.info.lakes:
+		var centre=Vector2(lake.centre[0],lake.centre[1]);var low=0;var n=lake.edge.size()
+		for i in n:
+			if land.surface_height(centre+Vector2.from_angle(i*TAU/n)*(float(lake.edge[i])*1.06+4.0))<lake.level:low+=1
+		expect(low<=3,"lake at %.0f m held by its shore, %d of %d points open"%[lake.level,low,n])
+	var drowned=0
+	for item in plan.trees+plan.rocks:
+		for i in range(0,river.size(),2):
+			if item.p.distance_to(Vector2(river[i][0],river[i][1]))<9.0:drowned+=1;break
+	expect(drowned==0,"no trees or boulders stand in the river, %d"%drowned)
+	# Grass: grown from position alone, off the track and out of the water.
+	var grass=preload("res://world/valley_grass.gd").new();grass.setup(null,land);var clumps=0;var bad=0;var slowest=0.0
+	for i in range(100,200,5):
+		var cell=Vector2i((land.track[i]/grass.CELL).floor());var start=Time.get_ticks_usec();var made=grass.clumps(cell)
+		slowest=maxf(slowest,(Time.get_ticks_usec()-start)/1000.0);clumps+=made.size()
+		for item in made:
+			var q=Vector2(item[0].x,item[0].z)
+			for t in range(i-4,i+4):
+				if q.distance_to(Geometry2D.get_closest_point_to_segment(q,land.track[t],land.track[t+1]))<3.0:bad+=1
+			for w in range(0,river.size(),1):
+				if q.distance_to(Vector2(river[w][0],river[w][1]))<5.0:bad+=1
+		if i==100:expect(str(made)==str(grass.clumps(cell)),"grass grows the same every time")
+	expect(clumps>300 and bad==0,"%d clumps in 20 cells along the track, %d misplaced, slowest cell %.1f ms"%[clumps,bad,slowest])
+	grass.free()
 	# Real tiles: cost, shared borders, cache separation and reuse.
 	var middle=Vector2i((land.track[land.track.size()/2]/200).floor())
 	var steep=Vector2i(195,40);var west=Vector2i(int(land.area.position.x/200),60)

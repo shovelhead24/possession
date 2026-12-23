@@ -1,7 +1,7 @@
 {
   "title": "Possession",
-  "iteration": "2026-12-23 / Weathered Tatra valley",
-  "goal": "Drive the 9 km track up the new mountain valley to the bowl at its head. Does it feel like a real place? Try leaving the track, and look at the slopes up close.",
-  "changes": "A mountain valley from real Tatra elevation, with procedural gullies and spurs, spruce forest, boulders and snow on the tops. It fills an empty part of the ring at arc 38,000. Nothing you have edited has moved.",
-  "controls": "To get there: Ctrl+F4, then Drive the Tatra valley.\nEnter begins play. E enters or exits a vehicle. Use WASD to move, Space to brake and C to switch cameras.\nOn foot, use Q to cycle weapons, left click to fire and R to reload.\nCtrl+F4 opens landscape viewpoints and graphics settings. F8 starts or stops diagnostics."
+  "iteration": "2026-12-23 / Heavy Warthog, river and grass",
+  "goal": "Drive the Tatra valley again and leave the track for the slopes. Has the Warthog stopped bouncing? Do the river, the lakes and the grass finish the valley?",
+  "changes": "A heavier Warthog that lands softer and stays level in the air. A river beside the track, a lake at the mouth, a tarn above the end of the track, and grass. The false ground on the slopes is gone.",
+  "controls": "To get there: Ctrl+F4, then Drive the Tatra valley.\nF5 in the Warthog, Ride: choose Heavy or Original, or save your own setup.\nEnter begins play. E enters or exits a vehicle. Use WASD to move, Space to brake and C to switch cameras.\nOn foot, use Q to cycle weapons, left click to fire and R to reload.\nCtrl+F4 opens landscape viewpoints and graphics settings. F8 starts or stops diagnostics."
 }

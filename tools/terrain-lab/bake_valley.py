@@ -5,8 +5,8 @@ landform_detail gullies for what the 25 m source lacks, one track on the floor.
 
 The elevation folder is only read. Output is height.r16 on the game's 8 m
 lattice, ground.png (slope along arc and lateral, track,
-gully floor to spur) and valley.json, which
-also lists every tree and boulder. Heights are metres in the home ground's frame.
+gully floor to spur; track also covers river and lake beds) and valley.json,
+which also lists the river, the lakes and every tree and boulder. Heights are metres in the home ground's frame.
 `weather` mirrors game/world/landform_detail.gd: change both together.
 """
 import heapq, json, sys
@@ -27,6 +27,11 @@ TRACK_FROM, TRACK_TO = (37900, 15000), (37900, 6900)
 HALF_WIDTH, SHOULDER = 7.0, 34.0
 LANE = 8.0              # half width kept clear of anything solid
 TREE_LINE, TREES = 640.0, 0.42
+# Water: a tarn at the head, a river beside the track, a lake at the mouth.
+TARN, LAKE = 75.0, 190.0        # mean radius
+RIVER_GAP = 48.0                # least distance between river and track
+RIVER, BANK, VALE = 5.0, 13.0, 40.0  # half widths: bed, bank top, blend to ground
+RIVER_DEPTH, LAKE_DEPTH = 1.3, 3.5
 
 def smooth(a, b, x):
     t = np.clip((x - a) / (b - a), 0, 1)
@@ -86,6 +91,8 @@ def weather(base, arcs, laterals, strength, cell, octaves, side, gain, cap, low,
         cell /= 2
     return height, spur / parts * smooth(low, high, slope)
 
+BLOCKED = 5e3
+
 def cheapest(ground, start, goal, step):
     """Least steep way over a coarse grid, as (row, column) steps."""
     gz, gx = np.gradient(ground, step)
@@ -98,7 +105,7 @@ def cheapest(ground, start, goal, step):
         for dz in (-1, 0, 1):
             for dx in (-1, 0, 1):
                 n = (at[0] + dz, at[1] + dx)
-                if n == at or not (0 <= n[0] < ground.shape[0] and 0 <= n[1] < ground.shape[1]): continue
+                if n == at or not (0 <= n[0] < ground.shape[0] and 0 <= n[1] < ground.shape[1]) or ground[n] > BLOCKED: continue
                 run = step * np.hypot(dz, dx)
                 climb = abs(ground[n] - ground[at]) / run
                 price = cost + run * (1 + (climb / 0.07) ** 2 + (side[n] / 0.16) ** 2)
@@ -164,6 +171,85 @@ def scenery(height, arcs, laterals, line):
     tidy = lambda rows: [[round(float(v), 2) for v in row] for row in rows]
     return tidy(trees), tidy(rocks)
 
+def shore(centre, radius):
+    """Radius of a lake's edge by direction, uneven so it does not look drawn."""
+    rng = np.random.default_rng(int(centre[0]))
+    turns = np.linspace(0, 2 * np.pi, 48, endpoint=False)
+    wave = sum(rng.uniform(0.05, 0.13) / k ** 0.5 * np.cos(k * turns + rng.uniform(0, 6.28)) for k in (2, 3, 4, 5))
+    return radius * (1 + wave)
+
+def add_water(height, base, distance, arcs, laterals, line):
+    """Carve the lakes and the river. Returns heights, water cover and the data
+    the game draws them from. River levels only ever fall downstream."""
+    x, z = np.meshgrid(arcs, laterals)
+    lakes, cover = [], np.zeros(base.shape)
+    for low_z, high_z, radius in ((6700, 7900, TARN), (13900, 14700, LAKE)):
+        room = (laterals > low_z) & (laterals < high_z)
+        k = int(radius / STEP)
+        # Flattest place with room beside the track.
+        spread = np.full(base.shape, np.inf)
+        for j in np.flatnonzero(room)[::3]:
+            for i in range(k + 1, base.shape[1] - k - 1, 3):
+                if radius * 1.35 + 30 < distance[j, i] < radius * 1.35 + 260:
+                    spread[j, i] = np.ptp(base[j - k:j + k + 1:4, i - k:i + k + 1:4]) + distance[j, i] * 0.02
+        j, i = np.unravel_index(spread.argmin(), spread.shape)
+        centre, edge = np.array([arcs[i], laterals[j]]), None
+        edge = shore(centre, radius)
+        away = np.hypot(x - centre[0], z - centre[1])
+        turn = np.mod(np.arctan2(z - centre[1], x - centre[0]), 2 * np.pi) / (2 * np.pi) * 48
+        rim = np.interp(turn, np.arange(49), np.append(edge, edge[0]))
+        ring = np.abs(away - rim) < 14
+        level = float(np.percentile(height[ring], 25)) - 0.8
+        inside = 1 - smooth(0.0, 1.0, away / rim)
+        bed = level + 0.8 - (LAKE_DEPTH + 0.8) * np.minimum(inside * 1.7, 1)
+        near = 1 - smooth(rim, rim + 60, away)
+        height = np.where(away < rim, np.minimum(bed, level + 0.8), height + near * (np.maximum(level + 0.8, height * 0.4 + (level + 0.8) * 0.6) - height))
+        cover = np.maximum(cover, 1 - smooth(rim - 6, rim + 8, away))
+        lakes.append(dict(centre=centre, level=level, edge=edge, spread=float(spread.min())))
+    # Cheapest downhill way between them, on whichever side of the track they lie.
+    k = 2
+    ground = base[::k, ::k] + np.where((distance[::k, ::k] < RIVER_GAP) | (distance[::k, ::k] > 540), 1e4, 0)
+    cell = lambda p: (round((p[1] - LATERAL[0]) / STEP / k), round((p[0] - ARC[0]) / STEP / k))
+    path = np.array(cheapest(ground, cell(lakes[0]["centre"]), cell(lakes[1]["centre"]), STEP * k), float) * STEP * k
+    way = np.stack([running(path[:, 1], 2) + ARC[0], running(path[:, 0], 2) + LATERAL[0]], 1)
+    far = np.concatenate([[0], np.cumsum(np.hypot(*np.diff(way, axis=0).T))])
+    even = np.arange(0, far[-1], 8.0)
+    way = np.stack([np.interp(even, far, way[:, i]) for i in (0, 1)], 1)
+    side = np.gradient(way, axis=0)
+    side = np.stack([side[:, 1], -side[:, 0]], 1) / np.hypot(*side.T)[:, None]
+    way += side * (9 * np.sin(even / 47) + 6 * np.sin(even / 23 + 1))[:, None] * smooth(0, 200, np.minimum(even, even[-1] - even))[:, None]
+    ix, iz = ((way[:, 0] - ARC[0]) / STEP).round().astype(int), ((way[:, 1] - LATERAL[0]) / STEP).round().astype(int)
+    level = running(height[iz, ix], 4) - 1.0
+    level = np.minimum(np.minimum.accumulate(np.minimum(level, lakes[0]["level"])), lakes[0]["level"])
+    level = np.maximum(level, lakes[1]["level"])
+    level = np.minimum.accumulate(running(level, 3))
+    # Start and end just inside the lakes' edges, at the lakes' own levels.
+    wet = [np.hypot(*(way - v["centre"]).T) < v["edge"].min() - 12 for v in lakes]
+    first, last = np.flatnonzero(wet[0]).max(), np.flatnonzero(wet[1]).min() + 1
+    way, level, even = way[first:last], level[first:last], even[first:last] - even[first]
+    out = lakes[0]["level"] - 0.05 * np.arange(len(way))
+    level = np.where(np.arange(len(way)) < 6, lakes[0]["level"], np.maximum(level, out - 0.9 * np.maximum(np.arange(len(way)) - 6, 0)))
+    level = np.minimum.accumulate(np.minimum(level, lakes[0]["level"]))
+    level[-4:] = lakes[1]["level"]
+    ix, iz = ix[first:last], iz[first:last]
+    near, flow = np.full(base.shape, 1e9), np.zeros(base.shape)
+    for p, h in zip(way, level):
+        x0, z0 = int((p[0] - ARC[0] - 60) / STEP), int((p[1] - LATERAL[0] - 60) / STEP)
+        area = (slice(z0, z0 + 17), slice(x0, x0 + 17))
+        d = np.hypot(x[area] - p[0], z[area] - p[1])
+        closer = d < near[area]
+        near[area], flow[area] = np.where(closer, d, near[area]), np.where(closer, h, flow[area])
+    profile = flow - RIVER_DEPTH + (RIVER_DEPTH + 0.8) * smooth(RIVER, BANK, near)
+    carved = profile + (height - profile) * smooth(BANK, VALE, near)
+    # Lake beds and the track keep their shape.
+    lake = cover > 0.9
+    height = np.where(lake, np.minimum(height, carved), carved) * (distance > 34) + height * (distance <= 34)
+    cover = np.maximum(cover, 1 - smooth(BANK - 5, BANK + 5, near))
+    info = dict(river=[[round(float(a), 1), round(float(b), 1), round(float(h), 2)] for (a, b), h in zip(way, level)],
+        lakes=[dict(centre=[float(c) for c in v["centre"]], level=round(v["level"], 2), edge=[round(float(e), 1) for e in v["edge"]]) for v in lakes])
+    print(f"river {even[-1]:.0f} m from {level[0]:.0f} to {level[-1]:.0f} m, nearest track {np.hypot(way[:, None, 0] - line[None, :, 0], way[:, None, 1] - line[None, :, 1]).min():.0f} m, deepest cutting {(base[iz, ix] - level).max():.1f} m, lakes {[(v['centre'].tolist(), round(v['level']), round(v['spread'])) for v in lakes]}")
+    return height, cover, info
+
 def main():
     folder, out = Path(sys.argv[1]), Path(sys.argv[2])
     arcs, laterals = np.arange(ARC[0], ARC[1] + 1, STEP, float), np.arange(LATERAL[0], LATERAL[1] + 1, STEP, float)
@@ -205,6 +291,12 @@ def main():
     height = base + gullies
     on_track = 1 - smooth(HALF_WIDTH, SHOULDER, distance)
     height += on_track * (bed - height)
+    # Scenery is placed on the dry valley, so adding water moves nothing else.
+    trees, rocks = scenery(height, arcs, laterals, line)
+    height, cover, water = add_water(height, base, distance, arcs, laterals, line)
+    def dry(rows, radius):
+        return [r for r in rows if at(cover, np.array([r[:2]]))[0] < 0.02 and all(at(cover, np.array([[r[0] + a, r[1] + b]]))[0] < 0.3 for a, b in ((radius(r), 0), (-radius(r), 0), (0, radius(r)), (0, -radius(r))))]
+    trees, rocks = dry(trees, lambda r: 3.0), dry(rocks, lambda r: r[2])
     low, scale = float(np.floor(height.min())), 30.0
     packed = np.round((height - low) * scale)
     assert packed.max() < 65536
@@ -212,13 +304,12 @@ def main():
     packed.astype("<u2").tofile(out / "height.r16")
     gz, gx = np.gradient(height, STEP)
     size = np.sqrt(gx * gx + gz * gz + 1)
-    dirt = 1 - smooth(0.0, 12.0, distance)
+    dirt = np.maximum(1 - smooth(0.0, 12.0, distance), cover)
     ground = np.stack([-gx / size * 0.5 + 0.5, -gz / size * 0.5 + 0.5, dirt, spur * 0.5 + 0.5], -1)
     Image.fromarray(np.round(ground * 255).astype("u1")).save(out / "ground.png", optimize=True)
-    trees, rocks = scenery(height, arcs, laterals, line)
     info = dict(arc=ARC[0], lateral=LATERAL[0], step=STEP, columns=len(arcs), rows=len(laterals), low=low, scale=scale,
         source="Terrarium elevation tiles, High Tatras", track=[[round(float(a), 1), round(float(b), 1)] for a, b in line[::3]],
-        trees=trees, rocks=rocks)
+        **water, trees=trees, rocks=rocks)
     (out / "valley.json").write_text(json.dumps(info) + "\n", newline="\n")
     grade = np.degrees(np.arctan(np.abs(np.diff(level)) / 8))
     print(f"trees {len(trees)}, rocks {len(rocks)}, heights {height.min():.0f} to {height.max():.0f}, track {even[-1]:.0f} m, climbs {level[0]:.0f} to {level[-1]:.0f} m, steepest {grade.max():.1f} deg, 95% under {np.percentile(grade, 95):.1f}")

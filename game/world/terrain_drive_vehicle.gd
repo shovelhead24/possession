@@ -56,7 +56,7 @@ func setup(owner_arena: Node3D) -> void:
 	# Cache the finished source before setup reparents wheels into the suspension.
 	for child in model.find_children("*","",true,false): child.owner=model
 	actor_template=PackedScene.new();actor_template.pack(model)
-	car.setup(model,Callable(importer,"model_bounds"));original_car=car
+	car.setup(model,Callable(importer,"model_bounds"));original_car=car;car.reference_mass=800.0
 	car.add_child(preload("res://world/vehicle_audio.gd").new())
 	car.add_child(preload("res://world/wheel_dirt.gd").new())
 	driver_model=importer.import_source(ProjectSettings.globalize_path("res://../prototypes/first-operation/seated_driver.glb").simplify_path())
@@ -237,7 +237,7 @@ func create_authored_vehicle(pose: Transform3D) -> RigidBody3D:
 	var collision=CollisionShape3D.new();var box=BoxShape3D.new()
 	box.size=Vector3(bounds.size.x*.82,.76,4.8*.92);collision.shape=box;collision.position.y=.85;vehicle.add_child(collision)
 	vehicle.track_extension=.18;vehicle.wheel_mount_raise=.14;vehicle.center_of_mass.y=.48
-	vehicle.setup(model,Callable(importer,"model_bounds"))
+	vehicle.setup(model,Callable(importer,"model_bounds"));vehicle.reference_mass=800.0
 	for key in saved_values:
 		if not key.begins_with("camera_"): vehicle.set(key,saved_values[key])
 	importer.contact_debug.free();importer.free()
@@ -264,6 +264,15 @@ func select_vehicle(vehicle: RigidBody3D) -> void:
 		driver_model.reparent(car,false);driver_model.position=seat_position-Vector3(0,.98,0)
 		driver_model.scale=driver_base_scale*(.85 if kind in ["mongoose","ghost"] else 1.0)
 		driver_model.visible=not car.has_method("fire_cannon")
+
+## Every Warthog drives the same: a setup changed in one applies to all of them.
+func share_tuning(from: CanvasLayer) -> void:
+	if from!=warthog_menu: return
+	for key in from.controls:
+		if key.begins_with("camera_"): continue
+		saved_values[key]=from.car.get(key)
+		for vehicle in vehicles:
+			if is_instance_valid(vehicle) and vehicle!=from.car and not vehicle.has_meta("vehicle_kind") and not vehicle.has_method("fire_cannon"): vehicle.set(key,saved_values[key])
 
 func ensure_profile_menu(vehicle: RigidBody3D, kind: String) -> void:
 	if profile_menus.has(kind):return
