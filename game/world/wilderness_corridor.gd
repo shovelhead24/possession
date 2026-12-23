@@ -9,6 +9,7 @@ const FAR_SINK := 2.0
 var terrain: RefCounted
 var material: Material
 var far_view: MeshInstance3D
+var scenery: Node
 
 func setup(arena: Node3D) -> bool:
 	var found := {}
@@ -27,6 +28,7 @@ func setup(arena: Node3D) -> bool:
 	arena.add_child(far_view)
 	# Vertices are relative to the gap centre so distant origins keep precision.
 	far_view.position=far_origin()-Ring.offset()
+	scenery=preload("res://world/corridor_scenery.gd").new();add_child(scenery);scenery.setup(arena,terrain)
 	return true
 
 func far_origin() -> Vector3:

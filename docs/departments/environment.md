@@ -29,3 +29,5 @@ Repeat a seed after a rebase, compare roots, inspect distribution across site ed
 **Candidate scripts** — [check_wilderness_rare_plan](../../game/benchmarks/check_wilderness_rare_plan.gd) · [check_wilderness_rare_scene](../../game/benchmarks/check_wilderness_rare_scene.gd) · [check_day_cycle_haze](../../game/benchmarks/check_day_cycle_haze.gd)
 
 Inspect the target scene and side effects before running. [Test isolation](../engineering/validation.md) · [Ownership index](README.md)
+
+The corridor's [plan](../../game/world/corridor_scenery_plan.gd) decides where trees and rocks stand, and [corridor_scenery](../../game/world/corridor_scenery.gd) builds them. Trees join the landscape forest but are left out of rare tree planning, so existing rare trees keep their places. Keep the driving lines clear and the crest bare. Run [the placement check](../../game/benchmarks/check_corridor_scenery.gd) after changes. [Results](../handovers/2026-12-23-corridor-scenery.md).

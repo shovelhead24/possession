@@ -36,6 +36,8 @@
   "authored_patch.gd": "world",
   "cloud_noise_cache.gd": "environment",
   "content_gallery.gd": "art",
+  "corridor_scenery.gd": "environment",
+  "corridor_scenery_plan.gd": "environment",
   "corridor_terrain.gd": "world",
   "corridor_tile.gd": "world",
   "explosive_rocket.gd": "combat",

@@ -54,6 +54,8 @@ func replan_rares():
 	var points: Array[Vector2]=[];var regions={};var painted_rare=0
 	rare_plan.external.clear()
 	for cluster in tree_clusters:
+		# Corridor trees must not reshuffle the rare trees already in the landscapes.
+		if cluster.get("regular_only",false):continue
 		for point in cluster.points:points.append(point);regions[RarePlan.key_for(point)]=cluster.site
 	var painted: Array=manager.arena.painted_trees.store.records
 	for record in painted:

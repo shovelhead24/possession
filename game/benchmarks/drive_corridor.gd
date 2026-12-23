@@ -55,11 +55,14 @@ func run():
 	if driving:await drive("gully",-1.0,false)
 	else:
 		await place(Vector2(12900,8800),0.0);await settle()
-	await look("gully-floor",Vector3(12700,3,8560),Vector3(12990,14,9080))
+	await look("gully-floor",Vector3(12711,3,8625),Vector3(12990,14,9110))
 	if driving:await drive("ridge",1.0,true)
 	await look("ridge-crest",Vector3(12760,7,7990),Vector3(13350,0,8950))
 	await look("aerial",Vector3(12560,330,7000),Vector3(13050,0,8900))
 	await look("autumn-exit",Vector3(12300,9,7690),Vector3(12900,30,8300))
+	await look("cover",Vector3(12618,1.7,8440),Vector3(12720,1,8640))
+	await look("groves",Vector3(12500,60,10000),Vector3(13000,0,11000))
+	await scenery()
 	# Stand on the outer slope with its own tiles loaded.
 	await place(Vector2(13000,7150),PI)
 	await settle()
@@ -67,6 +70,43 @@ func run():
 	await look("outer-slope-down",Vector3(13000,6,7300),Vector3(13000,10,6300))
 	print("CORRIDOR_RESULT failures ",failures)
 	quit(0 if failures==0 else 1)
+
+func expect(ok: bool,label: String):
+	print("CORRIDOR_SCENE ","PASS " if ok else "FAIL ",label)
+	if not ok:failures+=1
+
+func scenery():
+	# Real physics and the real edit path, in memory only.
+	var show=arena.corridor.scenery;var space=arena.get_world_3d().direct_space_state
+	var stopped=0;var tested=0
+	for rock in show.plan.rocks:
+		if rock.radius<1.7:continue
+		var h=arena.source.surface_height(rock.p)+.8;tested+=1
+		if not space.intersect_ray(PhysicsRayQueryParameters3D.create(Ring.point(rock.p.x-rock.radius-2,h,rock.p.y),Ring.point(rock.p.x+rock.radius+2,h,rock.p.y),2)).is_empty():stopped+=1
+	expect(stopped==tested,"rocks stop a chest-high shot %d of %d"%[stopped,tested])
+	var cluster=show.clusters[0]
+	var point: Vector2
+	var car=Ring.coordinates(arena.vehicle_kit.car.global_position);var best=INF
+	for c in show.clusters:
+		for p in c.points:
+			if p.distance_to(Vector2(car.x,car.z))<best and p.distance_to(Vector2(car.x,car.z))>30:best=p.distance_to(Vector2(car.x,car.z));point=p;cluster=c
+	var index=cluster.points.find(point);var trunk=cluster.body.get_child(index)
+	var before=arena.destruction.cuts.size()
+	expect(not trunk.disabled,"tree stands before the blast")
+	arena.request_crater(Ring.point(point.x,arena.source.surface_height(point),point.y),3.0)
+	var began=Time.get_ticks_msec()
+	while not trunk.disabled and Time.get_ticks_msec()-began<30000:await process_frame
+	expect(arena.destruction.cuts.size()>before and trunk.disabled,"crater clears the tree on it")
+	while arena.destruction.busy():await process_frame
+	arena.destruction.undo();began=Time.get_ticks_msec()
+	while trunk.disabled and Time.get_ticks_msec()-began<30000:await process_frame
+	expect(arena.destruction.cuts.size()==before and not trunk.disabled,"undo brings the tree back")
+	# Tree weights rebuild the forest. Corridor trees must survive it.
+	var total=0
+	expect(arena.showcases.forest_mix.apply_distribution(),"forest rebuilds")
+	for c in show.clusters:
+		for node in c.nodes:total+=node.multimesh.instance_count
+	expect(total==show.plan.trees.size(),"all %d corridor trees still drawn"%total)
 
 func settle():
 	var waited=Time.get_ticks_msec()
