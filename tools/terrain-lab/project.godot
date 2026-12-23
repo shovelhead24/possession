@@ -1,0 +1,15 @@
+; Isolated lab for landform generation. Own profile, no game saves or autoloads.
+config_version=5
+
+[application]
+config/name="Possession Terrain Lab"
+config/features=PackedStringArray("4.5", "GL Compatibility")
+
+[display]
+window/size/viewport_width=1366
+window/size/viewport_height=768
+window/size/no_focus=true
+
+[rendering]
+renderer/rendering_method="gl_compatibility"
+anti_aliasing/quality/msaa_3d=1

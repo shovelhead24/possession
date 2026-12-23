@@ -54,6 +54,7 @@
   "heavy_crate.gd": "physics",
   "materials/expanse.gdshader": "rendering",
   "materials/expanse_material.gd": "rendering",
+  "landform_detail.gd": "world",
   "mechanical_audio.gd": "physics",
   "mountain_infill.gd": "world",
   "painted_trees.gd": "environment",
