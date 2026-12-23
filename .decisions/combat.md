@@ -12,6 +12,12 @@ Planning surface (what exists, open questions) is `docs/combat.md`. This file ho
 - **Total carried rounds and resupply are deliberately NOT modelled yet.** Where ammunition *comes from* — found, salvaged, traded, taken — is the next queue item ("where weapons come from") and rides the same acquisition hook as vehicles (draws). Until that lands, `--range` measures the per-magazine economy; the campaign-scale supply economy is downstream of the acquisition work, not invented here.
 - **The classes that have no magazine pay scarcity elsewhere.** A bow/launcher (`mag` 0) pays per shot and per draw/reload; energy pays in heat and charge; guided pays in `bulk`. `kill/mag` is left blank for them in the table rather than forced — scarcity is the lever for all of them, but its unit differs by class.
 
+### rocket-answers-camping — A squad's rocket punishes staying put, and announces itself
+**Date:** 2026-12-23
+**Status:** active
+**Decision:** One soldier in a squad may carry a slow rocket. The squad calls for it only when the target has stayed in one place for some seconds, seen or hidden, and only at its last known position. The soldier stands still, glows and sounds a rising tone before firing, and killing them stops it. When it lands, two riflemen rush from either side. The blast reaches behind rock at reduced strength, makes no crater and does not hurt other reptiles. Enemy weapons are data in `enemy_weapons.gd`. Timings and damage are tuning values there and in `flush_attack.gd`.
+**Why:** The player chose a rocket as the first new enemy weapon. Rifles alone let a player hold one rock for the whole fight. A cause the player can learn, staying put, makes the rocket a decision rather than bad luck. No crater, because enemies would otherwise change terrain that the player may later save.
+
 ### squads-hold-working-cover — Squads keep cover that works and advance between it in turns
 **Date:** 2026-12-23
 **Status:** active

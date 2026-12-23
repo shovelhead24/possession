@@ -1,5 +1,6 @@
 extends CharacterBody3D
 const Ring=preload("res://world/terrain_drive_ring.gd")
+const Weapons=preload("res://world/aliens/enemy_weapons.gd")
 var impact_ready_at := 0
 var motion_usec := 0
 var path_usec := 0
@@ -10,6 +11,10 @@ var physics_ticks := 0
 var capsule_height := -1.0
 var capsule_prone := false
 var elite := false
+## Carries the squad's rocket instead of a rifle. Set before entering the tree.
+var rocketeer := false
+var weapon: Dictionary
+var rocket_kit: RefCounted
 var dead := false
 var health := 50.0
 var manager: Node
@@ -24,7 +29,7 @@ var crouch_order := false
 var crouched := false
 var destination := Vector3.ZERO
 func origin_shifted(delta: Vector3):
-	destination-=delta;last_position-=delta
+	destination-=delta;last_position-=delta;aim-=delta
 	for i in path.size():path[i]-=delta
 var pace := 1.25
 var gait := "Walk"
@@ -73,7 +78,9 @@ func _ready() -> void:
 	health=175 if elite else 50;floor_snap_length=.6;floor_max_angle=deg_to_rad(48)
 	shape=CollisionShape3D.new();var capsule=CapsuleShape3D.new();capsule.radius=.4 if elite else .28;capsule.height=1.95 if elite else 1.3;shape.shape=capsule;shape.position.y=capsule.height*.5;add_child(shape)
 	lizard=preload("res://world/aliens/lizard_actor.gd").new();lizard.elite=elite;lizard.scale=Vector3.ONE*(1.5 if elite else 1.0);add_child(lizard)
-	label=Label3D.new();label.text="ELITE / CAPTAIN" if elite else "GRUNT";label.billboard=BaseMaterial3D.BILLBOARD_ENABLED;label.font_size=22;label.pixel_size=.003;label.position.y=capsule.height+.3;label.visibility_range_end=45;add_child(label)
+	weapon=Weapons.issue(elite,rocketeer)
+	if rocketeer:rocket_kit=preload("res://world/aliens/rocket_kit.gd").new();rocket_kit.fit(lizard,weapon)
+	label=Label3D.new();label.text="ELITE / CAPTAIN" if elite else ("ROCKET" if rocketeer else "GRUNT");label.billboard=BaseMaterial3D.BILLBOARD_ENABLED;label.font_size=22;label.pixel_size=.003;label.position.y=capsule.height+.3;label.visibility_range_end=45;add_child(label)
 	audio=AudioStreamPlayer3D.new();audio.stream=manager.gun_sound;audio.volume_db=-19;audio.unit_size=8;add_child(audio)
 	route_variation=1+int(get_meta("actor_id",1))*17+int(get_meta("slot",0))*101
 	destination=position;last_position=position;repath=randf();cooldown=randf_range(.5,2)
@@ -87,7 +94,7 @@ func take_hit(damage: float,source: Vector3,_point: Vector3) -> String:
 	if dead: return "DOWN"
 	squad.report_contact(source);manager.active=true;health-=damage
 	if health<=0:
-		dead=true;collision_layer=0;collision_mask=0;label.hide()
+		dead=true;stop_charge();collision_layer=0;collision_mask=0;label.hide()
 		if not has_meta("trex_held"): lizard.die(velocity,(global_position-source).normalized()*3)
 		manager.register_corpse(self)
 		if elite: squad.issue_orders()
@@ -186,6 +193,7 @@ func step_actor(delta: float) -> void:
 			if other==self or other.dead: continue
 			var apart=(global_position-other.global_position).slide(up_direction)
 			if apart.length()<1.2 and apart.length()>.01: movement+=apart.normalized()*(1.2-apart.length())*2
+		if rocketeer and charge>0:movement=Vector3.ZERO
 		crouched=crouch_order and movement.length()<.2 and fmod(squad.clock,4.0)>1.3
 		set_capsule((1.5 if elite else 1.0) if crouched else (1.95 if elite else 1.3),false)
 		var facing=(movement if routed or squad.mode==squad.Mode.PATROL else squad.last_known-global_position).slide(up_direction)
@@ -210,7 +218,8 @@ func step_actor(delta: float) -> void:
 	velocity=movement.slide(up_direction)+up_direction*velocity.dot(up_direction)
 	if not is_on_floor(): velocity-=up_direction*20*delta
 	move_body()
-	if dive_time<=0 and not routed and not crouched and squad.mode==squad.Mode.COMBAT: attack(delta)
+	if rocketeer: step_rocket(delta)
+	elif dive_time<=0 and not routed and not crouched and squad.mode==squad.Mode.COMBAT: attack(delta)
 	else: charge=0
 func face(direction: Vector3, weight: float) -> void:
 	var flat=direction.slide(up_direction)
@@ -224,9 +233,43 @@ func attack(delta: float) -> void:
 			var start=lizard.muzzle_position()
 			var ray=PhysicsRayQueryParameters3D.create(global_position+up_direction*.8,start,7);ray.exclude=friendly_rids()
 			if not get_world_3d().direct_space_state.intersect_ray(ray).is_empty(): cooldown=.4;return
-			if manager.fire_bolt(self,start,aim-start,12 if elite else 8,Color(1,.07,.035) if elite else Color(.12,1,.65)):
-				lizard.fire();audio.play();cooldown=.4 if elite else 1.9
-	elif cooldown<=0 and sees_player(): aim=combat_target.global_position+Ring.up_at(combat_target.global_position)*1.0;charge=.2 if elite else .65
+			if manager.fire(self,start,aim-start,weapon):
+				lizard.fire();audio.play();cooldown=weapon.interval
+	elif cooldown<=0 and sees_player(): aim=combat_target.global_position+Ring.up_at(combat_target.global_position)*1.0;charge=weapon.windup
+## The squad decides when. The soldier stops, glows and whines, then fires at
+## where the squad last knew the target to be.
+func step_rocket(delta: float) -> void:
+	if routed or has_meta("trex_held"): stop_charge();return
+	if charge>0:
+		charge-=delta
+		if charge>weapon.lock: aim=rocket_aim()
+		rocket_kit.charge(1.0-charge/weapon.windup)
+		if charge<=0:
+			stop_charge();cooldown=weapon.interval
+			var start=lizard.muzzle_position()
+			var ray=PhysicsRayQueryParameters3D.create(global_position+up_direction*.8,start,7);ray.exclude=friendly_rids()
+			if not get_world_3d().direct_space_state.intersect_ray(ray).is_empty(): squad.flush.rest(squad,2.0);return
+			if manager.fire(self,start,aim-start,weapon):lizard.fire();audio.stream=preload("res://world/explosive_rocket.gd").sound(false);audio.volume_db=-6;audio.play()
+	elif cooldown<=0 and not crouched and squad.flush.wants_rocket(self) and velocity.slide(up_direction).length()<1.0 and clear_shot():
+		aim=rocket_aim();charge=weapon.windup;squad.flush.charging(squad,charge)
+func stop_charge() -> void:
+	charge=0
+	if rocket_kit: rocket_kit.stop()
+## Just above the ground, so a miss still bursts beside the target.
+func rocket_aim() -> Vector3:
+	var point: Vector3=squad.last_known
+	var ground=manager.ground(point)
+	if not ground.is_empty(): point=ground.position
+	return point+Ring.up_at(point)*.7
+## Would the rocket come down near the target? A rock beside it is fine.
+func clear_shot() -> bool:
+	var start=global_position+up_direction*1.0;var point=rocket_aim()
+	if start.distance_to(point)<weapon.closest or start.distance_to(point)>weapon.range-5: return false
+	var ray=PhysicsRayQueryParameters3D.create(start,point,7);ray.exclude=friendly_rids()
+	var hit=get_world_3d().direct_space_state.intersect_ray(ray)
+	var built=preload("res://world/weapon_obstruction.gd").cast(arena,start,hit.position if not hit.is_empty() else point)
+	if not built.is_empty(): hit=built
+	return hit.is_empty() or hit.position.distance_to(point)<weapon.radius*.7
 
 func set_capsule(height: float, prone: bool) -> void:
 	if capsule_height==height and capsule_prone==prone: return

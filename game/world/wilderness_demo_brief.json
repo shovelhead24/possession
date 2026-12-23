@@ -1,7 +1,7 @@
 {
   "title": "Possession",
-  "iteration": "2026-12-23 / Headlights and fewer hitches",
-  "goal": "Drive the Tatra valley up to the enemy groups. Is the long freeze gone? Then drive at night: are the headlights bright enough and do they reach far enough?",
-  "changes": "The Warthog has headlights and rear lamps. The long freeze beside enemy groups is fixed. Enemy groups, grass and tree detail load more gradually.",
-  "controls": "To get there: Ctrl+F4, then Drive the Tatra valley.\nH switches the headlights. They come on by themselves in the dark. Ctrl+F4 also sets the time of day.\nF5 in the Warthog, Ride: choose Heavy or Original, or save your own setup.\nEnter begins play. E enters or exits a vehicle. Use WASD to move, Space to brake and C to switch cameras.\nOn foot, use Q to cycle weapons, left click to fire and R to reload.\nCtrl+F4 opens landscape viewpoints and graphics settings. F8 starts or stops diagnostics."
+  "iteration": "2026-12-23 / Rocket squad",
+  "goal": "Fight the rocket squad in the gully. Can you notice the rocket in time and get clear? Does it make you leave your cover, and is the rush that follows exciting or unfair?",
+  "changes": "One soldier in a squad can carry a rocket. Stay in one place for about 5 seconds and they glow, whine and fire. When it lands, two riflemen rush you. Shooting the rocket soldier stops it. The old rifle squad fights as before.",
+  "controls": "To get there: Ctrl+F4, Viewpoints, then Gully: fight rocket squad. Press it again to restart. The rifle squad button beside it is for comparison.\nOn foot, use WASD to move, Q to cycle weapons, left click to fire, R to reload and G to throw a grenade.\nTo place your own: F1, Actors + patrol routes, select a squad, Behavior, One soldier carries a rocket.\nEnter begins play. E enters or exits a vehicle. H switches the Warthog's headlights.\nCtrl+F4 opens landscape viewpoints and graphics settings. F8 starts or stops diagnostics."
 }

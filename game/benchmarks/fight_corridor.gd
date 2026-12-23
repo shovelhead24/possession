@@ -3,6 +3,7 @@ extends SceneTree
 ## with it. Same squad, same standing player. Isolation as drive_corridor.gd.
 ## --at=arc,lateral puts the squad there and the player 45 m away.
 ## --views measures frame rate with landscape boulders shown and hidden there.
+## --rocket fights the rocket squad started by the Ctrl+F4 button, and pictures it.
 ## --site=autumn (or alpine, pass, lake) fights at the best rocks there instead.
 const Ring=preload("res://world/terrain_drive_ring.gd")
 const Terrain=preload("res://world/corridor_terrain.gd")
@@ -54,6 +55,8 @@ func run():
 			var found=best_spot(arg.trim_prefix("--site="));stand=found[0];post=found[1]
 		elif arg.begins_with("--at="):
 			var at=arg.trim_prefix("--at=").split_floats(",");post=Vector2(at[0],at[1]);stand=approach(post)
+	if "--rocket" in OS.get_cmdline_user_args():
+		await rocket_fight();print("CORRIDOR_RESULT failures ",failures);quit(0 if failures==0 else 1);return
 	var player=arena.on_foot
 	arena.floating_origin.rebase(ground(stand))
 	player.activate_at(ground(stand));player.set_physics_process(false)
@@ -227,3 +230,124 @@ func fight(stand: Vector2,post: Vector2,with_cover: bool) -> Dictionary:
 	costs.sort()
 	print("FIGHT_ORDERS ",with_cover," rounds ",costs.size()," median ",costs[costs.size()/2]," p95 ",costs[int(costs.size()*.95)]," top ",costs.slice(-4))
 	return {"units":units.size(),"hidden":float(hidden)/samples,"at_rock":float(rock)/samples,"peeks":peeks,"shots":shots,"worst_ms":worst,"orders_ms":orders,"repeat_ms":costs[-2]/1000.0,"refresh_usec":ai.cover.refresh_usec,"step_usec":ai.cover.step_usec,"path_usec":ai.telemetry().get("path_usec_total",0),"search_usec":squad.search_usec,"lean_usec":squad.lean_usec,"blind":squad.blind_found,"nearest":nearest,"slots":ai.cover.slots.size()}
+
+
+## A camera beside the shared one, which the player code pulls back every frame.
+func look(eye: Camera3D,at: Vector3,target: Vector3,label: String):
+	eye.global_position=at;eye.look_at(target,Ring.up_at(at));eye.current=true
+	await capture(label)
+	arena.camera.current=true
+
+## Started through the button. The player stands still, which should draw a
+## rocket, then a rush. Health is topped up so the fight runs its course.
+func rocket_fight():
+	var ai=arena.aliens;var before=arena.actors.store.signature()
+	await arena.get_node("GullyFight").start(true)
+	expect(arena.on_foot.active,"button puts the player on foot in the gully")
+	var began=Time.get_ticks_msec()
+	while Time.get_ticks_msec()-began<30000 and ai.enemies.filter(func(u):return u.rocketeer).is_empty():await physics_frame
+	for i in 60:await physics_frame
+	var gunners=ai.enemies.filter(func(u):return u.rocketeer)
+	expect(gunners.size()==1 and gunners[0].squad.members.size()==5,"one rocket in a squad of five")
+	if gunners.is_empty():return
+	var gunner=gunners[0];var squad=gunner.squad
+	while ai.navigation.grids.is_empty() or ai.navigation.grids[0].next<1089:await physics_frame
+	var player=arena.on_foot;var eye=Camera3D.new();arena.add_child(eye);eye.far=arena.camera.far;eye.near=arena.camera.near;eye.fov=60
+	eye.physics_interpolation_mode=Node.PHYSICS_INTERPOLATION_MODE_OFF;arena.ai_debug.enabled=false
+	squad.report_contact(player.global_position)
+	var lead=[];var flights=[];var hits=[];var rush=[];var warned=0;var charge_at=-1;var fired_at=-1;var last=0;var shot={}
+	var gaps={};var worst=0.0
+	var start_us=Time.get_ticks_usec();var drawn=Engine.get_frames_drawn()
+	for tick in 60*75:
+		await physics_frame
+		worst=maxf(worst,ai.physics_usec/1000.0)
+		var rockets=root.get_tree().get_nodes_in_group("enemy_rockets")
+		var lost=100.0-ai.health;ai.health=100.0
+		if arena.get_node("RocketWarning").label.visible:warned+=1
+		if is_instance_valid(gunner) and not gunner.dead and gunner.charge>0 and charge_at<0:charge_at=tick
+		if charge_at>=0 and tick==charge_at+70 and not shot.has("charge"):
+			shot.charge=true;var up=Ring.up_at(gunner.global_position);var toward=(player.global_position-gunner.global_position).slide(up).normalized()
+			await look(eye,gunner.global_position+toward*3.6+toward.cross(up)*1.8+up*1.5,gunner.global_position+up*.8,"rocket-charge")
+			await capture("rocket-charge-player")
+		if not rockets.is_empty() and fired_at<0:
+			fired_at=tick;lead.append((tick-charge_at)/60.0)
+		if fired_at>=0 and tick==fired_at+25 and not shot.has("flight") and not rockets.is_empty():
+			shot.flight=true;var r=rockets[0];var way=r.velocity.normalized();var up=Ring.up_at(r.global_position)
+			await look(eye,r.global_position+way*5+way.cross(up)*4+up,r.global_position,"rocket-flight")
+			await capture("rocket-flight-player")
+		if fired_at>=0 and squad.flush.rockets>last:
+			last=squad.flush.rockets;flights.append((tick-fired_at)/60.0);hits.append(snappedf(lost,.1));fired_at=-1;charge_at=-1
+			gaps.clear()
+			for unit in squad.members:
+				if not unit.dead:gaps[unit]=unit.global_position.distance_to(player.global_position)
+			if last<=2:
+				var up=Ring.up_at(player.global_position);var side=player.global_basis.x
+				if last==1:await look(eye,player.global_position+side*16+up*5,player.global_position+up,"rocket-blast")
+				else:await capture("rocket-blast-player")
+		for unit in squad.members:if_near(unit,player)
+		if squad.flush.phase==3 and squad.clock>squad.flush.until-.5 and not gaps.is_empty():
+			for unit in squad.flush.pushes:rush.append(snappedf(gaps[unit]-unit.global_position.distance_to(player.global_position),.1))
+			gaps.clear()
+			if not shot.has("rush"):
+				shot.rush=true;var mid=Vector3.ZERO
+				for unit in squad.flush.pushes:mid+=unit.global_position/squad.flush.pushes.size()
+				var up=Ring.up_at(mid);var side=(mid-player.global_position).slide(up).normalized().cross(up)
+				await look(eye,mid+side*13+up*6,mid,"rocket-rush")
+		if tick%300==0:
+			print("ROCKET_TRACE t",tick/60," mode",squad.mode," phase",squad.flush.phase," quiet %.1f gunner gap %.0f post %s pace %.1f "%[squad.quiet,gunner.global_position.distance_to(player.global_position),squad.posts.has(gunner),gunner.pace]," roles ",squad.members.map(func(u):return u.tactical_role))
+			var from=gunner.global_position+gunner.up_direction;var ray=PhysicsRayQueryParameters3D.create(from,gunner.rocket_aim(),7);ray.exclude=gunner.friendly_rids();var stop=root.get_world_3d().direct_space_state.intersect_ray(ray)
+			print("ROCKET_GUNNER goal %.2f cooldown %.1f crouched %s clear %s speed %.2f blocked %s %.1f m from aim"%[gunner.global_position.distance_to(gunner.destination),gunner.cooldown,gunner.crouched,gunner.clear_shot(),gunner.velocity.length(),stop.get("collider"),stop.position.distance_to(gunner.rocket_aim()) if stop else -1.0])
+		if gunner.charge<=0 and charge_at>=0 and fired_at<0 and rockets.is_empty() and tick>charge_at+130:charge_at=-1
+	var fps=(Engine.get_frames_drawn()-drawn)*1e6/(Time.get_ticks_usec()-start_us)
+	print("ROCKET_FIGHT ",JSON.stringify({"rockets":squad.flush.rockets,"rushes":squad.flush.rushes,"warning_s":lead,"flight_s":flights,"damage":hits,"closed_m":rush,"nearest":near_gap,"nearest_role":near_who,"worst_manager_ms":worst,"warned_ticks":warned,"fps":fps}))
+	expect(squad.flush.rockets>=2,"standing still for 75 s draws %d rockets"%squad.flush.rockets)
+	expect(lead.all(func(t):return t>1.4),"at least 1.4 s of warning each time")
+	expect(warned>lead.size()*60,"screen warning shown")
+	expect(squad.flush.rushes>=1 and rush.any(func(m):return m>4.0),"riflemen close in after the blast, metres %s"%[rush])
+	expect(near_gap>5.0,"nobody runs through the player, nearest %.1f m"%near_gap)
+	# Same ground, player walking to and fro: no more rockets.
+	var had=squad.flush.rockets;var home=player.global_position;var widest=0.0
+	for tick in 60*20:
+		await physics_frame;ai.health=100.0;widest=maxf(widest,home.distance_to(player.global_position))
+		if tick%60==0:player.test_controls=true;player.test_move=Vector2(1 if int(tick/180)%2==0 else -1,0)
+	print("ROCKET_MOVING rockets while strafing ",squad.flush.rockets-had," widest %.1f m"%widest)
+	player.test_controls=false
+	await hiding(squad)
+	# Death here restarts here, not in unloaded country.
+	ai.hurt(1000);expect(ai.defeated,"player can be beaten")
+	for i in 60*6:
+		await physics_frame
+		if not ai.defeated:break
+	expect(not ai.defeated and player.global_position.distance_to(ai.checkpoint)<40,"and starts again in the gully")
+	expect(arena.actors.store.signature()==before,"actor layout untouched")
+
+## Behind a rock and out of sight: the rocket should still come, and hurt less.
+func hiding(squad):
+	var ai=arena.aliens;var player=arena.on_foot;var middle=Vector3.ZERO;var alive=squad.members.filter(func(u):return not u.dead)
+	for unit in alive:middle+=unit.global_position/alive.size()
+	var best=Vector3.INF;var gap=INF
+	for i in ai.cover.slots.size():
+		var slot=ai.cover.slots[i];var d=slot.distance_to(middle)
+		if d<22 or d>45 or not ai.cover.faces(i,middle):continue
+		var hidden=alive.filter(func(u):return ai.cover.obscures(slot,u.global_position,ai.all_rids())).size()
+		if hidden<alive.size()-1:continue
+		if d<gap:gap=d;best=slot
+	if best==Vector3.INF:expect(false,"found a rock to hide behind");return
+	player.activate_at(best);player.set_physics_process(true)
+	for i in 30:await physics_frame
+	squad.report_contact(player.global_position)
+	var had=squad.flush.rockets;var hits=[];var seen=0;var phases={}
+	for tick in 60*45:
+		await physics_frame
+		var lost=100.0-ai.health;ai.health=100.0
+		phases[squad.flush.phase]=phases.get(squad.flush.phase,0)+1
+		if lost>13:hits.append(snappedf(lost,.1))
+		if tick%20==0 and squad.quiet<.5:seen+=1
+	print("ROCKET_HIDING ",JSON.stringify({"rockets":squad.flush.rockets-had,"damage":hits,"seen_share":seen/135.0,"phases":phases,"start_gap":gap}))
+	expect(squad.flush.rockets>had,"hiding behind a rock still draws a rocket")
+
+var near_gap=INF
+var near_who=""
+func if_near(unit,player):
+	var gap=unit.global_position.distance_to(player.global_position)
+	if not unit.dead and gap<near_gap-.5:near_gap=gap;near_who="captain" if unit.elite else unit.tactical_role

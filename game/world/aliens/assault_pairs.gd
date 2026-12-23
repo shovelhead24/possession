@@ -11,7 +11,7 @@ func orders(squad: Node) -> Dictionary:
 		pairs.clear();return result
 	var used={}
 	for pair in pairs.duplicate():
-		if not eligible(pair.a) or not eligible(pair.b) or pair.a.global_position.distance_to(pair.b.global_position)>40:
+		if not eligible(pair.a) or not eligible(pair.b) or squad.flush.claims(pair.a) or squad.flush.claims(pair.b) or pair.a.global_position.distance_to(pair.b.global_position)>40:
 			pairs.erase(pair);continue
 		used[pair.a]=true;used[pair.b]=true
 	# Contact (sight or incoming damage) triggers cooperation, not route markers.
@@ -19,9 +19,9 @@ func orders(squad: Node) -> Dictionary:
 		while true:
 			var best_a: Node;var best_b: Node;var distance=18.0*18.0
 			for a in squad.members:
-				if not eligible(a) or used.has(a): continue
+				if not eligible(a) or used.has(a) or squad.flush.claims(a): continue
 				for b in squad.members:
-					if a==b or not eligible(b) or used.has(b): continue
+					if a==b or not eligible(b) or used.has(b) or squad.flush.claims(b): continue
 					var d=a.global_position.distance_squared_to(b.global_position)
 					if d<distance: distance=d;best_a=a;best_b=b
 			if not best_a: break

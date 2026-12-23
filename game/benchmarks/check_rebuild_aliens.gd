@@ -118,13 +118,13 @@ func run():
 	await physics_frame;await physics_frame
 	manager.bolts.set_physics_process(false)
 	var start=arena.on_foot.position+Vector3(0,1,-12)
-	assert(manager.fire_bolt(captain,start,Vector3.BACK,12,Color.RED))
+	assert(manager.fire(captain,start,Vector3.BACK,captain.weapon))
 	manager.bolts.set_physics_process(false);manager.bolts._physics_process(.1);assert(manager.health==100)
 	manager.bolts._physics_process(.3);assert(manager.health==88,"Swept hostile projectile contact")
 	var wall=StaticBody3D.new();wall.collision_layer=2;arena.add_child(wall);wall.position=Vector3(0,1,32)
 	var ws=CollisionShape3D.new();ws.shape=BoxShape3D.new();ws.shape.size=Vector3(3,3,.5);wall.add_child(ws)
 	await physics_frame;await physics_frame
-	assert(manager.fire_bolt(captain,start,Vector3.BACK,12,Color.RED));manager.bolts.set_physics_process(false);manager.bolts._physics_process(.5)
+	assert(manager.fire(captain,start,Vector3.BACK,captain.weapon));manager.bolts.set_physics_process(false);manager.bolts._physics_process(.5)
 	assert(manager.health==88 and manager.bolts.bolts.is_empty(),"Wall blocks plasma")
 	wall.free()
 

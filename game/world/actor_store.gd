@@ -84,6 +84,8 @@ static func valid_record(r: Variant) -> bool:
 		if not (v is int or v is float) or not is_finite(float(v)): return false
 	if r.id<1 or r.id!=int(r.id) or r.mode!=int(r.mode) or r.mode<0 or r.mode>=modes(r.kind).size(): return false
 	if absf(r.yaw)>360 or r.speed<.1 or r.speed>24 or r.wait<0 or r.wait>300: return false
+	# Optional, and absent from older layouts: one soldier of a squad has a rocket.
+	if not r.get("rocket",false) is bool: return false
 	if not r.get("enabled") is bool or not r.get("loop") is bool or not r.get("route") is Array: return false
 	for p in r.route:
 		if not vector_valid(p): return false

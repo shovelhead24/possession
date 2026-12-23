@@ -14,6 +14,8 @@ The predator scan timer reuses a positive target. Empty searches can repeat on e
 
 In play a squad arrives one soldier at a time over several drawn frames, captain first. `spread_arrivals` is off by default so that checks can stream a squad and inspect it at once.
 
+[flush_attack](../../game/world/aliens/flush_attack.gd) gives a squad with a rocket one more move. A target that stays within 4.5 m for 5 s, seen or not, draws the rocket. After the blast two riflemen rush from either side while the rest cover. It uses only the squad's last known position. Squads without a rocket are unaffected. [Handover](../handovers/2026-12-23-enemy-rocket-squad.md).
+
 The player chose enemy weapons, tactics and vehicles as the next focus. [Enemy work handoff](../handovers/2026-12-23-enemy-work-handoff.md)
 
 ## Interfaces

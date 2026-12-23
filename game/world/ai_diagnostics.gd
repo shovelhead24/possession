@@ -116,7 +116,7 @@ func refresh(elapsed: float) -> void:
 		var route=state.route;var waypoint=" / WP %d/%d" % [route.waypoint,route.waypoints] if not route.is_empty() else ""
 		var hp=" / %d HP" % state.health if state.health!=null else ""
 		labels[id].label.text="%s %s / %s%s%s\n%s / %.1f m/s" % [id,state.kind.to_upper(),state.mode,waypoint,hp,state.motion,state.speed_mps]
-		if not state.get("tactical_role","").is_empty(): labels[id].label.text+="\n"+state.tactical_role+" with "+state.partner
+		if not state.get("tactical_role","").is_empty(): labels[id].label.text+="\n"+state.tactical_role+("" if state.partner.is_empty() else " with "+state.partner)
 		labels[id].label.modulate=Color(1,.6,.25) if state.stalled_seconds>=2 or state.motion=="NO PATH" else Color(.65,1,.8)
 	var frame={"sample_time_ms":Time.get_ticks_msec(),"actors":samples}
 	preroll.append(frame)

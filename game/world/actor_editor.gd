@@ -7,6 +7,7 @@ var waypoint_list: ItemList
 var behavior: OptionButton
 var enabled_box: CheckBox
 var loop_box: CheckBox
+var rocket_box: CheckBox
 var yaw_field: SpinBox
 var speed_field: SpinBox
 var wait_field: SpinBox
@@ -50,6 +51,7 @@ func setup(owner_arena: Node3D) -> void:
 	var route_body=VBoxContainer.new();route_body.name="Patrol route";tabs.add_child(route_body)
 	tabs.current_tab=1
 	enabled_box=CheckBox.new();enabled_box.text="Enabled";behavior_body.add_child(enabled_box);enabled_box.toggled.connect(func(value): change("enabled",value))
+	rocket_box=CheckBox.new();rocket_box.text="One soldier carries a rocket";behavior_body.add_child(rocket_box);rocket_box.toggled.connect(func(value): change("rocket",value))
 	behavior=OptionButton.new();behavior_body.add_child(behavior);behavior.item_selected.connect(func(index): change("mode",index))
 	yaw_field=number_row(behavior_body,"Facing (degrees)",-180,180,5,0,func(v): change("yaw",v))
 	speed_field=number_row(behavior_body,"Patrol speed (m/s)",.25,24,.25,1.25,func(v): change("speed",v))
@@ -181,6 +183,7 @@ func refresh_actors() -> void:
 		for mode_name in Actors.modes(record.kind): behavior.add_item(mode_name)
 		speed_field.editable=record.kind!="crate";wait_field.editable=record.kind!="crate";loop_box.disabled=record.kind=="crate"
 		behavior.select(record.mode);enabled_box.set_pressed_no_signal(record.enabled);loop_box.set_pressed_no_signal(record.loop)
+		rocket_box.visible=record.kind=="squad";rocket_box.set_pressed_no_signal(record.get("rocket",false))
 		yaw_field.set_value_no_signal(record.yaw);speed_field.set_value_no_signal(record.speed);wait_field.set_value_no_signal(record.wait)
 		for i in record.route.size():
 			var p=record.route[i];waypoint_list.add_item("%d   arc %.1f / height %.1f / across %.1f" % [i+1,p[0],p[1],p[2]])

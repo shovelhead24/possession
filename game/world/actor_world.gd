@@ -74,7 +74,7 @@ func synchronize() -> void:
 		applied[record.id]=record.duplicate(true)
 		if not record.enabled: continue
 		if record.kind in ["squad","grunt","captain"]:
-			arena.aliens.garrisons.append({"actor_id":record.id,"record":record.duplicate(true),"home":Store.point(record.p),"count":5 if record.kind=="squad" else 1,"elite":record.kind!="grunt","yaw":record.yaw,"squad":null,"snapshot":{},"quiet":300.0,"last_known":Vector3.ZERO,"retired_at":0.0})
+			arena.aliens.garrisons.append({"actor_id":record.id,"record":record.duplicate(true),"home":Store.point(record.p),"count":5 if record.kind=="squad" else 1,"elite":record.kind!="grunt","rocket":record.get("rocket",false)==true,"yaw":record.yaw,"squad":null,"snapshot":{},"quiet":300.0,"last_known":Vector3.ZERO,"retired_at":0.0})
 	revision=store.revision;arena.aliens.navigation.invalidate()
 func spawn_actor(record: Dictionary) -> bool:
 	var state=snapshots.get(record.id,{})

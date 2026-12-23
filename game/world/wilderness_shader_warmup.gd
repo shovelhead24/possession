@@ -59,6 +59,7 @@ func collect(arena: Node):
 	flash.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
 	flash.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA
 	include_material(flash,false)
+	include_material(preload("res://world/aliens/enemy_rocket.gd").glow_material(Color.ORANGE),false)
 
 func draw_samples(arena: Node, parent: Node3D):
 	var box=BoxMesh.new()

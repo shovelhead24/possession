@@ -4,13 +4,13 @@ On-foot control, weapons, aim behaviour, damage, obstruction, explosions and the
 
 ## Current evidence
 
-Squads can select multiple predators. The bolt damage path compares a hit against one manager reference. Test this mismatch with two spawn orders before claiming a fix.
+Enemy bolts damage the predator they hit, whichever spawned first. [check_enemy_weapons](../../game/benchmarks/check_enemy_weapons.gd) tests both spawn orders and fails with the old rule.
 
 **Read first** — [tree_on_foot](../../game/world/tree_on_foot.gd) · [rebuild_weapons](../../game/world/rebuild_weapons.gd) · [weapon_aim](../../game/world/weapon_aim.gd) · [weapon_obstruction](../../game/world/weapon_obstruction.gd) · [bolts](../../game/world/aliens/bolts.gd) · [warthog_turret](../../game/world/warthog_turret.gd)
 
 [Background and prior work](../../WEAPONS-REBUILD.md)
 
-Every reptile soldier fires the same plasma bolt. Damage, cadence and colour are written into [squad_enemy](../../game/world/aliens/squad_enemy.gd) and bolt speed into `bolts.gd`, chosen only by captain or grunt. No vehicle in Wilderness has `take_hit`, so none can be damaged by shots. [Enemy work handoff](../handovers/2026-12-23-enemy-work-handoff.md)
+Enemy weapons are data in [enemy_weapons](../../game/world/aliens/enemy_weapons.gd): the two plasma rifles and a [rocket](../../game/world/aliens/enemy_rocket.gd) for one soldier in a squad. The rocket gives 1.7 s of warning, leaves no crater, spares other reptiles, and passes half its blast to someone behind a rock. See the [rocket squad handover](../handovers/2026-12-23-enemy-rocket-squad.md). No vehicle in Wilderness has `take_hit`, so none can be damaged by shots. [Enemy work handoff](../handovers/2026-12-23-enemy-work-handoff.md)
 
 ## Interfaces
 
@@ -18,13 +18,13 @@ UI represents ammo, aim and input. Intelligence chooses targets. Physics supplie
 
 ## Maintenance
 
-Preserve the player's ability to read an attack and respond. For damage changes record the actual target, weapon, obstruction, hit region and resulting health. Keep the two-predator case open until both spawn orders agree with the intended rule.
+Preserve the player's ability to read an attack and respond. For damage changes record the actual target, weapon, obstruction, hit region and resulting health.
 
 [Resume and record work](../engineering/departments.md) · `python -B tools/departments.py start combat`
 
 ## Next acceptance check
 
-Run the same engagement on foot and from a vehicle. Track projectile contacts, damage, blocked shots and the player’s opportunity to counter. Repeat with a second predator.
+Run the same engagement on foot and from a vehicle. Track projectile contacts, damage, blocked shots and the player’s opportunity to counter. Play the rocket from behind a rock and in a vehicle, neither of which has a scripted check of the blast in the full scene.
 
 **Candidate scripts** — [check_rebuild_weapons](../../game/benchmarks/check_rebuild_weapons.gd) · [check_weapon_obstruction](../../game/benchmarks/check_weapon_obstruction.gd) · [check_wilderness_hover_weapon](../../game/benchmarks/check_wilderness_hover_weapon.gd)
 

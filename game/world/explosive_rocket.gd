@@ -72,6 +72,10 @@ func detonate(hit: Dictionary) -> void:
 	weapon.last_hit=hit
 	if not arena.request_crater(global_position+normal*.6,CRATER_RADIUS):
 		weapon.notice="Blast hit; crater unavailable outside loaded terrain or while queue is full";weapon.notice_time=2
+	burst(arena,blast_point)
+
+## Flash and bang, then the rocket is gone.
+func burst(arena: Node3D, blast_point: Vector3) -> void:
 	var flash=MeshInstance3D.new();var sphere=SphereMesh.new();sphere.radius=.4;sphere.height=.8;sphere.radial_segments=12;sphere.rings=6;flash.mesh=sphere
 	var mat=StandardMaterial3D.new();mat.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED;mat.albedo_color=Color(1,.5,.08);flash.material_override=mat
 	if arena.has_method("performance_features"): mat.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA;mat.albedo_color.a=.65

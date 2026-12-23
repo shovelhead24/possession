@@ -10,6 +10,8 @@ The [sandbox state](../../prototypes/first-operation/mission_state.gd) distingui
 
 [Background and prior work](../../docs/first-operation.md)
 
+[gully_fight](../../game/world/gully_fight.gd) starts a squad in the corridor gully from Ctrl+F4, Viewpoints. It lives only in the session and never enters the actor layout. A player beaten away from home restarts at that fight, or where they fell.
+
 ## Interfaces
 
 Operations decides whether a request succeeds. UI presents the reason and the known map. Intelligence controls individual units. Tools stores the initial layout. Persistent outcomes must survive actor retirement.

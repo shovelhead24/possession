@@ -20,7 +20,7 @@ Repeat loads reuse edited terrain columns. Tree updates avoid unrelated groups. 
 
 **Progress, on `terrain-generation`.** Squads [use the corridor boulders as cover](docs/handovers/2026-12-23-corridor-cover.md), and the player approved the gully fight. Still open: a measured fight against a moving, shooting player, two squads at once, vehicles and predators. [Landscape rocks](docs/handovers/2026-12-23-landscape-cover.md) work as cover but are sparse, so [boulder groups](docs/handovers/2026-12-23-landscape-boulders.md) now supply the 13 authored squads.
 
-**Next, chosen by the player on 23 December 2026.** Give enemies new weapons, new tactics and vehicles. The [handoff](docs/handovers/2026-12-23-enemy-work-handoff.md) lists what exists, what blocks each part and a suggested order.
+**Next, chosen by the player on 23 December 2026.** Give enemies new weapons, new tactics and vehicles. The first weapon and tactic, a [rocket squad](docs/handovers/2026-12-23-enemy-rocket-squad.md), are built and await a play test. The [handoff](docs/handovers/2026-12-23-enemy-work-handoff.md) lists what exists, what blocks each part and a suggested order.
 
 Exit when a player can predict a response, exploit it and enjoy repeating the fight with another approach. A technical pass cannot establish enjoyment.
 

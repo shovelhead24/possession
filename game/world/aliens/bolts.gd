@@ -14,9 +14,9 @@ func _ready() -> void:
 	var mat=StandardMaterial3D.new();mat.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED;mat.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA;mat.blend_mode=BaseMaterial3D.BLEND_MODE_ADD
 	mat.billboard_mode=BaseMaterial3D.BILLBOARD_ENABLED;mat.vertex_color_use_as_albedo=true;mat.albedo_texture=load("res://effects/plasma/plasma rifle contrail.png");batch.material_override=mat
 	batch.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF;add_child(batch);set_physics_process(false)
-func launch(unit: Node, start: Vector3, direction: Vector3, damage: float, color: Color) -> bool:
+func launch(unit: Node, start: Vector3, direction: Vector3, weapon: Dictionary) -> bool:
 	if bolts.size()>=LIMIT: return false
-	bolts.append({"point":start,"velocity":direction.normalized()*(40 if unit.elite else 28),"range":110.0,"damage":damage,"color":color,"excluded":unit.friendly_rids()});set_physics_process(true);return true
+	bolts.append({"point":start,"velocity":direction.normalized()*weapon.speed,"range":weapon.range,"damage":weapon.damage,"color":weapon.color,"excluded":unit.friendly_rids()});set_physics_process(true);return true
 func _physics_process(delta: float) -> void:
 	if manager.paused(): return
 	var live: Array=[]
@@ -28,7 +28,7 @@ func _physics_process(delta: float) -> void:
 		if not static_hit.is_empty(): hit=static_hit
 		if not hit.is_empty():
 			if manager.is_target(hit.collider): manager.hurt(bolt.damage)
-			elif hit.collider==manager.trex: hit.collider.take_hit(bolt.damage,bolt.point,hit.position)
+			elif hit.collider is Node and hit.collider.is_in_group("tyrants"): hit.collider.take_hit(bolt.damage,bolt.point,hit.position)
 			continue
 		bolt.range-=bolt.point.distance_to(end);bolt.point=end
 		if bolt.range>0: live.append(bolt)

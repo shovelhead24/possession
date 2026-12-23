@@ -112,7 +112,11 @@ func prepare_content() -> void:
 	landscape_boulders=preload("res://world/landscape_boulders.gd").new();add_child(landscape_boulders);landscape_boulders.setup(self)
 	corridor=preload("res://world/wilderness_corridor.gd").new();add_child(corridor);corridor.setup(self)
 	valley=preload("res://world/wilderness_valley.gd").new();add_child(valley);valley.setup(self)
-	if aliens:aliens.cover.gather()
+	if aliens:
+		aliens.cover.gather()
+		var warning=preload("res://world/rocket_warning.gd").new();warning.name="RocketWarning";add_child(warning);warning.setup(self)
+		if corridor.terrain:
+			var gully=preload("res://world/gully_fight.gd").new();gully.name="GullyFight";add_child(gully);gully.setup(self)
 	var phases=[Vector2(.13,.27),Vector2(.41,.08),Vector2(.68,.39),Vector2(.23,.74)]
 	for index in mini(showcases.instances.size(),phases.size()):
 		for child in showcases.instances[index].get_children():

@@ -21,8 +21,11 @@ var render_clock := 0.0
 var grenade_cooldown := 0.0
 var respawn_clock := 0.0
 var spawn := Vector3.ZERO
+## Where a fight away from home restarts, when there is one.
+var checkpoint := Vector3.INF
 func origin_shifted(delta: Vector3):
 	spawn-=delta
+	if checkpoint!=Vector3.INF:checkpoint-=delta
 	for entry in garrisons:
 		entry.home-=delta;entry.last_known-=delta
 		for state in entry.snapshot.values():
@@ -90,7 +93,7 @@ func reset() -> void:
 	rex_defeated=false
 	for unit in enemies: unit.queue_free()
 	for squad in squads: squad.queue_free()
-	for grenade in get_tree().get_nodes_in_group("rebuild_frags"): grenade.queue_free()
+	for grenade in get_tree().get_nodes_in_group("rebuild_frags")+get_tree().get_nodes_in_group("enemy_rockets"): grenade.queue_free()
 	enemies.clear();squads.clear();garrisons.clear();corpses.clear();navigation.invalidate();bolts.bolts.clear();bolts.batch.multimesh.visible_instance_count=0
 	health=100;defeated=false;active=false;clock=0;cover_clock=0
 	var c=Ring.coordinates(spawn)
@@ -157,7 +160,7 @@ func fill_squad(entry: Dictionary, squad: Node) -> void:
 		var wanted_point=saved.get("position",entry.home+Ring.tangent_basis(entry.home,0)*(Vector3.ZERO if entry.get("count",5)==1 else Vector3((i-2)*3.5,0,(i%2)*3.5)))
 		var feet=safe_spawn(wanted_point)
 		if feet==Vector3.INF: continue
-		var unit=preload("res://world/aliens/squad_enemy.gd").new();unit.elite=i==0 and entry.get("elite",true);unit.manager=self;unit.arena=arena;unit.squad=squad;unit.position=feet;unit.basis=Ring.tangent_basis(feet,deg_to_rad(float(entry.get("yaw",0))));unit.set_meta("slot",i);unit.set_meta("actor_id",entry.get("actor_id",0))
+		var unit=preload("res://world/aliens/squad_enemy.gd").new();unit.elite=i==0 and entry.get("elite",true);unit.rocketeer=entry.get("rocket",false) and total>1 and i==total-1;unit.manager=self;unit.arena=arena;unit.squad=squad;unit.position=feet;unit.basis=Ring.tangent_basis(feet,deg_to_rad(float(entry.get("yaw",0))));unit.set_meta("slot",i);unit.set_meta("actor_id",entry.get("actor_id",0))
 		add_child(unit);unit.health=saved.get("health",unit.health);squad.members.append(unit);enemies.append(unit)
 		if i==0: squad.captain=unit
 	if squad.members.is_empty(): squads.erase(squad);squad.queue_free();entry.squad=null;return
@@ -177,8 +180,15 @@ func safe_spawn(wanted: Vector3) -> Vector3:
 func alert_shot(point: Vector3) -> void:
 	for squad in squads:
 		if squad.home.distance_to(point)<80: squad.report_contact(point)
-func fire_bolt(unit: Node, point: Vector3, direction: Vector3, damage: float, color: Color) -> bool:
-	return bolts.launch(unit,point,direction,damage,color)
+func fire(unit: Node, point: Vector3, direction: Vector3, weapon: Dictionary) -> bool:
+	if weapon.kind=="bolt": return bolts.launch(unit,point,direction,weapon)
+	var rocket=preload("res://world/aliens/enemy_rocket.gd").new();rocket.manager=self;rocket.kind=weapon
+	rocket.velocity=direction.normalized()*weapon.speed;rocket.origin=point;rocket.remaining=weapon.range;rocket.excluded=unit.friendly_rids()
+	rocket.landed=unit.squad.rocket_landed;add_child(rocket)
+	var up=Ring.up_at(point)
+	if absf(direction.normalized().dot(up))>.99: up=Vector3.RIGHT if absf(direction.normalized().x)<.9 else Vector3.FORWARD
+	rocket.global_transform=Transform3D(Basis.looking_at(direction,up).scaled(Vector3.ONE*1.5),point);rocket.reset_physics_interpolation()
+	return true
 func hurt(amount: float) -> void:
 	if paused(): return
 	health=maxf(0,health-amount)
@@ -194,7 +204,10 @@ func _physics_process(delta: float) -> void:
 	if defeated and arena.loading.dismissed and not arena.editor.opened:
 		respawn_clock-=delta
 		if respawn_clock<=0:
-			var feet=safe_spawn(spawn+Ring.tangent_basis(spawn,0)*Vector3(4,0,0))
+			# Ground is loaded only around the player, so a death far from home
+			# has to restart near that fight.
+			var start=checkpoint if checkpoint!=Vector3.INF and resident(checkpoint) else (spawn if resident(spawn) else arena.on_foot.global_position)
+			var feet=safe_spawn(start+Ring.tangent_basis(start,0)*Vector3(4,0,0))
 			if feet!=Vector3.INF: health=100;defeated=false;arena.on_foot.activate_at(feet)
 	if paused(): return
 	var began=Time.get_ticks_usec();clock-=delta;cover_clock-=delta;grenade_cooldown=maxf(0,grenade_cooldown-delta)

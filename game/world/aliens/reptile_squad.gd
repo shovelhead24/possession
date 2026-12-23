@@ -29,6 +29,8 @@ var orders_usec := 0
 var search_usec := 0
 var lean_usec := 0
 var assault_pairs=preload("res://world/aliens/assault_pairs.gd").new()
+var flush=preload("res://world/aliens/flush_attack.gd").new()
+func rocket_landed() -> void:flush.landed(self)
 var authored := false
 var authored_mode := 0
 var patrol_speed := 1.25
@@ -37,7 +39,7 @@ var route_target := Vector3.ZERO
 func origin_shifted(delta: Vector3):
 	home-=delta;last_known-=delta;route_target-=delta
 	for unit in posts:posts[unit]-=delta
-	leans.clear();blind.clear()
+	leans.clear();blind.clear();flush.origin_shifted(delta)
 	for pair in assault_pairs.pairs:pair.goal-=delta
 	if route:route.origin_shifted(delta)
 func configure_authored(record: Dictionary) -> void:
@@ -68,13 +70,14 @@ func _physics_process(delta: float) -> void:
 			if not unit.dead and unit.sees_player(): contact=true;last_known=unit.combat_target.global_position;break
 		if authored_mode==2: contact=false;mode=Mode.PATROL;quiet=300
 		else: advance_memory(sense_elapsed,contact)
-		sense_elapsed=0
+		sense_elapsed=0;flush.watch(self)
 		if contact: manager.active=true
 	if order_timer<=0:
 		order_timer=1.2;var began=Time.get_ticks_usec();issue_orders();orders_usec=Time.get_ticks_usec()-began
 		if denied:order_timer=.1
 func issue_orders() -> void:
 	claimed.clear();leaned=false;denied=false;posts=live_posts();covering_team=int(clock/4.5)%2
+	flush.plan(self)
 	var paired=assault_pairs.orders(self)
 	for i in range(members.size()):
 		var unit=members[i]
@@ -86,6 +89,7 @@ func issue_orders() -> void:
 			if away.length()<.1: away=Vector3.RIGHT
 			away=away.normalized().rotated(up,(i-2)*.36)
 			unit.order(unit.global_position+away*22,4.8,"Flee");continue
+		if flush.claims(unit):flush.command(self,unit);continue
 		if paired.has(unit):
 			var command=paired[unit];unit.order(command.point,command.speed,command.gait);unit.crouch_order=command.get("crouch",false)
 			if command.has("arrive"):unit.arrive=command.arrive
