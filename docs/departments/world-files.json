@@ -223,6 +223,8 @@
   "valley_water.gd": "environment",
   "valley_water.gdshader": "rendering",
   "valley_grass.gd": "environment",
+  "vehicle_headlights.gd": "physics",
+  "warthog_lamps.gdshader": "rendering",
   "valley_grass.gdshader": "rendering",
   "wilderness_demo.gd": "architecture",
   "wilderness_demo.tscn": "architecture",

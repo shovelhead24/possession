@@ -74,11 +74,15 @@ func draw_samples(arena: Node, parent: Node3D):
 	batch.set_instance_custom_data(0,Color.WHITE)
 	# Wait between small groups so a cold cache can report progress.
 	var queue=single.values()+batches.values()
+	var headlight=SpotLight3D.new()
+	headlight.position.z=-10;headlight.spot_range=50;headlight.spot_angle=27;headlight.light_energy=.01
+	parent.get_parent().add_child(headlight)
 	const GROUP=4
 	for index in queue.size():
 		var material=queue[index]
-		# Separate bounds inside and outside the camera's 28 m fill light.
-		for distance in [4.0,80.0]:
+		# Inside and outside the camera's 28 m fill light, each with and without
+		# the headlight that shines from 10 to 60 m.
+		for distance in [4.0,16.0,45.0,80.0]:
 			var sample
 			if index<single.size():
 				sample=MeshInstance3D.new()
@@ -96,6 +100,7 @@ func draw_samples(arena: Node, parent: Node3D):
 			arena.daylight.environment.fog_enabled=false
 			await RenderingServer.frame_post_draw
 			for sample in parent.get_children():sample.free()
+	headlight.free()
 
 func run(arena: Node) -> void:
 	if DisplayServer.get_name()=="headless" or not RenderingServer.is_render_loop_enabled():return

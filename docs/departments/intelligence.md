@@ -12,6 +12,8 @@ The predator scan timer reuses a positive target. Empty searches can repeat on e
 
 [cover](../../game/world/aliens/cover.gd) offers standing points beside constructed parts, corridor boulders and landscape rocks. A rock counts when its visible half is wide and high enough to hide a crouching soldier. Rock points are surveyed one side per tick near the camera and forgotten when the ground is edited. [Squads](../../game/world/aliens/reptile_squad.gd) hold a point while it blocks the target's line and lies within 37 m, lean out to fire, leave a rock that gives no shot, and make one cover search per round of orders. Baked landscape rocks are sparse, so [boulder groups](../../game/world/landscape_boulder_plan.gd) stand around the squads placed on 23 December 2026. Elsewhere, check the supply near an encounter with the squad list from `fight_corridor.gd --crater-only`.
 
+In play a squad arrives one soldier at a time over several drawn frames, captain first. `spread_arrivals` is off by default so that checks can stream a squad and inspect it at once.
+
 ## Interfaces
 
 World supplies surface changes. Operations retains encounter outcomes. Characters and Combat depend on stable attack targets. QA records the actual target and visible cue.

@@ -22,7 +22,7 @@ func setup(owner_arena: Node3D) -> void:
 		if arg.begins_with("--actors-file="): store.path=arg.trim_prefix("--actors-file=")
 	if not FileAccess.file_exists(store.path): seed_defaults()
 	else: store.load_saved(true)
-	arena.aliens.rex_enabled=false;arena.aliens.authoring=self;arena.aliens.reset()
+	arena.aliens.spread_arrivals=true;arena.aliens.rex_enabled=false;arena.aliens.authoring=self;arena.aliens.reset()
 func seed_defaults() -> void:
 	var c=Ring.coordinates(arena.aliens.spawn)
 	for offset in [Vector2(45,60),Vector2(100,90),Vector2(-120,180),Vector2(220,260)]:

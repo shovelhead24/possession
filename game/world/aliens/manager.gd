@@ -34,6 +34,8 @@ func origin_shifted(delta: Vector3):
 		for i in cover.shields:cover.shields[i]-=delta
 var physics_usec := 0
 var stream_enabled := true
+## Off for checks that stream a squad and look at it at once.
+var spread_arrivals := false
 var initialized := false
 var authoring: Node
 func setup(owner_arena: Node3D) -> void:
@@ -122,7 +124,7 @@ func stream_squads() -> void:
 			squads.erase(squad);squad.queue_free();entry.squad=null
 	for entry in wanted:
 		var used=0
-		for s in squads: used+=s.members.filter(func(unit): return not unit.dead).size()
+		for s in squads: used+=s.members.filter(func(unit): return not unit.dead).size()+int(s.get_meta("arriving",0))
 		if used+int(entry.get("count",5))>10: continue
 		if is_instance_valid(entry.squad) or entry.home.distance_to(camera)>180 or not resident(entry.home): continue
 		var casualties=0
@@ -136,19 +138,32 @@ func stream_squads() -> void:
 		add_child(squad);squads.append(squad);entry.squad=squad
 		if entry.has("record"):
 			squad.configure_authored(entry.record);squad.route.restore(entry.get("route_state",{}));squad.route_target=squad.route.points[squad.route.index]
-		for i in int(entry.get("count",5)):
-			var saved=entry.snapshot.get(i,{})
-			if saved.get("dead",false): continue
-			var wanted_point=saved.get("position",entry.home+Ring.tangent_basis(entry.home,0)*(Vector3.ZERO if entry.get("count",5)==1 else Vector3((i-2)*3.5,0,(i%2)*3.5)))
-			var feet=safe_spawn(wanted_point)
-			if feet==Vector3.INF: continue
-			var unit=preload("res://world/aliens/squad_enemy.gd").new();unit.elite=i==0 and entry.get("elite",true);unit.manager=self;unit.arena=arena;unit.squad=squad;unit.position=feet;unit.basis=Ring.tangent_basis(feet,deg_to_rad(float(entry.get("yaw",0))));unit.set_meta("slot",i);unit.set_meta("actor_id",entry.get("actor_id",0))
-			add_child(unit);unit.health=saved.get("health",unit.health);squad.members.append(unit);enemies.append(unit)
-			if i==0: squad.captain=unit
-		if squad.members.is_empty(): squads.erase(squad);squad.queue_free();entry.squad=null;continue
-		squad.quiet=entry.quiet
-		if entry.retired_at>0: squad.advance_memory(Time.get_ticks_msec()/1000.0-entry.retired_at,false)
-		squad.issue_orders()
+		fill_squad(entry,squad)
+
+## Building a soldier takes milliseconds, so a squad arrives one by one, out of
+## sight at this range. The captain comes first.
+func fill_squad(entry: Dictionary, squad: Node) -> void:
+	var total=int(entry.get("count",5))
+	for i in total:
+		if i>0 and spread_arrivals:
+			squad.set_meta("arriving",total-i)
+			# Drawn frames, not ticks: a slow frame runs several ticks at once.
+			for frame in 4: await get_tree().process_frame
+			await get_tree().physics_frame
+			if not is_instance_valid(squad) or squad.is_queued_for_deletion() or entry.squad!=squad: return
+		squad.set_meta("arriving",total-i-1)
+		var saved=entry.snapshot.get(i,{})
+		if saved.get("dead",false): continue
+		var wanted_point=saved.get("position",entry.home+Ring.tangent_basis(entry.home,0)*(Vector3.ZERO if entry.get("count",5)==1 else Vector3((i-2)*3.5,0,(i%2)*3.5)))
+		var feet=safe_spawn(wanted_point)
+		if feet==Vector3.INF: continue
+		var unit=preload("res://world/aliens/squad_enemy.gd").new();unit.elite=i==0 and entry.get("elite",true);unit.manager=self;unit.arena=arena;unit.squad=squad;unit.position=feet;unit.basis=Ring.tangent_basis(feet,deg_to_rad(float(entry.get("yaw",0))));unit.set_meta("slot",i);unit.set_meta("actor_id",entry.get("actor_id",0))
+		add_child(unit);unit.health=saved.get("health",unit.health);squad.members.append(unit);enemies.append(unit)
+		if i==0: squad.captain=unit
+	if squad.members.is_empty(): squads.erase(squad);squad.queue_free();entry.squad=null;return
+	squad.quiet=entry.quiet
+	if entry.retired_at>0: squad.advance_memory(Time.get_ticks_msec()/1000.0-entry.retired_at,false)
+	squad.issue_orders()
 func safe_spawn(wanted: Vector3) -> Vector3:
 	for index in 25:
 		var angle=index*2.4;var offset=Ring.tangent_basis(wanted,0)*Vector3(cos(angle),0,sin(angle))*sqrt(index)*1.5

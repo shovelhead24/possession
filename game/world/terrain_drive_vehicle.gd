@@ -59,6 +59,7 @@ func setup(owner_arena: Node3D) -> void:
 	car.setup(model,Callable(importer,"model_bounds"));original_car=car;car.reference_mass=800.0
 	car.add_child(preload("res://world/vehicle_audio.gd").new())
 	car.add_child(preload("res://world/wheel_dirt.gd").new())
+	preload("res://world/vehicle_headlights.gd").new().setup(arena,car,model)
 	driver_model=importer.import_source(ProjectSettings.globalize_path("res://../prototypes/first-operation/seated_driver.glb").simplify_path())
 	if driver_model:
 		driver_base_scale=driver_model.scale
@@ -116,6 +117,7 @@ func handle_input(event: InputEvent) -> bool:
 			driving=not driving;driver_look=Vector2.ZERO
 			Input.mouse_mode=Input.MOUSE_MODE_VISIBLE
 			return true
+		if event.keycode==KEY_H and driving and car.has_node("Headlights"): car.get_node("Headlights").toggle();return true
 		if event.keycode==KEY_C and driving: menu.set_camera_mode(1-int(menu.settings.camera_mode));return true
 		if event.keycode==KEY_HOME: driver_look=Vector2.ZERO;return true
 		if event.keycode==KEY_R:
@@ -243,6 +245,7 @@ func create_authored_vehicle(pose: Transform3D) -> RigidBody3D:
 	importer.contact_debug.free();importer.free()
 	vehicle.add_child(preload("res://world/vehicle_audio.gd").new())
 	vehicle.add_child(preload("res://world/wheel_dirt.gd").new())
+	preload("res://world/vehicle_headlights.gd").new().setup(arena,vehicle,model)
 	vehicle.global_transform=pose;vehicle.reset_physics_interpolation();vehicles.append(vehicle)
 	return vehicle
 func select_vehicle(vehicle: RigidBody3D) -> void:

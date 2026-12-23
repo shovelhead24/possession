@@ -71,6 +71,16 @@ func prepare_landing(point: Vector3) -> void:
 	landing_key = null
 	process_mode = previous
 
+## The plan only changes with the tile underfoot, so most calls can be skipped.
+## Every fifth runs anyway, which catches tiles removed by edits.
+var planned := []
+var skipped := 0
+func plan_if_moved() -> void:
+	var focus: Vector3=arena.vehicle_kit.car.position if arena.vehicle_kit.driving else arena.camera.position
+	var now := [key_at(focus),key_at(arena.vehicle_kit.car.position),landing_key,arena.destruction.busy() if arena.destruction else false]
+	if now==planned and skipped<4 and arena.tile_entries.size()<400: skipped+=1;return
+	planned=now;skipped=0;plan()
+
 func plan() -> void:
 	if arena.destruction and arena.destruction.busy(): return
 	var focus: Vector3=arena.vehicle_kit.car.position if arena.vehicle_kit.driving else arena.camera.position
@@ -130,7 +140,7 @@ func build(key: Vector2i) -> Dictionary:
 func _process(delta: float) -> void:
 	if not arena or not arena.ready_to_play: return
 	plan_clock-=delta
-	if plan_clock<=0: plan_clock=.2;plan()
+	if plan_clock<=0: plan_clock=.2;plan_if_moved()
 	if not publish.is_empty(): return
 	if arena.tile_entries.size()>=400:
 		plan();return # Retire expendable tiles before publishing any additional geometry.

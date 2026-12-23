@@ -14,6 +14,8 @@ The [corridor](../../game/world/corridor_terrain.gd) supplies the ground between
 
 The [Tatra valley](../../game/world/valley_terrain.gd) is a stored 8 m height grid that owns its tiles in the same way, on an empty part of the ring (arc 33,600 to 42,400, lateral 3,800 to 15,200). [The bake](../../tools/terrain-lab/bake_valley.py) combines real elevation, the gully filter, a track and scenery places, and [wilderness_valley](../../game/world/wilderness_valley.gd) attaches it. A new bake changes the tile identity and moves ground under any edits saved there. Run [its check](../../game/benchmarks/check_valley.gd). [Results](../handovers/2026-12-23-tatra-valley.md).
 
+When the [floating origin](../../game/world/performance_floating_origin.gd) moves the world, bodies that walk must be teleported in the physics server. A plain position change makes Godot sweep them over the whole distance, and their next step is tested against every trunk on the way. Hidden landscapes far from the player follow over the next ticks. Work after a move belongs in later frames where it can wait.
+
 **Read first** — [regional_join](../../game/world/regional_join.gd) · [ring_frame](../../game/world/ring_frame.gd) · [terrain_drive_ring](../../game/world/terrain_drive_ring.gd) · [terrain_drive_stream](../../game/world/terrain_drive_stream.gd) · [terrain_drive_backdrop](../../game/world/terrain_drive_backdrop.gd) · [performance_floating_origin](../../game/world/performance_floating_origin.gd) · [showcase_height_source](../../game/world/showcase_height_source.gd) · [showcase_sdf_edits](../../game/world/showcase_sdf_edits.gd) · [terrain_drive_destruction](../../game/world/terrain_drive_destruction.gd)
 
 [Background and prior work](../../FLOATING-ORIGIN.md)

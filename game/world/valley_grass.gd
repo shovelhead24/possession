@@ -35,7 +35,9 @@ func _process(delta: float) -> void:
 	if not land or not arena.camera: return
 	clock-=delta
 	if clock<=0.0: clock=0.2;choose()
-	if not queue.is_empty(): grow(queue.pop_front())
+	if not job.is_empty():
+		if WorkerThreadPool.is_task_completed(job.task): finish()
+	elif not queue.is_empty(): grow(queue.pop_front())
 
 ## One tuft: blades leaning outward from a loose patch, one triangle each.
 func make_tuft() -> void:
@@ -81,7 +83,7 @@ func choose() -> void:
 	for cell in cells: thin(cell,eye)
 	queue.clear()
 	for cell in wanted:
-		if not cells.has(cell): queue.append(cell)
+		if not cells.has(cell) and job.get("cell")!=cell: queue.append(cell)
 	queue.sort_custom(func(a,b): return wanted[a]<wanted[b])
 
 func drop(cell: Vector2i) -> void:
@@ -106,27 +108,47 @@ func clumps(cell: Vector2i) -> Array:
 		made.append([Vector3(p.x,level,p.y),height*lerpf(.7,1.15,meadow),yaw,clampf(meadow+phase*.4-.2,0.0,1.0),phase])
 	return made
 
+## Runs on a worker. Reads only the bake and the ring formula, never the scene.
+func compose(cell: Vector2i, cuts: Array, result: Dictionary) -> void:
+	var made := clumps(cell);var buffer := PackedFloat32Array();var count := 0
+	var middle := (Vector2(cell)+Vector2(.5,.5))*CELL
+	var anchor := Ring.Frame.position(middle.x,land.surface_height(middle),middle.y)
+	buffer.resize(made.size()*16)
+	for item in made:
+		if not cuts.is_empty() and arena.showcase_edits.affects_point(cuts,item[0]): continue
+		var at := Ring.Frame.position(item[0].x,item[0].y-.03,item[0].z);var size: float=item[1]
+		var up := Ring.Frame.up(item[0].x);var along := Vector3(up.y,-up.x,0.0)
+		var turn := Basis(up,item[2])*Basis(along,up,Vector3.BACK)*Basis.from_scale(Vector3(1.1,size,1.1));var o := at-anchor
+		var row := [turn.x.x,turn.y.x,turn.z.x,o.x,turn.x.y,turn.y.y,turn.z.y,o.y,turn.x.z,turn.y.z,turn.z.z,o.z,item[3],item[4],0.0,1.0]
+		for k in 16: buffer[count*16+k]=row[k]
+		count+=1
+	buffer.resize(count*16)
+	result.count=count;result.buffer=buffer;result.middle=Vector3(middle.x,land.surface_height(middle),middle.y)
+
+var job := {}
 func grow(cell: Vector2i) -> void:
-	cells[cell]=[]
 	var cuts := []
 	for cut in arena.destruction.cuts:
-		if Rect2(Vector2(cell)*CELL,Vector2.ONE*CELL).grow(60.0).has_point(Vector2(cut.x,cut.z)): cuts.append(cut)
-	var items := []
-	for item in clumps(cell):
-		if cuts.is_empty() or not arena.showcase_edits.affects_point(cuts,item[0]): items.append(item)
-	if items.is_empty(): return
-	var middle := (Vector2(cell)+Vector2(.5,.5))*CELL
-	var anchor := Ring.point(middle.x,land.surface_height(middle),middle.y)
+		if Rect2(Vector2(cell)*CELL,Vector2.ONE*CELL).grow(60.0).has_point(Vector2(cut.x,cut.z)): cuts.append(cut.duplicate())
+	var result := {}
+	job={"cell":cell,"signature":signature,"result":result}
+	job.task=WorkerThreadPool.add_task(compose.bind(cell,cuts,result))
+
+func finish() -> void:
+	var done := job;WorkerThreadPool.wait_for_task_completion(done.task);job={}
+	if done.signature!=signature or cells.has(done.cell): return
+	cells[done.cell]=[]
+	var made: Dictionary=done.result
+	if made.get("count",0)==0: return
 	var draw := MultiMesh.new();draw.transform_format=MultiMesh.TRANSFORM_3D;draw.use_custom_data=true
-	draw.mesh=tuft;draw.instance_count=items.size()
-	for i in items.size():
-		var at := Ring.point(items[i][0].x,items[i][0].y-.03,items[i][0].z);var size: float=items[i][1]
-		draw.set_instance_transform(i,Transform3D(Ring.tangent_basis(at,items[i][2])*Basis.from_scale(Vector3(1.1,size,1.1)),at-anchor))
-		draw.set_instance_custom_data(i,Color(items[i][3],items[i][4],0,1))
+	draw.mesh=tuft;draw.instance_count=made.count;draw.buffer=made.buffer
 	var batch := MultiMeshInstance3D.new();batch.multimesh=draw
 	batch.physics_interpolation_mode=Node.PHYSICS_INTERPOLATION_MODE_OFF
 	batch.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF;batch.extra_cull_margin=1.0
 	batch.set_meta("floating_origin_root",true)
-	add_child(batch);batch.global_position=anchor;cells[cell].append(batch)
+	add_child(batch);batch.global_position=Ring.point(made.middle.x,made.middle.y,made.middle.z);cells[done.cell].append(batch)
 	var eye := Ring.coordinates(arena.camera.global_position)
-	thin(cell,Vector2(eye.x,eye.z))
+	thin(done.cell,Vector2(eye.x,eye.z))
+
+func _exit_tree() -> void:
+	if not job.is_empty(): WorkerThreadPool.wait_for_task_completion(job.task);job={}

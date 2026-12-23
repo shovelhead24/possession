@@ -139,7 +139,11 @@ func setup(owner_arena: Node3D):
 	label=Label.new();label.text="Three temporary visual trees: two mesh trees and one billboard.\nRoots stay anchored; trunk and foliage share the bend.\nCollision stays fixed. Exaggerated mode is for judging motion.";column.add_child(label)
 func _process(delta: float):
 	refresh-=delta
-	if refresh>0 or not arena or not arena.camera:return
+	if not arena or not arena.camera:return
+	if refresh>0:
+		# The rest of the groves, a share each frame instead of all at once.
+		if next_batch<tree_batches.size():update_batches(maxi(24,ceili(tree_batches.size()/8.0)))
+		return
 	refresh=.25
 	var current_msaa=int(arena.get_viewport().msaa_3d!=Viewport.MSAA_DISABLED)
 	if current_msaa!=coverage_msaa:
@@ -151,7 +155,16 @@ func _process(delta: float):
 	for i in instances.size():
 		instances[i].visible=Vector2(coord.x-sites[i].arc,coord.z-sites[i].lateral).length()<6800.0
 	if forest_mix:forest_mix.rare_pools.update_lods()
-	for batch in tree_batches:
+	next_batch=0
+	# A very long frame, or a check stepping by hand, gets everything now.
+	if delta>=.5:update_batches(tree_batches.size())
+
+var next_batch := 0
+func update_batches(count: int):
+	var eye: Vector3=arena.camera.global_position
+	var last=mini(next_batch+count,tree_batches.size())
+	for index in range(next_batch,last):
+		var batch=tree_batches[index]
 		if not batch.node.is_visible_in_tree():continue
 		var distance=eye.distance_to(batch.node.global_position)
 		var farthest=distance
@@ -174,6 +187,7 @@ func _process(delta: float):
 			level=5 if distance<260 and farthest>220 else (2 if farthest<=220 else (3 if distance<1800 else 4))
 		if level!=batch.lod:
 			batch.node.multimesh.mesh=impostor.get_meta("wilderness_transition") if level==5 else wind_variants[batch.species][level];batch.lod=level
+	next_batch=last
 func viewpoint(index: int) -> Dictionary:
 	var site=sites[index]
 	return {"eye":Ring.point(site.arc+site.eye[0],site.base+site.eye[1],site.lateral+site.eye[2]),"target":Ring.point(site.arc+site.target[0],site.base+site.target[1],site.lateral+site.target[2])}
