@@ -72,3 +72,9 @@ follow-ups: `docs/sdf-authoring-plan.md`.
 **Status:** active
 **Decision:** New ground between landscapes is a height source that owns specific 200 m tiles. It takes exact edge heights from the landscapes, returns to home height at its outer edge, and caches under its own identity. Home identity, `base_hash` and the landscape manifest do not change.
 **Why:** Saved home edits are bound to `base_hash` and saved landscape edits to the hashes of every manifest site. Changing the home heights or adding a fifth landscape would reject the player's work. Owning tiles keeps streaming, collision, craters and disk caches on their existing paths.
+
+### real-shapes-weathered-detail — Real elevation for large shapes, procedural weathering for detail
+**Date:** 2026-12-23
+**Status:** active
+**Decision:** Keep map data for mountains, valleys and ridgelines, chosen for drama. Add gullies and spurs procedurally between its samples. Use invented ridges only to enliven flat ground or shape a route. Bake the result into a height grid that owns its tiles, on ground without saved edits.
+**Why:** The gully filter follows slope, so it does almost nothing on the flat home map, and the real maps are smooth between samples. Together they supply what each lacks. Fully invented terrain looked more artificial in a side-by-side comparison. Baking allows a track and scenery to be fitted to the final ground at no running cost.

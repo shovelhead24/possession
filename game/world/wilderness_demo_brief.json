@@ -1,7 +1,7 @@
 {
   "title": "Possession",
-  "iteration": "2026-12-23 / Boulder groups around the squads",
-  "goal": "Fight the autumn squads near the landing (arc 10,100, lateral 9,250) on foot, then the alpine ones (arc 16,500, lateral 10,100). Is there enough cover without the ground feeling cluttered? Can you still drive through?",
-  "changes": "233 boulders now stand around the squads in autumn and alpine. They keep clear of trees, crates, parked vehicles and the landing. Craters remove them and undo restores them. Squads use them as cover.",
-  "controls": "Enter begins play. E enters or exits a vehicle. Use WASD to move, Space to brake and C to switch cameras.\nOn foot, use Q to cycle weapons, left click to fire and R to reload.\nCtrl+F4 opens landscape viewpoints and graphics settings. F8 starts or stops diagnostics."
+  "iteration": "2026-12-23 / Weathered Tatra valley",
+  "goal": "Drive the 9 km track up the new mountain valley to the bowl at its head. Does it feel like a real place? Try leaving the track, and look at the slopes up close.",
+  "changes": "A mountain valley from real Tatra elevation, with procedural gullies and spurs, spruce forest, boulders and snow on the tops. It fills an empty part of the ring at arc 38,000. Nothing you have edited has moved.",
+  "controls": "To get there: Ctrl+F4, then Drive the Tatra valley.\nEnter begins play. E enters or exits a vehicle. Use WASD to move, Space to brake and C to switch cameras.\nOn foot, use Q to cycle weapons, left click to fire and R to reload.\nCtrl+F4 opens landscape viewpoints and graphics settings. F8 starts or stops diagnostics."
 }

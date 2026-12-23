@@ -135,7 +135,7 @@ func place(start: Vector2,yaw: float) -> bool:
 		for offset in [Vector2(-80,0),Vector2(80,0),Vector2(0,-80),Vector2(0,80)]:missing+=int(not arena.streamer.ready_at(Ring.point(start.x+offset.x,0,start.y+offset.y)))
 		if missing==0 and arena.streamer.ready_at(p):break
 	print("CORRIDOR_PREP seconds ",(Time.get_ticks_msec()-began)/1000.0," tiles ",arena.tile_entries.size())
-	var cast=PhysicsRayQueryParameters3D.create(Ring.point(start.x,400,start.y),Ring.point(start.x,-200,start.y),1)
+	var cast=PhysicsRayQueryParameters3D.create(Ring.point(start.x,2000,start.y),Ring.point(start.x,-200,start.y),1)
 	var ground=arena.get_world_3d().direct_space_state.intersect_ray(cast)
 	if not ground:print("CORRIDOR_FAIL no start ground");failures+=1;return false
 	car.global_transform=Transform3D(Ring.tangent_basis(ground.position,yaw),ground.position+Ring.up_at(ground.position)*.3)

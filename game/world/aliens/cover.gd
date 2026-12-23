@@ -18,7 +18,7 @@ var use_boulders=true
 var boulder_posts={}
 var waiting: Array=[]
 var building={}
-## Usable rocks from the corridor and the landscapes:
+## Usable rocks from the corridor, the valley and the landscapes:
 ## {p: arc and lateral, y: ground height, radius, shape}. Gathered once.
 var rocks: Array=[]
 ## Rock indices by 128 m square, so a refresh reads only its neighbours.
@@ -61,10 +61,11 @@ func add_forge_slots() -> void:
 
 func gather() -> void:
 	gathered=true;rocks.clear();cells.clear();boulder_posts.clear()
-	var corridor=manager.arena.get("corridor")
-	if is_instance_valid(corridor) and is_instance_valid(corridor.scenery):
-		var land=corridor.scenery.land
-		for rock in corridor.scenery.plan.rocks:
+	for region in ["corridor","valley"]:
+		var place=manager.arena.get(region)
+		if not is_instance_valid(place) or not is_instance_valid(place.scenery):continue
+		var land=place.scenery.land
+		for rock in place.scenery.plan.rocks:
 			if rock.radius>=BOULDER_RADIUS:add_rock(rock.p,land.surface_height(rock.p),rock.radius,rock.get("collision"))
 	var showcases=manager.arena.get("showcases")
 	if not is_instance_valid(showcases):return

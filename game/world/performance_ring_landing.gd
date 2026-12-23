@@ -63,6 +63,7 @@ func initialize():
 		var body=StaticBody3D.new();body.collision_layer=128;body.collision_mask=0
 		var shape=CollisionShape3D.new();var mesh=ConcavePolygonShape3D.new();mesh.backface_collision=true;mesh.set_faces(geometry)
 		shape.shape=mesh;body.position=-Ring.offset();body.add_child(shape);arena.add_child(body);pickers.append(body)
+	if arena.get("valley"):pickers.append_array(arena.valley.make_pickers())
 	await get_tree().physics_frame
 
 func pick(origin: Vector3, direction: Vector3) -> Dictionary:
@@ -84,6 +85,11 @@ func ready_at(point: Vector3) -> bool:
 
 func prepare(point: Vector3):
 	if arena.showcases and arena.showcases.contains(point):return
+	var valley: Node=arena.get("valley")
+	if valley and valley.owns_point(point):
+		# Its streamed tile, never the backdrop far below.
+		if arena.cloud_review.viewpoints.active:await arena.streamer.prepare_landing(point)
+		return
 	var distance_out: float = regional_join.outside(Ring.coordinates(point).x) if regional_join else -INF
 	var exterior := distance_out >= -600.0
 	if exterior and distance_out < 0.0 and arena.cloud_review.viewpoints.active:

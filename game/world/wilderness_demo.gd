@@ -9,6 +9,7 @@ var painted_grass: Node3D
 var showcases: Node
 var showcase_edits: Node
 var corridor: Node
+var valley: Node
 var landscape_boulders: Node
 func ring_position_data() -> Dictionary:
 	var mode="view" if cloud_review and cloud_review.viewpoints.active else ("vehicle" if vehicle_kit.driving else ("player" if on_foot.active else "camera"))
@@ -68,6 +69,7 @@ func create_source() -> RefCounted:
 
 func ground_material(key: Vector2i) -> Material:
 	if corridor and corridor.terrain and corridor.terrain.owns(key):return corridor.material
+	if valley and valley.terrain and valley.terrain.owns(key):return valley.material
 	return super.ground_material(key)
 
 func prepare_source() -> void:
@@ -109,6 +111,7 @@ func prepare_content() -> void:
 	showcase_edits=preload("res://world/showcase_sdf_edits.gd").new();add_child(showcase_edits);showcase_edits.setup(self)
 	landscape_boulders=preload("res://world/landscape_boulders.gd").new();add_child(landscape_boulders);landscape_boulders.setup(self)
 	corridor=preload("res://world/wilderness_corridor.gd").new();add_child(corridor);corridor.setup(self)
+	valley=preload("res://world/wilderness_valley.gd").new();add_child(valley);valley.setup(self)
 	if aliens:aliens.cover.gather()
 	var phases=[Vector2(.13,.27),Vector2(.41,.08),Vector2(.68,.39),Vector2(.23,.74)]
 	for index in mini(showcases.instances.size(),phases.size()):

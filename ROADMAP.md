@@ -12,7 +12,7 @@ Repeat loads reuse edited terrain columns. Tree updates avoid unrelated groups. 
 
 **Lead — World.** The [two tested Millstreet crossings](docs/handovers/2026-12-10-regional-terrain-crossings.md) are solved for now. Use the 1.2 km autumn–alpine gap as a study in adding authored-quality landforms to coarse data. Drive both ways, deform the ground, leave and return. Verify saved edits and bounded memory. Check the ring wrap separately.
 
-**Progress, on `terrain-generation`.** The [corridor](docs/handovers/2026-12-23-corridor.md) crosses the gap by ridge or gully, and scripted drives pass both ways. A crater and its undo work there in memory. Still open: sculpt and save in the corridor, leave and return, and measure memory over a long session. Its [frame rate cost](docs/handovers/2026-12-23-corridor-scenery.md) needs a decision before merging.
+**Progress, on `terrain-generation`.** The [corridor](docs/handovers/2026-12-23-corridor.md) crosses the gap by ridge or gully, and scripted drives pass both ways. A crater and its undo work there in memory. Still open: sculpt and save in the corridor, leave and return, and measure memory over a long session. Its [frame rate cost](docs/handovers/2026-12-23-corridor-scenery.md) needs a decision before merging. The [Tatra valley](docs/handovers/2026-12-23-tatra-valley.md) tries the next step: dramatic real elevation for the large shapes, procedural weathering for the detail, on unused ground.
 
 ## 3. Prove a readable fight
 

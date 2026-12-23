@@ -1,5 +1,6 @@
 extends Node
-## Stands the planned trees and rocks up in Wilderness. Trees join the existing
+## Stands the planned trees and rocks of the corridor or the valley up in
+## Wilderness. `land.gap` is the area they stand in. Trees join the existing
 ## forest, so wind, changes of detail and tree weights apply to them as well.
 const Ring = preload("res://world/terrain_drive_ring.gd")
 const Plan = preload("res://world/corridor_scenery_plan.gd")
@@ -10,7 +11,7 @@ const ROCK_NEAR := 220.0
 const ROCK_VIEW := 2500.0
 var arena: Node3D
 var land: RefCounted
-var plan := Plan.new()
+var plan: RefCounted
 var holder: Node3D
 var clusters: Array = []
 var rock_batches: Array = []
@@ -19,8 +20,8 @@ var clock := 0.0
 var masked_signature := ""
 var masked_nodes := 0
 
-func setup(owner_arena: Node3D, terrain: RefCounted) -> void:
-	arena=owner_arena;land=terrain
+func setup(owner_arena: Node3D, terrain: RefCounted, next_plan: RefCounted = Plan.new()) -> void:
+	arena=owner_arena;land=terrain;plan=next_plan
 	plan.build(land)
 	var centre: Vector2=land.gap.get_center()
 	holder=Node3D.new();holder.name="CorridorScenery"
@@ -37,7 +38,7 @@ func setup(owner_arena: Node3D, terrain: RefCounted) -> void:
 		if not cells[cell].trees.is_empty(): add_trees(cells[cell].trees)
 		if not cells[cell].rocks.is_empty(): add_rocks(cells[cell].rocks)
 	masked_signature=arena.destruction.signature([])
-	print("CORRIDOR_SCENERY trees ",plan.trees.size()," rocks ",plan.rocks.size()," cells ",cells.size())
+	print("SCENERY ",name," trees ",plan.trees.size()," rocks ",plan.rocks.size()," cells ",cells.size())
 
 func local_frame(p: Vector2, sink: float, yaw: float) -> Transform3D:
 	var at := Ring.point(p.x,land.surface_height(p)-sink,p.y)

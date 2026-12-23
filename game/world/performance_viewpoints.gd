@@ -108,6 +108,8 @@ func visit(index: int):
 		"showcase":
 			var view=arena.showcases.viewpoint(entry.index)
 			target=view.target;position=view.eye
+		"place":
+			target=Ring.point(entry.target.x,entry.target.y,entry.target.z);position=Ring.point(entry.eye.x,entry.eye.y,entry.eye.z)
 		"test_pad":
 			target=arena.ring_landing.test_pad()
 			position=target+Ring.up_at(target)*100.0-Ring.spinward_at(target)*80.0

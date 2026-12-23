@@ -26,6 +26,8 @@ The first two [regional crossings](docs/handovers/2026-12-10-regional-terrain-cr
 
 `terrain-generation` (23 December 2026) fills the autumn–alpine gap with a drivable [corridor](docs/handovers/2026-12-23-corridor.md): a bare ridge, a sheltered gully, [trees and boulders](docs/handovers/2026-12-23-corridor-scenery.md), and squads that [fight from the boulders](docs/handovers/2026-12-23-corridor-cover.md) and from [landscape rocks](docs/handovers/2026-12-23-landscape-cover.md). [Boulder groups](docs/handovers/2026-12-23-landscape-boulders.md) stand around the authored squads in autumn and alpine. The player [approved the gully fight](docs/handovers/2026-12-23-corridor-cover-approval.md). Player saves and the four landscapes are unchanged.
 
+A [weathered Tatra valley](docs/handovers/2026-12-23-tatra-valley.md) at arc 38,000 combines real mountain elevation with procedural gullies. It has a 9 km track, forest and boulders.
+
 **Cost to weigh before merging:** on the i5-10210U with Intel UHD, adding trees and boulders took the scripted drives from 47 to 38 fps in the gully and from 49 to 44 on the ridge. These are single runs against the bare corridor. The corridor has not been compared with `main`. The saved layout has no enemies in the corridor.
 
 ## Continuing a session
