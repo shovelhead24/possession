@@ -57,6 +57,8 @@
   "grass_paint_store.gd": "tools",
   "heavy_crate.gd": "physics",
   "landform_detail.gd": "world",
+  "landscape_boulder_plan.gd": "environment",
+  "landscape_boulders.gd": "environment",
   "materials/expanse.gdshader": "rendering",
   "materials/expanse_material.gd": "rendering",
   "mechanical_audio.gd": "physics",

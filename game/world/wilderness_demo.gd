@@ -9,6 +9,7 @@ var painted_grass: Node3D
 var showcases: Node
 var showcase_edits: Node
 var corridor: Node
+var landscape_boulders: Node
 func ring_position_data() -> Dictionary:
 	var mode="view" if cloud_review and cloud_review.viewpoints.active else ("vehicle" if vehicle_kit.driving else ("player" if on_foot.active else "camera"))
 	var point: Vector3=camera.global_position
@@ -106,6 +107,7 @@ func prepare_content() -> void:
 	floating_origin.enabled=not "--no-floating-origin" in OS.get_cmdline_user_args()
 	showcases=preload("res://world/performance_showcases.gd").new();add_child(showcases);showcases.setup(self)
 	showcase_edits=preload("res://world/showcase_sdf_edits.gd").new();add_child(showcase_edits);showcase_edits.setup(self)
+	landscape_boulders=preload("res://world/landscape_boulders.gd").new();add_child(landscape_boulders);landscape_boulders.setup(self)
 	corridor=preload("res://world/wilderness_corridor.gd").new();add_child(corridor);corridor.setup(self)
 	if aliens:aliens.cover.gather()
 	var phases=[Vector2(.13,.27),Vector2(.41,.08),Vector2(.68,.39),Vector2(.23,.74)]

@@ -1,7 +1,7 @@
 {
   "title": "Possession",
-  "iteration": "2026-12-23 / Squads use landscape rocks",
-  "goal": "Fight a squad among the autumn rocks on foot (near arc 9,814, lateral 8,552), then one in the gully (arc 12,570, lateral 8,295). Does the landscape fight feel like the gully? Do they lean out and fire often enough?",
-  "changes": "Squads now use the large rocks in all four landscapes, not only the corridor boulders. They lean out far enough to fire and leave a rock that gives them no shot. Craters remove a rock as cover and undo restores it. Most landscape ground still has few rocks.",
+  "iteration": "2026-12-23 / Boulder groups around the squads",
+  "goal": "Fight the autumn squads near the landing (arc 10,100, lateral 9,250) on foot, then the alpine ones (arc 16,500, lateral 10,100). Is there enough cover without the ground feeling cluttered? Can you still drive through?",
+  "changes": "233 boulders now stand around the squads in autumn and alpine. They keep clear of trees, crates, parked vehicles and the landing. Craters remove them and undo restores them. Squads use them as cover.",
   "controls": "Enter begins play. E enters or exits a vehicle. Use WASD to move, Space to brake and C to switch cameras.\nOn foot, use Q to cycle weapons, left click to fire and R to reload.\nCtrl+F4 opens landscape viewpoints and graphics settings. F8 starts or stops diagnostics."
 }

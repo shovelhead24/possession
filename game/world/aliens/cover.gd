@@ -72,7 +72,12 @@ func gather() -> void:
 		for body in landscape.get_children():
 			if not body is StaticBody3D or body.collision_layer!=2:continue
 			for shape in body.get_children():
-				if not shape is CollisionShape3D or not shape.shape is SphereShape3D:continue
+				if not shape is CollisionShape3D:continue
+				if shape.has_meta("cover_radius"):
+					var added: float=shape.get_meta("cover_radius");var at=Ring.coordinates(shape.global_position)
+					if added>=BOULDER_RADIUS:add_rock(Vector2(at.x,at.z),at.y,added,shape)
+					continue
+				if not shape.shape is SphereShape3D:continue
 				# Unit spheres scaled into boulders and half buried. The visible
 				# half decides, not the collider.
 				var size: Vector3=shape.global_basis.get_scale()

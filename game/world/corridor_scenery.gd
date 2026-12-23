@@ -26,7 +26,7 @@ func setup(owner_arena: Node3D, terrain: RefCounted) -> void:
 	holder=Node3D.new();holder.name="CorridorScenery"
 	holder.set_meta("floating_origin_root",true)
 	arena.add_child(holder);holder.position=Ring.point(centre.x,0,centre.y).round()
-	for i in 4: shapes.append(boulder(i))
+	shapes=boulders()
 	var cells := {}
 	for kind in ["trees","rocks"]:
 		for item in plan.get(kind):
@@ -136,6 +136,13 @@ func mask_body(body: StaticBody3D, cuts: Array) -> void:
 	for shape in body.get_children():
 		var off := gone(cuts,shape.position)
 		if shape.disabled!=off: shape.disabled=off
+
+static var made: Array = []
+## The four boulder shapes, built once and shared with the landscapes.
+static func boulders() -> Array:
+	if made.is_empty():
+		for i in 4: made.append(boulder(i))
+	return made
 
 ## Boulders: a rounded block with a few planes knocked off, unit radius.
 static func boulder(index: int) -> Dictionary:

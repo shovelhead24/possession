@@ -31,3 +31,5 @@ Repeat a seed after a rebase, compare roots, inspect distribution across site ed
 Inspect the target scene and side effects before running. [Test isolation](../engineering/validation.md) · [Ownership index](README.md)
 
 The corridor's [plan](../../game/world/corridor_scenery_plan.gd) decides where trees and rocks stand, and [corridor_scenery](../../game/world/corridor_scenery.gd) builds them. Trees join the landscape forest but are left out of rare tree planning, so existing rare trees keep their places. Keep the driving lines clear and the crest bare. Run [the placement check](../../game/benchmarks/check_corridor_scenery.gd) after changes. [Results](../handovers/2026-12-23-corridor-scenery.md).
+
+The [landscape boulder plan](../../game/world/landscape_boulder_plan.gd) lists fixed areas and keep-clear circles, and [landscape_boulders](../../game/world/landscape_boulders.gd) builds them inside the baked landscapes at load. The landscape editor then clears and restores them like baked rocks. Add an area there instead of rebaking: a rebake rejects saved landscape edits. Run `check_landscape_boulders.gd` after a change.

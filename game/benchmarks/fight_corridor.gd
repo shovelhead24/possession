@@ -1,6 +1,8 @@
 extends SceneTree
 ## Full Wilderness fight in the gully, first without boulder cover and then
 ## with it. Same squad, same standing player. Isolation as drive_corridor.gd.
+## --at=arc,lateral puts the squad there and the player 45 m away.
+## --views measures frame rate with landscape boulders shown and hidden there.
 ## --site=autumn (or alpine, pass, lake) fights at the best rocks there instead.
 const Ring=preload("res://world/terrain_drive_ring.gd")
 const Terrain=preload("res://world/corridor_terrain.gd")
@@ -50,6 +52,8 @@ func run():
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--site="):
 			var found=best_spot(arg.trim_prefix("--site="));stand=found[0];post=found[1]
+		elif arg.begins_with("--at="):
+			var at=arg.trim_prefix("--at=").split_floats(",");post=Vector2(at[0],at[1]);stand=approach(post)
 	var player=arena.on_foot
 	arena.floating_origin.rebase(ground(stand))
 	player.activate_at(ground(stand));player.set_physics_process(false)
@@ -57,6 +61,8 @@ func run():
 	arena.streamer.plan()
 	var began=Time.get_ticks_msec()
 	while Time.get_ticks_msec()-began<60000 and not (arena.streamer.ready_at(ground(stand)) and arena.streamer.ready_at(ground(post))):await physics_frame
+	if "--views" in OS.get_cmdline_user_args():
+		await views(stand,post);quit();return
 	if "--crater-only" in OS.get_cmdline_user_args():
 		await crater(stand);print("CORRIDOR_RESULT failures ",failures);quit(0 if failures==0 else 1);return
 	var results=[]
@@ -75,6 +81,45 @@ func run():
 	expect(covered.nearest>9.0,"nobody runs through the player, nearest %.1f m"%covered.nearest)
 	print("CORRIDOR_FIGHT detail ",JSON.stringify(results))
 	print("CORRIDOR_RESULT failures ",failures);quit(0 if failures==0 else 1)
+
+## The gentlest line of approach to a squad, preferring one with rocks on it.
+func approach(post: Vector2) -> Vector2:
+	var best=post+Vector2(45,0);var score=INF
+	for k in 16:
+		var stand=post+Vector2.from_angle(TAU*k/16)*45;var cost=0.0;var last=height(stand)
+		for s in range(1,6):
+			var h=height(stand.lerp(post,s/5.0));cost=maxf(cost,absf(h-last));last=h
+		var n=arena.aliens.cover.rocks.filter(func(r):return r.p.distance_to(stand)<37 and r.p.distance_to(stand)>11 and (r.p-stand).normalized().dot((post-stand).normalized())>.5).size()
+		cost-=minf(n,4)*.7
+		if cost<score:score=cost;best=stand
+	print("FIGHT_AT player ",best," squad ",post)
+	return best
+
+func views(stand: Vector2,post: Vector2):
+	arena.aliens.reset();arena.aliens.set_physics_process(false)
+	# The player and weapon code would pull the shared camera back each frame.
+	var eye=Camera3D.new();arena.add_child(eye);eye.far=arena.camera.far;eye.near=arena.camera.near;eye.fov=arena.camera.fov
+	var up=Ring.up_at(ground(post));var away=(ground(stand)-ground(post)).slide(up).normalized()
+	eye.global_position=ground(post)+away*60+up*26;eye.look_at(ground(post)+up,up);eye.current=true
+	for i in 240:await process_frame
+	var seen=0
+	for batch in arena.landscape_boulders.batches:
+		for shape in batch.body.get_children():
+			if eye.is_position_in_frustum(shape.global_position) and eye.global_position.distance_to(shape.global_position)<250:seen+=1
+	await capture("boulders-high")
+	var sums={true:0.0,false:0.0};var frames={true:0,false:0}
+	for round in 8:
+		var shown=round%2==0
+		for batch in arena.landscape_boulders.batches:batch.node.visible=shown
+		for i in 30:await process_frame
+		var began=Time.get_ticks_usec()
+		while Time.get_ticks_usec()-began<3000000:await process_frame;frames[shown]+=1
+		sums[shown]+=Time.get_ticks_usec()-began
+	for batch in arena.landscape_boulders.batches:batch.node.visible=true
+	print("CORRIDOR_VIEW boulders in view ",seen," fps with %.1f without %.1f"%[frames[true]*1e6/sums[true],frames[false]*1e6/sums[false]])
+	eye.global_position=ground(post)+away*24+up*3;eye.look_at(ground(post)+up*1.5,up)
+	for i in 60:await process_frame
+	await capture("boulders-near")
 
 ## A crater takes a landscape rock out of the cover list and undo returns it.
 ## Memory only: nothing is saved.
