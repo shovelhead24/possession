@@ -28,6 +28,9 @@ func origin_shifted(delta: Vector3):
 	for i in path.size():path[i]-=delta
 var pace := 1.25
 var gait := "Walk"
+## Stop this close to the destination. Below 1 m the soldier steps straight there:
+## leaning out of cover is shorter than a route cell.
+var arrive := 1.4
 var tactical_role := ""
 var tactical_partner: Node
 var route_variation := 0
@@ -79,7 +82,7 @@ func order(point: Vector3,speed: float,animation: String) -> void:
 	if ground.is_empty(): return
 	point=ground.position
 	if destination.distance_to(point)>3: repath=0
-	destination=point;pace=speed;gait=animation
+	destination=point;pace=speed;gait=animation;arrive=1.4
 func take_hit(damage: float,source: Vector3,_point: Vector3) -> String:
 	if dead: return "DOWN"
 	squad.report_contact(source);manager.active=true;health-=damage
@@ -163,13 +166,14 @@ func step_actor(delta: float) -> void:
 		if shape.rotation.x!=0:
 			var ground=manager.ground(global_position)
 			if not ground.is_empty() and (global_position-ground.position).dot(up_direction)<.03: global_position=ground.position+up_direction*.03
-		if repath<=0:
+		if arrive<1.0:path.clear()
+		elif repath<=0:
 			repath=1.3
 			var path_began=Time.get_ticks_usec();path=manager.navigation.path(global_position,destination,route_variation);path_usec+=Time.get_ticks_usec()-path_began
 		while not path.is_empty() and (path[0]-global_position).slide(up_direction).length()<1.25: path.pop_front()
-		var target=path[0] if not path.is_empty() else global_position
+		var target=path[0] if not path.is_empty() else (destination if arrive<1.0 else global_position)
 		var difference=(target-global_position).slide(up_direction)
-		if global_position.distance_to(destination)>1.4 and pace>0: movement=difference.normalized()*pace
+		if global_position.distance_to(destination)>arrive and pace>0: movement=difference.normalized()*pace
 		# Short collision feelers handle tree trunks and other cover between grid cells.
 		if movement.length()>.1:
 			var ray=PhysicsRayQueryParameters3D.create(position+up_direction*.6,position+up_direction*.6+movement.normalized()*1.5);ray.exclude=friendly_rids()

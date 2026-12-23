@@ -10,7 +10,7 @@ The predator scan timer reuses a positive target. Empty searches can repeat on e
 
 [Background and prior work](../../AI-DIAGNOSTICS-CRATES.md)
 
-[cover](../../game/world/aliens/cover.gd) offers standing points beside constructed parts and corridor boulders of 1.3 m radius or more. Boulder points are surveyed one side per tick near the camera and forgotten when the ground is edited. [Squads](../../game/world/aliens/reptile_squad.gd) hold a point while it blocks the target's line and lies within 37 m, lean out to fire, and make one cover search per round of orders. Landscape rocks are not offered yet.
+[cover](../../game/world/aliens/cover.gd) offers standing points beside constructed parts, corridor boulders and landscape rocks. A rock counts when its visible half is wide and high enough to hide a crouching soldier. Rock points are surveyed one side per tick near the camera and forgotten when the ground is edited. [Squads](../../game/world/aliens/reptile_squad.gd) hold a point while it blocks the target's line and lies within 37 m, lean out to fire, leave a rock that gives no shot, and make one cover search per round of orders. Landscape rocks are sparse: check the supply near an encounter with the squad list from `fight_corridor.gd --crater-only`.
 
 ## Interfaces
 

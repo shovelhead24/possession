@@ -58,7 +58,9 @@ func orders(squad: Node) -> Dictionary:
 			else:squad.posts[cover]=slot
 		mover.tactical_role="PAIR ADVANCE";cover.tactical_role="PAIR COVER"
 		mover.tactical_partner=cover;cover.tactical_partner=mover
-		result[mover]={"point":pair.goal,"speed":2.8,"gait":"Run"}
+		# With nowhere better to go, the mover fights from its rock as well.
+		var staying: bool=squad.post_holds(mover) and mover.global_position.distance_to(squad.posts[mover])<6
+		result[mover]=squad.post_order(mover) if staying else {"point":pair.goal,"speed":2.8,"gait":"Run"}
 		# In the open the partner stands and fires. Behind a rock it leans out.
 		result[cover]=squad.post_order(cover) if squad.post_holds(cover) else {"point":cover.global_position,"speed":0.0,"gait":"Idle"}
 	return result

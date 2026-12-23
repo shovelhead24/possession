@@ -1,6 +1,7 @@
 extends SceneTree
 ## Full Wilderness fight in the gully, first without boulder cover and then
 ## with it. Same squad, same standing player. Isolation as drive_corridor.gd.
+## --site=autumn (or alpine, pass, lake) fights at the best rocks there instead.
 const Ring=preload("res://world/terrain_drive_ring.gd")
 const Terrain=preload("res://world/corridor_terrain.gd")
 const FIGHT=35.0
@@ -30,7 +31,11 @@ func expect(ok: bool,label: String):
 	print("CORRIDOR_FIGHT ","PASS " if ok else "FAIL ",label)
 	if not ok:failures+=1
 
-func ground(p: Vector2) -> Vector3:return Ring.point(p.x,arena.source.surface_height(p)+.1,p.y)
+func ground(p: Vector2) -> Vector3:
+	var up=Ring.up_at(Ring.point(p.x,0,p.y));var start=Ring.point(p.x,1500,p.y)
+	var hit=root.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(start,start-up*2500,1))
+	if not hit.is_empty():return hit.position+up*.1
+	return Ring.point(p.x,arena.source.surface_height(p)+.1,p.y)
 
 func run():
 	arena=load("res://world/wilderness_demo.tscn").instantiate();root.add_child(arena)
@@ -40,6 +45,11 @@ func run():
 	arena.cloud_review.day_cycle.animate=false;arena.cloud_review.day_cycle.set_enabled(true);arena.cloud_review.day_cycle.set_hour(10.0)
 	arena.hud.hide()
 	var stand=Terrain.route(.42,-1.0);var post=Terrain.route(.445,-1.0)
+	var cover=arena.aliens.cover
+	print("COVER_ROCKS ",cover.rocks.size())
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--site="):
+			var found=best_spot(arg.trim_prefix("--site="));stand=found[0];post=found[1]
 	var player=arena.on_foot
 	arena.floating_origin.rebase(ground(stand))
 	player.activate_at(ground(stand));player.set_physics_process(false)
@@ -47,6 +57,8 @@ func run():
 	arena.streamer.plan()
 	var began=Time.get_ticks_msec()
 	while Time.get_ticks_msec()-began<60000 and not (arena.streamer.ready_at(ground(stand)) and arena.streamer.ready_at(ground(post))):await physics_frame
+	if "--crater-only" in OS.get_cmdline_user_args():
+		await crater(stand);print("CORRIDOR_RESULT failures ",failures);quit(0 if failures==0 else 1);return
 	var results=[]
 	var quick="--cover-only" in OS.get_cmdline_user_args()
 	if quick:results.append({"units":5,"hidden":0.0,"at_rock":0.0,"peeks":0,"shots":42,"worst_ms":0.0,"orders_ms":0.0})
@@ -63,6 +75,57 @@ func run():
 	expect(covered.nearest>9.0,"nobody runs through the player, nearest %.1f m"%covered.nearest)
 	print("CORRIDOR_FIGHT detail ",JSON.stringify(results))
 	print("CORRIDOR_RESULT failures ",failures);quit(0 if failures==0 else 1)
+
+## A crater takes a landscape rock out of the cover list and undo returns it.
+## Memory only: nothing is saved.
+func crater(stand: Vector2):
+	var cover=arena.aliens.cover;var rock
+	for other in cover.rocks:
+		if arena.is_showcase_footprint(cover.centre_of(other)) and (rock==null or other.p.distance_to(stand)<rock.p.distance_to(stand)):rock=other
+	for record in arena.actors.store.records:
+		if record.kind!="squad":continue
+		var near=cover.rocks.filter(func(r):return r.p.distance_to(Vector2(record.p[0],record.p[2]))<37).size()
+		print("COVER_SQUAD ",[int(record.p[0]),int(record.p[2])]," usable rocks within 37 m ",near)
+	arena.camera.global_position=cover.centre_of(rock)+Ring.up_at(cover.centre_of(rock))*8
+	for i in 420:await physics_frame
+	var index=cover.rocks.find(rock);cover.refresh();var before=cover.boulder_posts.get(index,[]).size()
+	expect(before>0 and cover.stands(rock),"rock offers %d positions"%before)
+	arena.request_crater(cover.centre_of(rock),4.0)
+	for i in 30:await physics_frame
+	while arena.showcase_edits.busy():await process_frame
+	for i in 420:await physics_frame
+	cover.refresh()
+	expect(not cover.stands(rock) and cover.boulder_posts.get(index,[]).is_empty(),"crater removes the rock from cover")
+	arena.showcase_edits.undo()
+	for i in 30:await physics_frame
+	while arena.showcase_edits.busy():await process_frame
+	for i in 420:await physics_frame
+	cover.refresh()
+	expect(cover.stands(rock) and cover.boulder_posts.get(index,[]).size()>0,"undo brings it back")
+
+## Player and squad positions with the most usable rocks between them, on
+## ground gentle enough to walk. Also prints how common such places are.
+func best_spot(id: String) -> Array:
+	var site
+	for info in arena.showcases.sites:
+		if info.id==id:site=info
+	var cover=arena.aliens.cover;var best=[Vector2.ZERO,Vector2.ZERO];var score=-1;var spots=0;var useful=0
+	var centre=Vector2(site.arc,site.lateral);var local=cover.rocks.filter(func(r):return maxf(absf(r.p.x-centre.x),absf(r.p.y-centre.y))<1800)
+	for rock in local:
+		for k in 8:
+			var way=Vector2.from_angle(TAU*k/8);var stand=rock.p-way*22;var post=stand+way*55
+			var h=[];for s in 6:h.append(height(stand+way*11*s))
+			if range(1,6).any(func(s):return absf(h[s]-h[s-1])>3.0):continue
+			var n=0
+			for other in local:
+				var d=other.p-stand
+				if d.length()<37 and d.length()>11 and d.normalized().dot(way)>.5:n+=1
+			spots+=1;useful+=int(n>=2)
+			if n>score:score=n;best=[stand,post]
+	print("COVER_SITE ",id," usable rocks ",local.size()," best spot has ",score," at ",best," approaches to a rock with 2+: ",useful," of ",spots)
+	return best
+
+func height(p: Vector2) -> float:return Ring.coordinates(ground(p)).y
 
 func fight(stand: Vector2,post: Vector2,with_cover: bool) -> Dictionary:
 	seed(77)
@@ -106,8 +169,8 @@ func fight(stand: Vector2,post: Vector2,with_cover: bool) -> Dictionary:
 			if was.has(unit) and was[unit]!=out:peeks+=1
 			was[unit]=out
 			var c=Ring.coordinates(unit.global_position)
-			for r in arena.corridor.scenery.plan.rocks:
-				if r.radius>=1.3 and Vector2(c.x,c.z).distance_to(r.p)<r.radius+2.2:rock+=1;break
+			for r in ai.cover.rocks:
+				if Vector2(c.x,c.z).distance_to(r.p)<r.radius+2.2:rock+=1;break
 		if tick in [int(FIGHT*30),int(FIGHT*50)]:
 			# A look from beside the player, then back to the player's eyes.
 			var target=Vector3.ZERO
@@ -118,4 +181,4 @@ func fight(stand: Vector2,post: Vector2,with_cover: bool) -> Dictionary:
 			arena.camera.global_transform=before
 	costs.sort()
 	print("FIGHT_ORDERS ",with_cover," rounds ",costs.size()," median ",costs[costs.size()/2]," p95 ",costs[int(costs.size()*.95)]," top ",costs.slice(-4))
-	return {"units":units.size(),"hidden":float(hidden)/samples,"at_rock":float(rock)/samples,"peeks":peeks,"shots":shots,"worst_ms":worst,"orders_ms":orders,"repeat_ms":costs[-2]/1000.0,"refresh_usec":ai.cover.refresh_usec,"step_usec":ai.cover.step_usec,"path_usec":ai.telemetry().get("path_usec_total",0),"search_usec":squad.search_usec,"lean_usec":squad.lean_usec,"nearest":nearest,"slots":ai.cover.slots.size()}
+	return {"units":units.size(),"hidden":float(hidden)/samples,"at_rock":float(rock)/samples,"peeks":peeks,"shots":shots,"worst_ms":worst,"orders_ms":orders,"repeat_ms":costs[-2]/1000.0,"refresh_usec":ai.cover.refresh_usec,"step_usec":ai.cover.step_usec,"path_usec":ai.telemetry().get("path_usec_total",0),"search_usec":squad.search_usec,"lean_usec":squad.lean_usec,"blind":squad.blind_found,"nearest":nearest,"slots":ai.cover.slots.size()}

@@ -19,6 +19,10 @@ var claimed := {}
 var posts := {}
 var leans := {}
 var leaned := false
+## Cover with no shot from either side, for a target near blind_from.
+var blind: Array[Vector3]=[]
+var blind_from := Vector3.INF
+var blind_found := 0
 var denied := false
 var search_after := {}
 var orders_usec := 0
@@ -33,7 +37,7 @@ var route_target := Vector3.ZERO
 func origin_shifted(delta: Vector3):
 	home-=delta;last_known-=delta;route_target-=delta
 	for unit in posts:posts[unit]-=delta
-	leans.clear()
+	leans.clear();blind.clear()
 	for pair in assault_pairs.pairs:pair.goal-=delta
 	if route:route.origin_shifted(delta)
 func configure_authored(record: Dictionary) -> void:
@@ -83,7 +87,9 @@ func issue_orders() -> void:
 			away=away.normalized().rotated(up,(i-2)*.36)
 			unit.order(unit.global_position+away*22,4.8,"Flee");continue
 		if paired.has(unit):
-			var command=paired[unit];unit.order(command.point,command.speed,command.gait);unit.crouch_order=command.get("crouch",false);continue
+			var command=paired[unit];unit.order(command.point,command.speed,command.gait);unit.crouch_order=command.get("crouch",false)
+			if command.has("arrive"):unit.arrive=command.arrive
+			continue
 		match mode:
 			Mode.PATROL:
 				if authored:
@@ -138,9 +144,16 @@ func fight_from_cover(unit: Node,point: Vector3,radius: float,speed: float) -> v
 	if posts.has(unit):
 		var command=post_order(unit)
 		unit.order(command.point,maxf(command.speed,speed) if command.moving else command.speed,command.gait);unit.crouch_order=command.crouch
+		if command.has("arrive"):unit.arrive=command.arrive
 	else:unit.order(point,speed,"Run");unit.crouch_order=true
+## Hiding where nobody can shoot back is not a position. Try elsewhere until the
+## target has moved enough for the answer to change.
+func is_blind(slot: Vector3) -> bool:
+	if blind_from.distance_squared_to(last_known)>9.0:blind_from=last_known;blind.clear()
+	return blind.any(func(other):return other.distance_squared_to(slot)<.25)
 func post_holds(unit: Node) -> bool:
 	if not posts.has(unit):return false
+	if is_blind(posts[unit]):return false
 	var left: float=posts[unit].distance_to(last_known)
 	if left<7 or (not unit.elite and left>FIRING_RANGE):return false
 	return manager.cover.obscures(posts[unit],last_known,rids())
@@ -153,6 +166,7 @@ func lean_point(unit: Node,slot: Vector3) -> Vector3:
 		leaned=true;var began=Time.get_ticks_usec()
 		known={"slot":slot,"threat":last_known,"out":manager.cover.peek(slot,last_known,rids(),1.7 if unit.elite else 1.05)}
 		leans[unit]=known
+		if known.out==Vector3.INF:blind.append(slot);blind_found+=1
 		lean_usec=maxi(lean_usec,Time.get_ticks_usec()-began)
 	return known.out
 ## Hidden, then out to one side to fire, then back. Members take turns.
@@ -162,8 +176,8 @@ func post_order(unit: Node) -> Dictionary:
 		return {"point":slot,"speed":2.8,"gait":"Run","crouch":false,"moving":true}
 	if (int(clock/2.4)+members.find(unit))%2==0:
 		var out=lean_point(unit,slot)
-		if out!=Vector3.INF:return {"point":out,"speed":2.4,"gait":"Walk","crouch":false,"moving":false}
-	return {"point":slot,"speed":2.4,"gait":"Walk","crouch":true,"moving":false}
+		if out!=Vector3.INF:return {"point":out,"speed":2.4,"gait":"Walk","crouch":false,"moving":false,"arrive":.35}
+	return {"point":slot,"speed":2.4,"gait":"Walk","crouch":true,"moving":false,"arrive":.35}
 ## Next cover for a bounding advance: in reach, not on top of the target. From
 ## open ground a rock just behind counts too; from cover only a closer one does.
 ## Returns INF when there is nothing.
@@ -185,6 +199,7 @@ func find_ahead(unit: Node,point: Vector3) -> Vector3:
 	for i in manager.cover.hiding_from(last_known,FIRING_RANGE):
 		var slot: Vector3=manager.cover.slots[i]
 		if claimed.has(i) or slot.distance_to(from)>REACH:continue
+		if is_blind(slot):continue
 		var left=slot.distance_to(last_known)
 		if left>limit:continue
 		# Never run past the target to reach a rock. Routes follow a 4 m grid
@@ -206,7 +221,7 @@ func cover_near(point: Vector3,threat: Vector3,unit: Node,radius: float) -> Vect
 	for member in members: ids.append(member.get_rid())
 	for i in range(manager.cover.slots.size()):
 		var slot=manager.cover.slots[i];var distance=slot.distance_squared_to(point)
-		if distance>=score or claimed.has(i): continue
+		if distance>=score or claimed.has(i) or is_blind(slot): continue
 		if manager.cover.obscures(slot,threat,ids): best=slot;score=distance;best_index=i
 	if best_index>=0: claimed[best_index]=unit
 	return best

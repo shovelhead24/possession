@@ -107,6 +107,7 @@ func prepare_content() -> void:
 	showcases=preload("res://world/performance_showcases.gd").new();add_child(showcases);showcases.setup(self)
 	showcase_edits=preload("res://world/showcase_sdf_edits.gd").new();add_child(showcase_edits);showcase_edits.setup(self)
 	corridor=preload("res://world/wilderness_corridor.gd").new();add_child(corridor);corridor.setup(self)
+	if aliens:aliens.cover.gather()
 	var phases=[Vector2(.13,.27),Vector2(.41,.08),Vector2(.68,.39),Vector2(.23,.74)]
 	for index in mini(showcases.instances.size(),phases.size()):
 		for child in showcases.instances[index].get_children():

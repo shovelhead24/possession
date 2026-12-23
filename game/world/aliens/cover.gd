@@ -2,10 +2,12 @@
 extends RefCounted
 const Ring=preload("res://world/terrain_drive_ring.gd")
 const FORGE_LIMIT=64
-## Boulders below this do not hide a crouching soldier.
+## Rocks narrower or lower than this do not hide a crouching soldier.
 const BOULDER_RADIUS=1.3
+const BOULDER_HEIGHT=1.3
 const BOULDER_RANGE=110.0
 const POSTS=8
+const CELL=128.0
 var manager: Node
 var slots: Array[Vector3]=[]
 ## Centre of the boulder behind which each slot stands, by slot index.
@@ -16,17 +18,19 @@ var use_boulders=true
 var boulder_posts={}
 var waiting: Array=[]
 var building={}
-## Large boulders only: [index, position]. Filled once.
-var large: Array=[]
-## Boulder centre in ring coordinates. Asking the terrain for a height is slow.
-var centres={}
+## Usable rocks from the corridor and the landscapes:
+## {p: arc and lateral, y: ground height, radius, shape}. Gathered once.
+var rocks: Array=[]
+## Rock indices by 128 m square, so a refresh reads only its neighbours.
+var cells={}
+var gathered=false
 ## Slots that hide someone from one threat, shared by the whole squad.
 var shortlist: Array[int]=[]
 var short_threat=Vector3.INF
 var short_size=-1
 var refresh_usec=0
 var step_usec=0
-var ground_revision=-1
+var ground_revision=""
 
 func refresh() -> void:
 	var began=Time.get_ticks_usec()
@@ -55,46 +59,71 @@ func add_forge_slots() -> void:
 			if not ground.is_empty() and manager.clear_body(ground.position,1.3): slots.append(ground.position)
 			if slots.size()>=FORGE_LIMIT: return
 
-func scenery() -> Node:
+func gather() -> void:
+	gathered=true;rocks.clear();cells.clear();boulder_posts.clear()
 	var corridor=manager.arena.get("corridor")
-	return corridor.scenery if is_instance_valid(corridor) else null
+	if is_instance_valid(corridor) and is_instance_valid(corridor.scenery):
+		var land=corridor.scenery.land
+		for rock in corridor.scenery.plan.rocks:
+			if rock.radius>=BOULDER_RADIUS:add_rock(rock.p,land.surface_height(rock.p),rock.radius,rock.get("collision"))
+	var showcases=manager.arena.get("showcases")
+	if not is_instance_valid(showcases):return
+	for landscape in showcases.instances:
+		for body in landscape.get_children():
+			if not body is StaticBody3D or body.collision_layer!=2:continue
+			for shape in body.get_children():
+				if not shape is CollisionShape3D or not shape.shape is SphereShape3D:continue
+				# Unit spheres scaled into boulders and half buried. The visible
+				# half decides, not the collider.
+				var size: Vector3=shape.global_basis.get_scale()
+				if size.y*.5<BOULDER_HEIGHT or minf(size.x,size.z)*.5<BOULDER_RADIUS:continue
+				var c=Ring.coordinates(shape.global_position)
+				add_rock(Vector2(c.x,c.z),c.y,maxf(size.x,size.z)*.5,shape)
+
+func add_rock(p: Vector2,y: float,radius: float,shape: Variant) -> void:
+	var cell=Vector2i((p/CELL).floor())
+	if not cells.has(cell):cells[cell]=[]
+	cells[cell].append(rocks.size());rocks.append({"p":p,"y":y,"radius":radius,"shape":shape})
+
+## False once a crater or sculpting has removed the rock.
+func stands(rock: Dictionary) -> bool:
+	return is_instance_valid(rock.shape) and not rock.shape.disabled
+
+func centre_of(rock: Dictionary) -> Vector3:return Ring.point(rock.p.x,rock.y,rock.p.y)
+
+func edit_stamp() -> String:
+	var stamp=str(manager.arena.destruction.applied_revision);var edits=manager.arena.get("showcase_edits")
+	if is_instance_valid(edits):stamp+=":%d:%d"%[edits.cuts.size(),edits.hidden_shapes.size()]
+	return stamp
 
 func add_boulder_slots() -> void:
 	waiting.clear();building={}
-	var source=scenery()
-	if not is_instance_valid(source):return
-	if ground_revision!=manager.arena.destruction.applied_revision:
-		ground_revision=manager.arena.destruction.applied_revision;boulder_posts.clear();building={}
-	var c=Ring.coordinates(manager.arena.camera.global_position);var eye=Vector2(c.x,c.z)
-	if large.is_empty():
-		for i in source.plan.rocks.size():
-			if source.plan.rocks[i].radius>=BOULDER_RADIUS:large.append([i,source.plan.rocks[i].p])
-	for entry in large:
-		if eye.distance_squared_to(entry[1])>BOULDER_RANGE*BOULDER_RANGE:continue
-		var i: int=entry[0]
-		if not boulder_posts.has(i):waiting.append(i);continue
-		var centre=centre_of(source,i)
-		for at in boulder_posts[i]:shields[slots.size()]=centre;slots.append(Ring.point(at.x,at.y,at.z))
-	waiting.sort_custom(func(a,b):return eye.distance_squared_to(source.plan.rocks[a].p)<eye.distance_squared_to(source.plan.rocks[b].p))
+	if not gathered:gather()
+	if rocks.is_empty():return
+	var stamp=edit_stamp()
+	if ground_revision!=stamp:ground_revision=stamp;boulder_posts.clear()
+	var c=Ring.coordinates(manager.arena.camera.global_position);var eye=Vector2(c.x,c.z);var home=Vector2i((eye/CELL).floor())
+	for x in range(-1,2):
+		for z in range(-1,2):
+			for i in cells.get(home+Vector2i(x,z),[]):
+				var rock=rocks[i]
+				if eye.distance_squared_to(rock.p)>BOULDER_RANGE*BOULDER_RANGE:continue
+				if not boulder_posts.has(i):waiting.append(i);continue
+				var centre=centre_of(rock)
+				for at in boulder_posts[i]:shields[slots.size()]=centre;slots.append(Ring.point(at.x,at.y,at.z))
+	waiting.sort_custom(func(a,b):return eye.distance_squared_to(rocks[a].p)<eye.distance_squared_to(rocks[b].p))
 
 func step() -> void:
 	if waiting.is_empty() or not use_boulders:return
 	var began=Time.get_ticks_usec();survey();step_usec=maxi(step_usec,Time.get_ticks_usec()-began)
 
-## One side of one boulder per physics tick, so new ground never stalls a frame.
-func centre_of(source: Node,index: int) -> Vector3:
-	if not centres.has(index):
-		var p: Vector2=source.plan.rocks[index].p;centres[index]=Vector3(p.x,source.land.surface_height(p),p.y)
-	var at: Vector3=centres[index];return Ring.point(at.x,at.y,at.z)
-
+## One side of one rock per physics tick, so new ground never stalls a frame.
 func survey() -> void:
-	var source=scenery()
-	if not is_instance_valid(source):waiting.clear();return
-	var i: int=waiting[0];var rock=source.plan.rocks[i]
-	var centre=centre_of(source,i)
+	var i: int=waiting[0];var rock=rocks[i]
+	var centre=centre_of(rock)
 	if building.get("rock",-1)!=i:building={"rock":i,"next":0,"posts":[]}
 	if not manager.arena.streamer.ready_at(centre):waiting.pop_front();return
-	if source.rock_stands(i):
+	if stands(rock):
 		var angle=TAU*building.next/POSTS
 		for gap in [.6,1.0]:
 			var out=Vector2(cos(angle),sin(angle))*(rock.radius+gap)
@@ -124,7 +153,7 @@ func peek(slot: Vector3, threat: Vector3, ids: Array[RID], eye: float) -> Vector
 	var up=Ring.up_at(slot);var toward=(threat-slot).slide(up)
 	if toward.length()<.1:return Vector3.INF
 	var across=toward.normalized().cross(up)
-	for distance in [1.2,2.0,2.8,3.6,4.4]:
+	for distance in [1.2,2.0,2.8,3.6,4.4,5.2]:
 		for side in [1.0,-1.0]:
 			# Sight first: it is far cheaper than finding the ground.
 			var spot=slot+across*side*distance

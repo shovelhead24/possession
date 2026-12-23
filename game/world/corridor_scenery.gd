@@ -67,11 +67,6 @@ func add_trees(items: Array) -> void:
 	cluster.body=solid(trunks);cluster.body.add_to_group("trex_passable_tree",true)
 	mix.tree_clusters.append(cluster);mix.build_cluster(cluster);clusters.append(cluster)
 
-## False once a crater or sculpting has removed the boulder.
-func rock_stands(index: int) -> bool:
-	var shape: CollisionShape3D=plan.rocks[index].get("collision")
-	return is_instance_valid(shape) and not shape.disabled
-
 func add_rocks(items: Array) -> void:
 	for shape_index in shapes.size():
 		var poses := [];var hulls := [];var members := []
