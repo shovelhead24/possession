@@ -1,3 +1,4 @@
+# see .decisions/combat.md#squads-hold-working-cover
 extends RefCounted
 const Ring=preload("res://world/terrain_drive_ring.gd")
 const FORGE_LIMIT=64

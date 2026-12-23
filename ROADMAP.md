@@ -12,9 +12,13 @@ Repeat loads reuse edited terrain columns. Tree updates avoid unrelated groups. 
 
 **Lead — World.** The [two tested Millstreet crossings](docs/handovers/2026-12-10-regional-terrain-crossings.md) are solved for now. Use the 1.2 km autumn–alpine gap as a study in adding authored-quality landforms to coarse data. Drive both ways, deform the ground, leave and return. Verify saved edits and bounded memory. Check the ring wrap separately.
 
+**Progress, on `terrain-generation`.** The [corridor](docs/handovers/2026-12-23-corridor.md) crosses the gap by ridge or gully, and scripted drives pass both ways. A crater and its undo work there in memory. Still open: sculpt and save in the corridor, leave and return, and measure memory over a long session. Its [frame rate cost](docs/handovers/2026-12-23-corridor-scenery.md) needs a decision before merging.
+
 ## 3. Prove a readable fight
 
 **Lead — Combat.** Start on an existing landscape. A squad, vehicle and intervening cover are sufficient. Add one predator, then two. Check who can see and damage whom, navigation after a crater, driver control and contact across a whole animation. Preserve a minimal failing fixture and retest the real encounter. This can proceed alongside the corridor once baseline capture works.
+
+**Progress, on `terrain-generation`.** Squads [use the corridor boulders as cover](docs/handovers/2026-12-23-corridor-cover.md), and the player approved the gully fight. Still open: a measured fight against a moving, shooting player, two squads at once, vehicles, predators, and cover from the rocks inside the landscapes.
 
 Exit when a player can predict a response, exploit it and enjoy repeating the fight with another approach. A technical pass cannot establish enjoyment.
 

@@ -22,6 +22,12 @@ A separate checkout restored the history, 35 LFS files and 296 terrain inputs. G
 
 The first two [regional crossings](docs/handovers/2026-12-10-regional-terrain-crossings.md) passed isolated Warthog runs at lateral 220 m. The player considers these seams solved for now. Keep the tests for regressions. The [autumn baseline](docs/handovers/2026-12-10-forest-performance.md) covers a stationary view, two driving routes and live combat on foot and in a vehicle. Repeat loading and CPU time for tree detail changes improved. The [shader coverage investigation](docs/handovers/2026-12-10-ridge-hitch.md#shader-coverage) extends the ridge fix to landscape, weapons, lighting and weather. Compatibility prepares material samples before the briefing. Check the first launch separately from a repeat. Keep the 1366×768 drive and combat tests for regressions. [Roadmap](ROADMAP.md) · [Test safety and scenarios](docs/engineering/validation.md)
 
+## On a branch, not merged
+
+`terrain-generation` (23 December 2026) fills the autumn–alpine gap with a drivable [corridor](docs/handovers/2026-12-23-corridor.md): a bare ridge, a sheltered gully, [trees and boulders](docs/handovers/2026-12-23-corridor-scenery.md), and squads that [fight from the boulders](docs/handovers/2026-12-23-corridor-cover.md). The player [approved the gully fight](docs/handovers/2026-12-23-corridor-cover-approval.md). Player saves and the four landscapes are unchanged.
+
+**Cost to weigh before merging:** on the i5-10210U with Intel UHD, adding trees and boulders took the scripted drives from 47 to 38 fps in the gully and from 49 to 44 on the ridge. These are single runs against the bare corridor. The corridor has not been compared with `main`. The saved layout has no enemies in the corridor.
+
 ## Continuing a session
 
 Run `python -B tools/departments.py start` in the project root for the newest handover, unfinished work and reviews due. Use the [maintenance guide](docs/engineering/departments.md) for recording a change. The repository holds the record across sessions.
