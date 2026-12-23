@@ -30,6 +30,8 @@ func origin_shifted(delta: Vector3):
 	if navigation:navigation.invalidate()
 	if cover:
 		for i in cover.slots.size():cover.slots[i]-=delta
+		cover.short_size=-1
+		for i in cover.shields:cover.shields[i]-=delta
 var physics_usec := 0
 var stream_enabled := true
 var initialized := false
@@ -186,6 +188,7 @@ func _physics_process(delta: float) -> void:
 		if stream_enabled: stream_squads()
 		if rex_enabled and not rex_defeated and not is_instance_valid(trex): spawn_rex()
 	if cover_clock<=0: cover_clock=3;cover.refresh()
+	cover.step()
 	navigation.step()
 	for entry in corpses:
 		if not is_instance_valid(entry.unit): continue

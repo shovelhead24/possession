@@ -79,8 +79,25 @@ func path(start: Vector3, end: Vector3, variation: int=0) -> Array[Vector3]:
 		var change=end-previous;var up=Ring.up_at(end)
 		if absf(change.dot(up))<=maxf(0.05,change.slide(up).length()) and manager.clear_body(end,1.95):
 			result.append(end)
+	# A boulder can fill the 4 m goal cell while the spot beside it is free.
+	# Take the last few metres directly when nothing stands in between.
+	elif bc!=end_cell and end_cell==requested_end and absi(bc.x-end_cell.x)<=1 and absi(bc.y-end_cell.y)<=1 and (ac==bc or (not result.is_empty() and result[-1]==entry.points[bc])):
+		if manager.clear_body(end,1.95):
+			for via in [start if result.is_empty() else result[-1],start]:
+				if clear_walk(via,end):
+					if via==start:result.clear()
+					result.append(end);break
 	if result.is_empty(): result.append(start)
 	return result
+func clear_walk(from: Vector3, to: Vector3) -> bool:
+	if from.distance_to(to)>9:return false
+	var up=Ring.up_at(to);var change=to-from
+	if absf(change.dot(up))>change.slide(up).length():return false
+	var across=change.slide(up).normalized().cross(up)*.45
+	for side in [-1.0,1.0]:
+		var ray=PhysicsRayQueryParameters3D.create(from+up*.7+across*side,to+up*.7+across*side,7);ray.exclude=manager.all_rids()
+		if not manager.get_world_3d().direct_space_state.intersect_ray(ray).is_empty():return false
+	return true
 func open_cell(entry: Dictionary, cell: Vector2i) -> Vector2i:
 	if entry.points.has(cell): return cell
 	for radius in range(1,5):

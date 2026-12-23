@@ -1,7 +1,7 @@
 {
   "title": "Possession",
-  "iteration": "2026-12-23 / Corridor trees and rocks",
-  "goal": "Cross from autumn (arc 12,400, lateral 7,750) to alpine (arc 13,600, lateral 9,725). Use the gully rocks as cover on foot, then drive the bare ridge. Does the gully feel safer? Is there enough room to drive?",
-  "changes": "The corridor now has groves that thin out towards alpine, and boulders beside the gully. Rocks and trunks are solid. Craters clear them and undo restores them. No enemies are placed there yet.",
+  "iteration": "2026-12-23 / Enemies use boulder cover",
+  "goal": "Fight a squad in the gully on foot (route from arc 12,400, lateral 7,750). Watch them run from boulder to boulder, lean out to fire and duck back. Is it a better fight? Do they press you enough, or hide too much?",
+  "changes": "Squads now use corridor boulders as cover. One soldier moves while the partner fires from behind a rock. They hold cover that works instead of running past it. The gully has more boulders, still clear of the driving line.",
   "controls": "Enter begins play. E enters or exits a vehicle. Use WASD to move, Space to brake and C to switch cameras.\nOn foot, use Q to cycle weapons, left click to fire and R to reload.\nCtrl+F4 opens landscape viewpoints and graphics settings. F8 starts or stops diagnostics."
 }

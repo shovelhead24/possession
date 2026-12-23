@@ -67,9 +67,14 @@ func add_trees(items: Array) -> void:
 	cluster.body=solid(trunks);cluster.body.add_to_group("trex_passable_tree",true)
 	mix.tree_clusters.append(cluster);mix.build_cluster(cluster);clusters.append(cluster)
 
+## False once a crater or sculpting has removed the boulder.
+func rock_stands(index: int) -> bool:
+	var shape: CollisionShape3D=plan.rocks[index].get("collision")
+	return is_instance_valid(shape) and not shape.disabled
+
 func add_rocks(items: Array) -> void:
 	for shape_index in shapes.size():
-		var poses := [];var hulls := []
+		var poses := [];var hulls := [];var members := []
 		var box := AABB()
 		for item in items:
 			if item.shape!=shape_index: continue
@@ -79,6 +84,7 @@ func add_rocks(items: Array) -> void:
 			for i in points.size(): points[i]*=item.radius
 			hull.points=points;hulls.append([hull,pose])
 			box=AABB(pose.origin,Vector3.ZERO) if poses.is_empty() else box.expand(pose.origin)
+			members.append(item)
 			poses.append(Transform3D(pose.basis.scaled(Vector3.ONE*item.radius),pose.origin))
 		if poses.is_empty(): continue
 		var draw := MultiMeshInstance3D.new();draw.name="CorridorRocks"
@@ -89,6 +95,7 @@ func add_rocks(items: Array) -> void:
 		draw.visibility_range_end=ROCK_VIEW
 		holder.add_child(draw)
 		rock_batches.append({"node":draw,"poses":poses,"bounds":box,"shape":shape_index,"near":false,"body":solid(hulls)})
+		for i in members.size(): members[i].collision=rock_batches[-1].body.get_child(i)
 
 func _process(delta: float) -> void:
 	clock-=delta

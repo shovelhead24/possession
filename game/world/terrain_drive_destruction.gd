@@ -247,7 +247,7 @@ func _process(_delta: float) -> void:
 		var arrays := [];arrays.resize(Mesh.ARRAY_MAX)
 		arrays[Mesh.ARRAY_VERTEX]=data.vertices;arrays[Mesh.ARRAY_NORMAL]=data.normals;arrays[Mesh.ARRAY_INDEX]=data.indices
 		var mesh := ArrayMesh.new();mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays,[],data.render_lods)
-		var visual := MeshInstance3D.new();visual.mesh=mesh;visual.material_override=arena.ground_material(data.key)
+		var visual := MeshInstance3D.new();visual.mesh=mesh;visual.material_override=arena.ground_material(data.key) if arena.has_method("ground_material") else arena.material
 		visual.position=-Ring.offset()
 		visual.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF;visual.hide();arena.add_child(visual)
 		last_mesh_ms+=(Time.get_ticks_usec()-phase_started)/1000.0

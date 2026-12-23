@@ -62,7 +62,8 @@ func outcrop(land: RefCounted, p: Vector2, radius: float, a: int, b: int) -> voi
 func build(land: RefCounted) -> void:
 	trees.clear();rocks.clear();occupied.clear()
 	var length := Terrain.ROUTE_START.distance_to(Terrain.ROUTE_END)
-	# Gully: cover on alternating sides, close enough to dash between.
+	# Gully: cover on both sides, close enough to dash between. A squad needs two
+	# or more usable rocks within rifle range, so few gaps are left.
 	var step := 0
 	var along := 60.0
 	while along<length-60.0:
@@ -70,7 +71,7 @@ func build(land: RefCounted) -> void:
 			var here := Terrain.route(along/length,-1.0)
 			var forward := (Terrain.route((along+4.0)/length,-1.0)-here).normalized()
 			var main: bool=(step%2==0)==(side>0.0)
-			if main or hash01(step,int(side),50)<0.35:
+			if main or hash01(step,int(side),50)<0.85:
 				var radius := lerpf(1.7,2.9,hash01(step,int(side),51))
 				var offset := LANE+radius+lerpf(0.5,6.0,hash01(step,int(side),52))
 				outcrop(land,here+forward*lerpf(-6.0,6.0,hash01(step,int(side),53))+Vector2(forward.y,-forward.x)*side*offset,radius,step,int(side)+7)

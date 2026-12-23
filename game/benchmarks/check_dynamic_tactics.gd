@@ -15,7 +15,10 @@ class Unit extends CharacterBody3D:
 class Manager extends Node:
 	var squads=[]
 	var arena={"destruction":{"applied_revision":0},"forge":{"store":{"revision":0}},"painted_trees":{"store":{"records":[],"current":0}}}
-	var cover={"slots":[]}
+	class Cover extends RefCounted:
+		var slots=[]
+		func hiding_from(_threat,_reach): return []
+	var cover=Cover.new()
 	func ground(p): return {"position":p}
 	func clear_body(_p,_h): return true
 func _initialize(): run.call_deferred()
