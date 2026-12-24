@@ -22,6 +22,8 @@ The player chose enemy weapons, tactics and vehicles as the next focus. [Enemy w
 
 World supplies surface changes. Operations retains encounter outcomes. Characters and Combat depend on stable attack targets. QA records the actual target and visible cue.
 
+Friendly soldiers do not use squad tactics. [friendly_soldier.gd](../../game/world/friendly_soldier.gd) follows the player and shoots what it can see. [warthog_driver.gd](../../game/world/warthog_driver.gd) picks the most open heading near the one it wants, from short ground and wall probes. Enemies choose the nearer of the player, a soldier on foot and a vehicle soldiers hold. [Rules](../../.decisions/combat.md)
+
 ## Maintenance
 
 Track the decision the actor made and what it could perceive at that moment. Record candidate count, scan interval, invalidation event and time to the first useful route. Keep empty searches and crowded encounters separate in performance reports.

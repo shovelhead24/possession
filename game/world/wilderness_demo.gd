@@ -12,6 +12,7 @@ var corridor: Node
 var valley: Node
 var landscape_boulders: Node
 var game_menu: Node
+var friendlies: Node3D
 ## True while the menu is up. Fights, weapons and vehicles wait for it.
 var menu_open: bool:
 	get: return game_menu!=null and cloud_review.dialog.visible
@@ -42,8 +43,16 @@ func _ready() -> void:
 	loading.free();loading=Loading.new()
 	loading.brief_path="res://world/wilderness_demo_brief.json"
 	add_child(loading)
+## Half a metre keeps the far side of the ring in front of the sky, but it also
+## slices the cab, the wheel and any wall beside the player. The far side is
+## straight overhead, so the short cutoff is safe until the view tilts up to it.
+func near_cutoff() -> float:
+	if not (on_foot.active or vehicle_kit.driving) or cloud_review.viewpoints.active or editor.opened: return .5
+	var lift := asin(clampf((-camera.global_basis.z).dot(Ring.up_at(camera.global_position)),-1,1))
+	return .2 if rad_to_deg(lift)+camera.fov*.5<64.0 else .5
 func _process(delta: float) -> void:
 	super._process(delta)
+	if ready_to_play: camera.near=near_cutoff()
 	if ready_to_play and hud_refresh_due:
 		hud.text=hud.text.replace("SKY DEMO /","POSSESSION /")
 		var lines=hud.text.split("\n")
@@ -121,6 +130,7 @@ func prepare_content() -> void:
 	valley=preload("res://world/wilderness_valley.gd").new();add_child(valley);valley.setup(self)
 	if aliens:
 		aliens.cover.gather()
+		friendlies=preload("res://world/friendly_squad.gd").new();friendlies.name="Friendlies";add_child(friendlies);await friendlies.setup(self)
 		var warning=preload("res://world/rocket_warning.gd").new();warning.name="RocketWarning";add_child(warning);warning.setup(self)
 		if corridor.terrain:
 			var gully=preload("res://world/gully_fight.gd").new();gully.name="GullyFight";add_child(gully);gully.setup(self)

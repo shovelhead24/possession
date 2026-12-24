@@ -26,25 +26,27 @@ var crouch_clip: StringName
 var crouch := .5
 var rotor: Node3D
 var samples: Node3D
+## Of the vehicle, against the 4.8 m Warthog these numbers were measured on.
+var size := 1.0
 
 func setup(owner_kit: Node, vehicle: Node3D, model: Node3D) -> void:
 	kit=owner_kit;body=vehicle;rng.randomize()
 	var gun=model.find_child("Gun",true,false) as Node3D
 	if not gun: push_error("Warthog turret mesh missing");return
 	var box: AABB=body.global_transform.affine_inverse()*gun.get_parent().global_transform*kit.bounds(gun)
-	yaw=Node3D.new();add_child(yaw);yaw.position=Vector3(.04,box.position.y,1.19)
-	pitch=Node3D.new();yaw.add_child(pitch);pitch.position=Vector3(0,1.75-box.position.y,-.52)
+	yaw=Node3D.new();add_child(yaw);yaw.position=Vector3(.04*size,box.position.y,1.19*size)
+	pitch=Node3D.new();yaw.add_child(pitch);pitch.position=Vector3(0,1.75*size-box.position.y,-.52*size)
 	gun.reparent(yaw,true)
 	# Keep the pedestal planted; only the upper receiver, grips and barrels elevate.
 	for part in gun.get_children():
 		var part_box: AABB=body.global_transform.affine_inverse()*part.get_parent().global_transform*kit.bounds(part)
-		if part_box.position.y>1.67: part.reparent(pitch,true)
-	rotor=Node3D.new();pitch.add_child(rotor);rotor.position=Vector3(0,.25,-.5)
+		if part_box.position.y>1.67*size: part.reparent(pitch,true)
+	rotor=Node3D.new();pitch.add_child(rotor);rotor.position=Vector3(0,.25,-.5)*size
 	for part in pitch.get_children():
 		if String(part.name) in ["pCylinder9","pCylinder11","pCylinder10","pCylinder7","pCylinder6"]: part.reparent(rotor,true)
 	muzzle=Node3D.new();pitch.add_child(muzzle)
-	muzzle.position=Vector3(0,.25,box.position.z-.67-.05)
-	gunner=kit.imported("res://../prototypes/first-operation/gunner.glb");yaw.add_child(gunner);gunner.rotation.y=PI;gunner.position=Vector3(0,.85-box.position.y,.45)
+	muzzle.position=Vector3(0,.25*size,box.position.z-.67*size-.05)
+	gunner=kit.imported("res://../prototypes/first-operation/gunner.glb");yaw.add_child(gunner);gunner.rotation.y=PI;gunner.position=Vector3(0,.85*size-box.position.y,.45*size)
 	for node in gunner.find_children("*","AnimationPlayer",true,false): pose_player=node
 	if pose_player:
 		for clip in pose_player.get_animation_list():

@@ -275,6 +275,7 @@ func spawn_rex() -> void:
 
 func enemy_target(unit: Node3D) -> Node3D:
 	var player=target()
+	if arena.get("friendlies"): player=arena.friendlies.nearest_target(unit,player)
 	for rex in get_tree().get_nodes_in_group("tyrants"):
 		if rex.health>0 and rex.global_position.distance_to(unit.global_position)<90:
 			if not is_instance_valid(player) or rex.global_position.distance_squared_to(unit.global_position)<player.global_position.distance_squared_to(unit.global_position): player=rex

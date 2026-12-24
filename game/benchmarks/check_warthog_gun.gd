@@ -38,6 +38,8 @@ func run() -> void:
 	while not tour.player_start.startup_checked or tour.player_start.restoring: await process_frame
 	arena.ai_debug.enabled=false
 	var gully=arena.find_children("*","Node",true,false).filter(func(n): return n.get_script() and n.get_script().resource_path.ends_with("gully_fight.gd"))[0]
+	# The gun and the seats alone; check_friendly_soldiers.gd covers the crew.
+	arena.friendlies.set_wanted(0)
 	var began=Time.get_ticks_usec()
 	gully.start(true,true)
 	while gully.preparing: await process_frame
@@ -99,7 +101,7 @@ func run() -> void:
 	arena.game_menu.dialog.hide();await frames(3);check(Input.mouse_mode==Input.MOUSE_MODE_CAPTURED,"closing it gives the gun back")
 	await mouse(MOUSE_BUTTON_LEFT,false);await ticks(5);shots=gun.shots;await ticks(30);check(gun.shots==shots,"letting go stops it")
 	gully.clear();await ticks(3)
-	await press(KEY_G);check(kit.driving and not kit.gunning and Input.mouse_mode==Input.MOUSE_MODE_VISIBLE,"G moves to the driver's seat")
+	await press(KEY_G);check(kit.driving and not kit.gunning and Input.mouse_mode==Input.MOUSE_MODE_CAPTURED,"G moves to the driver's seat")
 	kit.test_controls=true;kit.test_throttle=1.0;await ticks(60);check(kit.car.linear_velocity.length()>1,"and it drives");kit.test_controls=false
 	await press(KEY_G);check(kit.gunning,"G goes back to the gun")
 	for i in 300:

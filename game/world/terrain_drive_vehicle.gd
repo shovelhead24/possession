@@ -2,6 +2,11 @@ extends Node
 ## Same source preparation, Wishbone controller, saved tuning and cameras as workshop.
 const Ring = preload("res://world/terrain_drive_ring.gd")
 const START_POINT := Vector2(100,220)
+## Bumper to bumper. Seats, gun, wheels and collision follow; 4.8 m was too small for a 1.75 m soldier.
+const LENGTH := 5.4
+const SIZE := LENGTH/4.8
+const SEAT := Vector3(-.52,.92,-.08)*SIZE
+const WHEEL := Vector3(-.41,1.4,-.445)*SIZE
 var arena: Node3D
 var car: RigidBody3D
 var vehicles: Array=[]
@@ -39,7 +44,7 @@ var saved_values := {}
 var freeze_ticks := 0
 var brake_ticks := 0
 var limited_ticks := 0
-var seat_position := Vector3(-.52,.92,-.08)
+var seat_position := SEAT
 
 func setup(owner_arena: Node3D) -> void:
 	arena=owner_arena;process_physics_priority=-50
@@ -50,16 +55,16 @@ func setup(owner_arena: Node3D) -> void:
 	var bounds: AABB=importer.model_bounds(model)
 	if bounds.size.x>bounds.size.z: model.rotate_y(-PI/2)
 	model.rotate_y(PI);bounds=importer.model_bounds(model)
-	model.scale*=4.8/maxf(bounds.size.x,bounds.size.z);bounds=importer.model_bounds(model)
+	model.scale*=LENGTH/maxf(bounds.size.x,bounds.size.z);bounds=importer.model_bounds(model)
 	model.position-=Vector3(bounds.get_center().x,bounds.position.y,bounds.get_center().z)
 	car=preload("res://world/wishbone_vehicle.gd").new();car.name="Warthog"
 	car.collision_layer=2;car.collision_mask=3;arena.add_child(car)
 	car.set_stream_ready(false);car.recovery_floor=-INF
 	car.add_child(model);bounds=importer.model_bounds(model)
 	var collision := CollisionShape3D.new();var box := BoxShape3D.new()
-	box.size=Vector3(bounds.size.x*.82,.76,4.8*.92);collision.shape=box;collision.position.y=.85;car.add_child(collision)
+	box.size=Vector3(bounds.size.x*.82,.76*SIZE,LENGTH*.92);collision.shape=box;collision.position.y=.85*SIZE;car.add_child(collision)
 	preload("res://world/warthog_finish.gd").finish(model,Callable(importer,"model_bounds"))
-	car.track_extension=.18;car.wheel_mount_raise=.14;car.center_of_mass.y=.48
+	car.track_extension=.18;car.wheel_mount_raise=.14;car.center_of_mass.y=.48*SIZE
 	# Cache the finished source before setup reparents wheels into the suspension.
 	for child in model.find_children("*","",true,false): child.owner=model
 	actor_template=PackedScene.new();actor_template.pack(model)
@@ -67,12 +72,14 @@ func setup(owner_arena: Node3D) -> void:
 	car.add_child(preload("res://world/vehicle_audio.gd").new())
 	car.add_child(preload("res://world/wheel_dirt.gd").new())
 	preload("res://world/vehicle_headlights.gd").new().setup(arena,car,model)
-	driver_model=importer.import_source(ProjectSettings.globalize_path("res://../prototypes/first-operation/seated_driver.glb").simplify_path())
-	if driver_model:
-		driver_base_scale=driver_model.scale
-		car.add_child(driver_model);driver_model.rotation.y=PI;driver_model.position=seat_position-Vector3(0,.98,0)
 	if arena.has_method("performance_features"):
 		gunner_model=importer.import_source(ProjectSettings.globalize_path("res://../prototypes/first-operation/gunner.glb").simplify_path())
+		if gunner_model: driver_model=figure();car.add_child(driver_model);driver_model.drive(car.to_global(WHEEL),car.global_basis.x)
+	else:
+		driver_model=importer.import_source(ProjectSettings.globalize_path("res://../prototypes/first-operation/seated_driver.glb").simplify_path())
+		if driver_model: car.add_child(driver_model);driver_model.rotation.y=PI
+	if driver_model: driver_base_scale=driver_model.scale;driver_model.position=seat_position-Vector3(0,.98*driver_base_scale.y,0)
+	if arena.has_method("performance_features"):
 		preload("res://world/turret_audio.gd").preload_bank()
 	importer.contact_debug.free();importer.free()
 	vehicles.append(car)
@@ -116,6 +123,11 @@ func place(point: Vector2, yaw: float) -> bool:
 	relocating=false
 	return true
 
+func figure() -> Node3D:
+	var made: Node3D=preload("res://world/soldier_figure.gd").new();add_child(made);made.setup(gunner_model.duplicate());remove_child(made);return made
+
+func friends() -> Node: return arena.get("friendlies")
+
 func has_gun(vehicle: Node) -> bool:
 	return gunner_model!=null and not vehicle.has_meta("vehicle_kind") and not vehicle.has_method("fire_cannon")
 
@@ -127,18 +139,21 @@ func fit_gun(vehicle: RigidBody3D) -> bool:
 	var id := vehicle.get_instance_id()
 	if turrets.has(id): return true
 	var gun: Node3D=preload("res://world/wilderness_turret.gd").new();vehicle.add_child(gun)
-	if not gun.fit(self,vehicle,gunner_model.duplicate()): gun.queue_free();return false
+	if not gun.fit(self,vehicle,figure()): gun.queue_free();return false
 	turrets[id]=gun;gun.tree_exiting.connect(func(): turrets.erase(id))
 	return true
 
 func take_gun() -> bool:
 	if not fit_gun(car): return false
+	if friends(): friends().make_room(car,"gun","drive" if driving and not gunning and friends().occupant(car,"drive")==null else "")
 	manning=true;driver_look=Vector2.ZERO
 	if driver_model: driver_model.hide()
 	Input.mouse_mode=Input.MOUSE_MODE_CAPTURED;return true
 
 func swap_seat() -> bool:
-	if gunning: manning=false;driver_look=Vector2.ZERO;Input.mouse_mode=Input.MOUSE_MODE_VISIBLE;return true
+	if gunning:
+		if friends(): friends().make_room(car,"drive","gun")
+		manning=false;driver_look=Vector2.ZERO;return true
 	return take_gun()
 
 var look_speed := 1.0
@@ -156,6 +171,8 @@ func handle_input(event: InputEvent) -> bool:
 			Input.mouse_mode=Input.MOUSE_MODE_VISIBLE
 			return true
 		if event.keycode==KEY_G and driving: return swap_seat()
+		if event.keycode==KEY_X and driving and friends(): friends().horn(car);return true
+		if event.keycode==KEY_SPACE and gunning and friends() and friends().occupant(car,"drive"): friends().driver.hold=not friends().driver.hold;return true
 		if event.keycode==KEY_H and driving and car.has_node("Headlights"): car.get_node("Headlights").toggle();return true
 		if event.keycode==KEY_C and driving: menu.set_camera_mode(1-int(menu.settings.camera_mode));return true
 		if event.keycode==KEY_HOME: driver_look=Vector2.ZERO;return true
@@ -171,7 +188,9 @@ func handle_input(event: InputEvent) -> bool:
 			turn_gun(event.relative*Vector2(.0025,.0025*look_flip)*look_speed);return true
 		return false
 	if driving and event is InputEventMouseButton and event.button_index==MOUSE_BUTTON_RIGHT:
-		Input.mouse_mode=Input.MOUSE_MODE_CAPTURED if event.pressed else Input.MOUSE_MODE_VISIBLE;return true
+		# The game menu hides the pointer for the whole drive; looking needs no button.
+		if not arena.get("game_menu"): Input.mouse_mode=Input.MOUSE_MODE_CAPTURED if event.pressed else Input.MOUSE_MODE_VISIBLE
+		return true
 	if driving and event is InputEventMouseMotion and Input.mouse_mode==Input.MOUSE_MODE_CAPTURED:
 		driver_look.x=wrapf(driver_look.x-event.relative.x*.003*look_speed,-PI,PI) if car.has_method("fire_cannon") else clampf(driver_look.x-event.relative.x*.003*look_speed,-1.6,1.6)
 		driver_look.y=clampf(driver_look.y-event.relative.y*.003*look_speed*look_flip,-.7,.5)
@@ -276,6 +295,8 @@ func _physics_process(delta: float) -> void:
 		if test_controls: car.set_controls(test_throttle,test_steer,test_brake)
 		elif arena.get("controller") and arena.controller.using_controller: arena.controller.drive(car)
 		else: car.driver_controls(Input.is_physical_key_pressed(KEY_W),Input.is_physical_key_pressed(KEY_S),Input.is_physical_key_pressed(KEY_SPACE),float(Input.is_physical_key_pressed(KEY_A))-float(Input.is_physical_key_pressed(KEY_D)))
+	elif gunning and friends() and friends().occupant(car,"drive") and not menu.opened and arena.loading.dismissed and not car.streaming_suspended and not arena.aliens.defeated:
+		car.controlled=true;friends().driver.drive(car,delta)
 	else: car.balanced_braking=false;car.set_controls(0,0,true)
 	freeze_ticks+=int(car.streaming_suspended);brake_ticks+=int(car.stream_braking);limited_ticks+=int(car.stream_drive_scale<.999)
 
@@ -287,8 +308,8 @@ func create_authored_vehicle(pose: Transform3D) -> RigidBody3D:
 	var importer=preload("res://world/arena_live_content.gd").new()
 	var bounds=importer.model_bounds(model)
 	var collision=CollisionShape3D.new();var box=BoxShape3D.new()
-	box.size=Vector3(bounds.size.x*.82,.76,4.8*.92);collision.shape=box;collision.position.y=.85;vehicle.add_child(collision)
-	vehicle.track_extension=.18;vehicle.wheel_mount_raise=.14;vehicle.center_of_mass.y=.48
+	box.size=Vector3(bounds.size.x*.82,.76*SIZE,LENGTH*.92);collision.shape=box;collision.position.y=.85*SIZE;vehicle.add_child(collision)
+	vehicle.track_extension=.18;vehicle.wheel_mount_raise=.14;vehicle.center_of_mass.y=.48*SIZE
 	vehicle.setup(model,Callable(importer,"model_bounds"));vehicle.reference_mass=800.0
 	for key in saved_values:
 		if not key.begins_with("camera_"): vehicle.set(key,saved_values[key])
@@ -308,14 +329,14 @@ func select_vehicle(vehicle: RigidBody3D) -> void:
 	elif vehicle.has_method("fire_cannon"): ensure_tank_menu(vehicle)
 	menu.set_open(false)
 	car=vehicle;menu=profile_menus[kind] if not kind.is_empty() else (tank_menu if vehicle.has_method("fire_cannon") else warthog_menu);menu.car=vehicle
-	seat_position=vehicle.get_meta("driver_seat",Vector3(0,2.4,.8) if vehicle.has_method("fire_cannon") else Vector3(-.52,.92,-.08))
+	seat_position=vehicle.get_meta("driver_seat",Vector3(0,2.4,.8) if vehicle.has_method("fire_cannon") else SEAT)
 	look_spring_offset=Vector3.ZERO;look_spring_velocity=Vector3.ZERO
 	menu.loading=true
 	for key in menu.controls:
 		if not key.begins_with("camera_"): menu.controls[key].value=car.get(key)
 	menu.loading=false
 	if driver_model:
-		driver_model.reparent(car,false);driver_model.position=seat_position-Vector3(0,.98,0)
+		driver_model.reparent(car,false);driver_model.position=seat_position-Vector3(0,.98*(driver_base_scale.y if has_gun(car) else 1.0),0)
 		driver_model.scale=driver_base_scale*(.85 if kind in ["mongoose","ghost"] else 1.0)
 		driver_model.visible=not car.has_method("fire_cannon")
 

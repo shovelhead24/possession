@@ -12,7 +12,7 @@ func setup(owner_arena: Node3D) -> void:
 	# Near the top: the list below is already taller than a small window.
 	var row=HBoxContainer.new();row.name="GullyFights";column.add_child(row);column.move_child(row,2)
 	for item in [["Gully: fight rocket squad",true,false],["Gully: fight rifle squad",false,false],["Gully: Warthog gun",true,true]]:
-		var button=Button.new();button.text=item[0];button.tooltip_text=("Puts you on the Warthog's gun, facing the rocket squad." if item[2] else "Puts you on foot 45 m from five enemies.")+" Press again to restart."
+		var button=Button.new();button.text=item[0];button.tooltip_text=("Puts you on the Warthog's gun with a soldier driving, facing the rocket squad." if item[2] else "Puts you on foot 45 m from five enemies.")+" Press again to restart."
 		button.pressed.connect(start.bind(item[1],item[2]));row.add_child(button)
 
 static func ground_height(land: Node3D,p: Vector2) -> Vector3:return Ring.point(p.x,land.source.surface_height(p),p.y)
@@ -41,6 +41,9 @@ func start(rocket: bool,mounted := false) -> void:
 	if ground.is_empty():arena.on_foot.notice="The gully could not be loaded.";return
 	tour.player_start.place_player(ground.feet,Ring.tangent_yaw(ground.feet,(target-ground.feet).slide(up).normalized()))
 	if mounted:mount(ground.feet,Ring.tangent_yaw(ground.feet,(target-ground.feet).slide(up).normalized()))
+	if arena.get("friendlies"):
+		arena.friendlies.gather()
+		if mounted:arena.friendlies.fill(arena.vehicle_kit.car)
 	ai.health=100.0;ai.defeated=false;ai.checkpoint=ground.feet
 	ai.garrisons.append({"gully":true,"rocket":rocket,"home":target,"squad":null,"snapshot":{},"quiet":300.0,"last_known":ground.feet,"retired_at":0.0})
 	print("GULLY_FIGHT rocket=",rocket)

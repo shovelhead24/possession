@@ -5,12 +5,12 @@ extends Node
 ## that were missing, and remembers the player's choices between sessions.
 const PAGES := ["Play","Controls","Sound","Graphics","Sky + weather","Travel","Developer"]
 const KEYS := [
-	["ON FOOT",""],["WASD, Space","Move, jump"],["Left click","Fire"],["R","Reload"],["Q, 1 to 6","Change weapon"],["G","Frag grenade"],["B","Digging grenade (cuts the terrain)"],["F","Use a door"],["E","Get into a vehicle (from behind a Warthog: its gun)"],
-	["DRIVING",""],["WASD, Space","Drive, brake"],["Hold right click","Look around"],["Hold right, click left","Fire the tank cannon"],["C, Home","Change view, centre view"],["H","Warthog headlights"],["G","Swap between driving and the Warthog gun"],["R","Put the vehicle back on its wheels"],["B","Digging grenade"],["E","Get out"],
+	["ON FOOT",""],["WASD, Space","Move, jump"],["Left click","Fire"],["R","Reload"],["Q, 1 to 6","Change weapon"],["G","Frag grenade"],["B","Digging grenade (cuts the terrain)"],["F","Use a door"],["E","Get into a vehicle (from behind a Warthog: its gun)"],["E beside a soldier's seat","Tell him to get out"],
+	["DRIVING",""],["WASD, Space","Drive, brake"],["Mouse","Look around"],["Left click","Fire the tank cannon or the Warthog gun"],["X","Horn: soldiers fill the free seats"],["C, Home","Change view, centre view"],["H","Warthog headlights"],["G","Swap between driving and the Warthog gun"],["On the gun: WASD","Send your driver where you are looking"],["On the gun: Space","Driver holds still, or moves again"],["R","Put the vehicle back on its wheels"],["B","Digging grenade"],["E","Get out"],
 	["ANY TIME",""],["Esc","This menu"],["Tab","Hide or show the HUD"],["F1","Edit the world"],["F2","Briefing"],["F5","Vehicle setup"],["F7","Restart enemies"],["Ctrl+F4","Travel page"],["F4, F8","AI labels, record diagnostics"]]
 const PAD := [
 	["ON FOOT",""],["Left stick, right stick","Move, look"],["R2","Fire"],["X / Square","Use door, enter vehicle or reload"],["Y / Triangle","Change weapon"],["A / Cross","Jump"],["L1","Frag grenade"],["D-pad down","Digging grenade"],
-	["DRIVING",""],["R2, L2","Accelerate, brake"],["R1","Fire the tank cannon"],["B / Circle","Reverse"],["X / Square","Get out"],["Y / Triangle","Change view"],["D-pad up","Headlights"],["D-pad left","Swap between driving and the Warthog gun"],["R2, right stick","Fire and aim the Warthog gun"],["D-pad down","Put the vehicle back on its wheels"],["L1","Digging grenade"],
+	["DRIVING",""],["R2, L2","Accelerate, brake"],["R1","Fire the tank cannon"],["B / Circle","Reverse"],["X / Square","Get out"],["Y / Triangle","Change view"],["D-pad up","Headlights"],["L3","Horn: soldiers fill the free seats"],["D-pad left","Swap between driving and the Warthog gun"],["On the gun: left stick, A","Send your driver, or hold him still"],["R2, right stick","Fire and aim the Warthog gun"],["D-pad down","Put the vehicle back on its wheels"],["L1","Digging grenade"],
 	["ANY TIME",""],["Start / Options","This menu"],["Back / Create","Hide or show the HUD"],["In menus","D-pad moves, A selects, B closes, L1 and R1 change page"]]
 var arena: Node3D
 var dialog: AcceptDialog
@@ -115,6 +115,10 @@ func build_play(old: Dictionary) -> void:
 	var fights: Node=travel.get_node_or_null("GullyFights")
 	if fights: adopt(fights,page)
 	action(page,"Restart all enemies  [F7]",func(): leave(arena.aliens.reset),"Every squad and predator goes back to where it was placed.")
+	if arena.friendlies:
+		heading(page,"Friendly soldiers")
+		keep("soldiers",choice(page,"How many come with you",["None","One","Two","Three"],3,func(i): arena.friendlies.set_wanted(i)))
+		action(page,"Bring them to me",func(): leave(arena.friendlies.gather))
 	heading(page,"Drives")
 	var drives := HBoxContainer.new();page.add_child(drives)
 	for name in ["DriveValley","DrivePad"]:
@@ -260,7 +264,7 @@ func restore() -> void:
 	if config.load(path)!=OK: return
 	restoring=true
 	for key in kept:
-		var control: Control=kept[key];var value: Variant=config.get_value("menu",key,null)
+		var control: Control=kept[key];var value: Variant=config.get_value("menu",key) if config.has_section_key("menu",key) else null
 		if control is OptionButton:
 			if value is int and value>=0 and value<control.item_count and value!=control.selected: control.select(value);control.item_selected.emit(value)
 		elif control is BaseButton:
@@ -278,7 +282,7 @@ func open(title := "Play") -> void:
 		for i in developer.get_tab_count():
 			if developer.get_tab_title(i)==title: developer.current_tab=i
 	if dialog.visible: return
-	resume_mouse=Input.mouse_mode==Input.MOUSE_MODE_CAPTURED
+	resume_mouse=Input.mouse_mode==Input.MOUSE_MODE_CAPTURED or arena.vehicle_kit.driving
 	arena.weapons.trigger_held=false
 	kept.ai_labels.set_pressed_no_signal(arena.ai_debug.enabled)
 	var list := unsaved()
@@ -298,7 +302,14 @@ func changed() -> void:
 ## Back to looking around, unless the button pressed led somewhere with a cursor.
 func settle() -> void:
 	if dialog.visible or arena.editor.opened or arena.vehicle_kit.menu.opened or not arena.loading.dismissed or arena.cloud_review.viewpoints.active: return
-	if arena.on_foot.active or arena.vehicle_kit.gunning: Input.mouse_mode=Input.MOUSE_MODE_CAPTURED
+	if arena.on_foot.active or arena.vehicle_kit.driving: Input.mouse_mode=Input.MOUSE_MODE_CAPTURED
+
+## Nothing on screen to point at: no pointer. Covers every way back into play.
+func playing() -> bool:
+	return arena.ready_to_play and arena.loading.dismissed and not dialog.visible and not arena.editor.opened and not arena.vehicle_kit.menu.opened and not arena.cloud_review.viewpoints.active and arena.cloud_review.viewpoints.player_start.operation.is_empty() and (arena.on_foot.active or arena.vehicle_kit.driving) and not arena.controller._ui_has_focus()
+
+func _process(_delta: float) -> void:
+	if Input.mouse_mode==Input.MOUSE_MODE_VISIBLE and DisplayServer.window_is_focused() and playing(): Input.mouse_mode=Input.MOUSE_MODE_CAPTURED
 
 func pad_pages(event: InputEvent) -> void:
 	if not event is InputEventJoypadButton or not event.pressed: return
@@ -310,14 +321,15 @@ func pad_pages(event: InputEvent) -> void:
 func short_hud() -> String:
 	var parts := PackedStringArray(["%d FPS" % Engine.get_frames_per_second(),"Health %d%s" % [arena.aliens.health,", respawning" if arena.aliens.defeated else ""]])
 	if arena.vehicle_kit.driving: parts.append("%.0f km/h" % (arena.vehicle_kit.car.linear_velocity.length()*3.6))
-	if arena.vehicle_kit.gunning: parts.append(arena.vehicle_kit.turret().readout()+"  |  G driver seat  |  E get out")
-	elif arena.vehicle_kit.driving and arena.vehicle_kit.has_gun(arena.vehicle_kit.car): parts.append("G gun")
+	if arena.vehicle_kit.gunning: parts.append(arena.vehicle_kit.turret().readout()+("  |  Driver "+arena.friendlies.driver.doing if arena.friendlies and arena.friendlies.occupant(arena.vehicle_kit.car,"drive") else "")+"  |  G driver seat  |  X horn  |  E get out")
+	elif arena.vehicle_kit.driving and arena.vehicle_kit.has_gun(arena.vehicle_kit.car): parts.append("G gun  |  X horn")
 	parts.append("Esc menu")
 	var text := "  |  ".join(parts)
 	var changed_things := unsaved()
 	if not changed_things.is_empty(): text+="\nNot saved: "+", ".join(changed_things)
 	if arena.jitter_trace.status.begins_with("RECORDING") or arena.jitter_trace.status.begins_with("Capture"): text+="\n"+arena.jitter_trace.status
 	if not arena.on_foot.notice.is_empty(): text+="\n"+arena.on_foot.notice
+	elif arena.friendlies and not arena.friendlies.prompt().is_empty(): text+="\n"+arena.friendlies.prompt()
 	return text
 
 func handle_input(event: InputEvent) -> bool:

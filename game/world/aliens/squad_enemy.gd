@@ -117,9 +117,9 @@ func check_sight() -> bool:
 	if planar.length()>range: cached_visible=false;return false
 	if planar.length()>.01 and (-global_basis.z).dot(planar.normalized())<cos(deg_to_rad(fov*.5)): cached_visible=false;return false
 	var origin=global_position+up_direction*(1.7 if elite else 1.05)
-	var ray=PhysicsRayQueryParameters3D.create(origin,target,7);ray.exclude=friendly_rids()
+	var ray=PhysicsRayQueryParameters3D.create(origin,target,7|64);ray.exclude=friendly_rids()
 	var hit=get_world_3d().direct_space_state.intersect_ray(ray)
-	cached_visible=not hit.is_empty() and (hit.collider==combat_target or manager.is_target(hit.collider))
+	cached_visible=not hit.is_empty() and (hit.collider==combat_target or manager.is_target(hit.collider) or hit.collider.has_method("struck"))
 	return cached_visible
 func friendly_rids() -> Array[RID]:
 	var ids: Array[RID]=[]

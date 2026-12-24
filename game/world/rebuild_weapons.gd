@@ -16,6 +16,8 @@ var holder: Node3D
 var world_lighting=preload("res://world/weapon_world_lighting.gd").new()
 var view: SubViewport
 var container: SubViewportContainer
+## Spare pixels beyond each side of the screen: swaying must not uncover a cut edge.
+const MARGIN := 6.0
 var ammo_label: Label
 var ammo_layout_size := Vector2(-1,-1)
 var crosshair: Control
@@ -124,7 +126,7 @@ static func stop_animations(root: Node3D) -> void:
 
 func build_overlay() -> void:
 	var layer := CanvasLayer.new();layer.layer=3;add_child(layer)
-	container=SubViewportContainer.new();container.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT);container.stretch=true;container.mouse_filter=Control.MOUSE_FILTER_IGNORE;layer.add_child(container)
+	container=SubViewportContainer.new();container.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT);container.offset_left=-MARGIN;container.offset_right=MARGIN;container.stretch=true;container.mouse_filter=Control.MOUSE_FILTER_IGNORE;layer.add_child(container)
 	view=SubViewport.new();view.size=Vector2i(get_viewport().get_visible_rect().size);view.transparent_bg=true;view.own_world_3d=true
 	view.render_target_update_mode=SubViewport.UPDATE_DISABLED;container.add_child(view)
 	get_viewport().size_changed.connect(func(): redraw_frames=3)
@@ -329,7 +331,7 @@ func _process(delta: float) -> void:
 	bob_phase=fmod(bob_phase+delta*lerpf(5.0,10.0,clampf(speed/8.5,0.0,1.0)),TAU)
 	var bob := Vector2(sin(bob_phase*.5)*2.0,absf(sin(bob_phase))*3.0)*bob_amount
 	var reload_offset := 90*sin(PI*reload_time/1.5) if reload_time>0 else 0.0
-	container.position=Vector2(bob.x,recoil*120.0+reload_offset+bob.y)
+	container.position=Vector2(bob.x-MARGIN,recoil*120.0+reload_offset+bob.y)
 	if redraw_frames>0:
 		view.render_target_update_mode=SubViewport.UPDATE_ONCE;view_redraws+=1;redraw_frames=maxi(0,redraw_frames-1)
 	var size := get_viewport().get_visible_rect().size

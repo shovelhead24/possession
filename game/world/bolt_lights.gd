@@ -41,6 +41,7 @@ func sources() -> Array:
 		for burst in plasma.bursts:found.append([burst.point,PLAYER,PLAYER_BOOST*(1.0-burst.age/FLASH_TIME),true])
 	if arena.aliens:
 		for bolt in arena.aliens.bolts.bolts:found.append([bolt.point,bolt.color,1.0,false])
+	if arena.get("friendlies"):found.append_array(arena.friendlies.rounds.lights())
 	for flash in flashes:found.append([flash.point,flash.color,1.0-flash.age/FLASH_TIME,true])
 	return found
 

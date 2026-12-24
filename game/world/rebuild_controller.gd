@@ -58,7 +58,7 @@ func _physics_process(delta: float) -> void:
 	if scan_clock<=0: scan_clock=1;scan_devices()
 	if device<0: return
 	var state={"buttons":{},"move":Foot.deadzone(Vector2(Input.get_joy_axis(device,JOY_AXIS_LEFT_X),Input.get_joy_axis(device,JOY_AXIS_LEFT_Y))),"look":Foot.deadzone(Vector2(Input.get_joy_axis(device,JOY_AXIS_RIGHT_X),Input.get_joy_axis(device,JOY_AXIS_RIGHT_Y))),"rt":Input.get_joy_axis(device,JOY_AXIS_TRIGGER_RIGHT),"lt":Input.get_joy_axis(device,JOY_AXIS_TRIGGER_LEFT)}
-	for button in [JOY_BUTTON_A,JOY_BUTTON_B,JOY_BUTTON_X,JOY_BUTTON_Y,JOY_BUTTON_LEFT_SHOULDER,JOY_BUTTON_RIGHT_SHOULDER,JOY_BUTTON_BACK,JOY_BUTTON_START,JOY_BUTTON_DPAD_UP,JOY_BUTTON_DPAD_DOWN,JOY_BUTTON_DPAD_LEFT]: state.buttons[button]=Input.is_joy_button_pressed(device,button)
+	for button in [JOY_BUTTON_A,JOY_BUTTON_B,JOY_BUTTON_X,JOY_BUTTON_Y,JOY_BUTTON_LEFT_SHOULDER,JOY_BUTTON_RIGHT_SHOULDER,JOY_BUTTON_BACK,JOY_BUTTON_START,JOY_BUTTON_DPAD_UP,JOY_BUTTON_DPAD_DOWN,JOY_BUTTON_DPAD_LEFT,JOY_BUTTON_LEFT_STICK]: state.buttons[button]=Input.is_joy_button_pressed(device,button)
 	step(state,delta,DisplayServer.window_is_focused())
 func press(code: int,node: Object) -> void:
 	var event=InputEventKey.new();event.keycode=code;event.pressed=true
@@ -124,9 +124,10 @@ func step(state: Dictionary, delta: float, focused: bool=true) -> void:
 		if near_car: key(KEY_E);fire_armed=false;return
 		arena.weapons.start_reload()
 	if arena.vehicle_kit.driving:
-		for pair in [[JOY_BUTTON_DPAD_UP,KEY_H],[JOY_BUTTON_DPAD_DOWN,KEY_R],[JOY_BUTTON_Y,KEY_C],[JOY_BUTTON_DPAD_LEFT,KEY_G]]:
+		for pair in [[JOY_BUTTON_DPAD_UP,KEY_H],[JOY_BUTTON_DPAD_DOWN,KEY_R],[JOY_BUTTON_Y,KEY_C],[JOY_BUTTON_DPAD_LEFT,KEY_G],[JOY_BUTTON_LEFT_STICK,KEY_X]]:
 			if pressed.has(pair[0]): press(pair[1],arena.vehicle_kit)
 		if arena.vehicle_kit.get("gunning"):
+			if pressed.has(JOY_BUTTON_A): press(KEY_SPACE,arena.vehicle_kit)
 			arena.vehicle_kit.turn_gun(Vector2(look.x*deg_to_rad(150),look.y*deg_to_rad(110)*look_flip)*delta*look_speed)
 			fire_armed=false;return
 		if look.length_squared()>.0025: arena.vehicle_kit.register_camera_input()

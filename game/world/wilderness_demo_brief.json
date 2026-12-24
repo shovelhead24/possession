@@ -1,7 +1,7 @@
 {
   "title": "Possession",
-  "iteration": "2026-12-24 / Warthog gunner seat, one menu",
-  "goal": "Try the Warthog's gun on the rocket squad. Does it feel powerful but fair? It drops a soldier in about four hits, but you cannot drive while you fire. Then press Esc: is everything where you would look for it?",
-  "changes": "The Warthog's gun works again. It takes a second to spin up, then fires faster and spreads wider the longer you hold it. Enemies shoot back at the Warthog and it costs your health. Esc, or Start on a controller, opens one menu for everything, and the mouse wheel no longer moves its sliders.",
-  "controls": "Quickest way: Esc, Play, Gully: Warthog gun. Press it again to restart.\nIn the world: E behind a Warthog takes the gun, E beside it takes the wheel. G swaps seats. C changes the view.\nHold left click to fire. On a controller: right stick, R2, and D-pad left to swap seats.\nOn foot: WASD, Space, Q weapon, left click, R reload, G grenade.\nEsc, Controls lists every key and button."
+  "iteration": "2026-12-24 / Friendly soldiers, larger Warthog",
+  "goal": "Let a soldier drive while you shoot. Does he keep you in the fight without getting in your way? The Warthog is also longer, 5.4 m instead of 4.8, so the crew fits it: does it look and drive right?",
+  "changes": "Three soldiers now come with you. Beep and they fill the free seats, and one drives while you are on the gun. The gun fires visible rounds that light the ground. The view no longer cuts through the cab, and the white pointer is gone unless a menu is open.",
+  "controls": "Quickest way: Esc, Play, Gully: Warthog gun. You start on the gun with a driver.\nOn the gun: hold left click to fire. The driver circles enemies by himself. WASD sends him the way you are looking, Space makes him hold still, G swaps seats, E gets out.\nAt the wheel: X beeps and the soldiers climb in.\nOn foot: E beside a soldier in a seat gets him out. Press E again to get in.\nEsc, Controls lists every key and button. Esc, Play sets how many soldiers come with you."
 }

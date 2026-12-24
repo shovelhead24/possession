@@ -20,7 +20,7 @@ func _ready() -> void:
 func _physics_process(delta: float) -> void:
 	if detonated or manager.paused():return
 	var travel=velocity*delta;var next=global_position+travel
-	var ray=PhysicsRayQueryParameters3D.create(global_position,next,7);ray.exclude=excluded;ray.hit_from_inside=true
+	var ray=PhysicsRayQueryParameters3D.create(global_position,next,7|64);ray.exclude=excluded;ray.hit_from_inside=true
 	var hit=get_world_3d().direct_space_state.intersect_ray(ray)
 	var built=preload("res://world/weapon_obstruction.gd").cast(manager.arena,global_position,hit.position if not hit.is_empty() else next)
 	if not built.is_empty():hit=built
@@ -38,11 +38,16 @@ func detonate(hit: Dictionary) -> void:
 	preload("res://world/prop_blast.gd").apply(self,blast,kind.radius,1800.0)
 	var targets: Array=get_tree().get_nodes_in_group("tyrants")
 	if manager.target():targets.append(manager.target())
+	var friends=manager.arena.get("friendlies")
+	if friends:
+		for body in friends.bodies():
+			if body not in targets:targets.append(body)
 	for body in targets:
 		if not is_instance_valid(body):continue
 		var amount=blast_damage(kind,blast,body,hit.get("collider"),manager)
 		if amount<=0:continue
 		if manager.is_target(body):manager.hurt(amount)
+		elif friends and friends.struck(body,amount):pass
 		else:body.take_hit(amount,origin,blast)
 	burst(manager.arena,blast)
 	if landed.is_valid():landed.call()

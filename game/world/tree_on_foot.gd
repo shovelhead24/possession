@@ -54,6 +54,9 @@ func deactivate() -> void:
 func exit_vehicle() -> bool:
 	var car: RigidBody3D=arena.vehicle_kit.car
 	if car.linear_velocity.length()>3:
+		var friends = arena.get("friendlies")
+		if friends and arena.vehicle_kit.gunning and friends.occupant(car,"drive",true):
+			friends.driver.let_out=5.0;notice="";return false
 		notice="Slow down before exiting.";return false
 	# Search in the ring's ground plane even if the vehicle has rolled over.
 	var up := Ring.up_at(car.global_position)
@@ -83,6 +86,7 @@ func exit_vehicle() -> bool:
 	notice="Exit obstructed: move to clear ground.";return false
 
 func enter_vehicle() -> bool:
+	if arena.get("friendlies") and arena.friendlies.eject(): return true
 	var car: RigidBody3D=arena.vehicle_kit.car
 	for candidate in arena.vehicle_kit.vehicles:
 		if is_instance_valid(candidate) and not candidate.has_meta("trex_held") and candidate.global_position.distance_squared_to(global_position)<car.global_position.distance_squared_to(global_position): car=candidate
@@ -94,10 +98,12 @@ func enter_vehicle() -> bool:
 	var hit := get_world_3d().direct_space_state.intersect_ray(ray)
 	if not hit.is_empty() and hit.collider!=car: notice="Vehicle entry obstructed.";return false
 	# Climbing in over the tailgate puts you on the gun.
-	var behind: bool=car.to_local(global_position).z>1.6
+	var behind: bool=car.to_local(global_position).z>1.8
 	arena.vehicle_kit.select_vehicle(car)
+	if arena.get("friendlies") and not behind: arena.friendlies.make_room(car,"drive")
 	deactivate();arena.vehicle_kit.driving=true;arena.vehicle_kit.driver_look=Vector2.ZERO
-	arena.vehicle_kit.update_camera(1.0);Input.mouse_mode=Input.MOUSE_MODE_VISIBLE;notice=""
+	arena.vehicle_kit.update_camera(1.0);notice=""
+	if not arena.get("game_menu"): Input.mouse_mode=Input.MOUSE_MODE_VISIBLE
 	if behind and arena.vehicle_kit.has_method("take_gun"): arena.vehicle_kit.take_gun()
 	return true
 
