@@ -51,6 +51,7 @@ func fire_cannon() -> bool:
 	weapons.effects.append({"from":start,"to":point,"color":Color(1,.7,.2),"ttl":.16,"hit":not hit.is_empty()});weapons.update_effects()
 	if not hit.is_empty():
 		if hit.collider.has_method("take_hit"): hit.collider.take_hit(cannon_damage,start,point)
+		elif hit.collider.has_method("vehicle_hit"): hit.collider.vehicle_hit(cannon_damage,start,point)
 		for prop in get_tree().get_nodes_in_group("blast_props"):
 			if prop.has_method("blast_impulse"): prop.blast_impulse(point,6.0,4500.0)
 	return true

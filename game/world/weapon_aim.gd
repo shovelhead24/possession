@@ -63,7 +63,7 @@ func solve(weapon: Node) -> Dictionary:
 	if direct and origin.distance_to(hit.position)<=RANGES[weapon.selected]: chosen=direct;point=hit.position
 	else:
 		var candidates=[];var nodes=[]
-		if arena.get("aliens"): nodes.append_array(arena.aliens.enemies)
+		if arena.get("aliens"): nodes.append_array(arena.aliens.foes() if arena.aliens.has_method("foes") else arena.aliens.enemies)
 		nodes.append_array(arena.get_tree().get_nodes_in_group("tyrants"))
 		for node in nodes:
 			if not is_instance_valid(node) or enemy(node,arena)!=node or not node.is_visible_in_tree() or node.has_meta("trex_held"): continue

@@ -261,6 +261,7 @@ func apply_hit(hit: Dictionary, damage: float, origin: Vector3) -> void:
 		if target.has_method("take_hit"):
 			var result: Variant=target.take_hit(damage,origin,hit.position)
 			notice=str(result) if result!=null else "Hit";notice_time=1;return
+		if target.has_method("vehicle_hit"): notice=target.vehicle_hit(damage,origin,hit.position);notice_time=1;return
 		target=target.get_parent()
 
 func build_effects() -> void:

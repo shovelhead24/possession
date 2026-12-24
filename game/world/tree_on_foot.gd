@@ -44,6 +44,11 @@ func activate_at(feet: Vector3) -> void:
 	yaw=Ring.tangent_yaw(feet,forward.slide(up).normalized());pitch=asin(clampf(forward.dot(up),-.99,.99))
 	position=feet;last_safe=feet;velocity=Vector3.ZERO;active=true;jump_queued=false
 	global_basis=Ring.tangent_basis(feet,yaw);up_direction=up
+	# A jump, not a move: the physics engine would otherwise sweep this body from
+	# wherever it was last, through the vehicle being left, and launch it.
+	force_update_transform();var id := get_rid()
+	PhysicsServer3D.body_set_mode(id,PhysicsServer3D.BODY_MODE_STATIC);PhysicsServer3D.body_set_mode(id,PhysicsServer3D.BODY_MODE_KINEMATIC)
+	PhysicsServer3D.body_set_state(id,PhysicsServer3D.BODY_STATE_TRANSFORM,global_transform)
 	collision_layer=2;shape.disabled=false;reset_physics_interpolation()
 	arena.vehicle_kit.set("manning",false);arena.vehicle_kit.driving=false;arena.vehicle_kit.car.controlled=false;arena.vehicle_kit.car.set_controls(0,0,true)
 	if arena.vehicle_kit.driver_model: arena.vehicle_kit.driver_model.hide()
@@ -54,7 +59,8 @@ func deactivate() -> void:
 
 func exit_vehicle() -> bool:
 	var car: RigidBody3D=arena.vehicle_kit.car
-	if car.linear_velocity.length()>3:
+	var damage: Node=arena.get("vehicle_damage")
+	if car.linear_velocity.length()>3 and not (damage and damage.burning(car)):
 		var friends = arena.get("friendlies")
 		if friends and arena.vehicle_kit.gunning and friends.occupant(car,"drive",true):
 			friends.driver.let_out=5.0;notice="";return false
@@ -90,8 +96,8 @@ func enter_vehicle() -> bool:
 	if arena.get("friendlies") and arena.friendlies.eject(): return true
 	var car: RigidBody3D=arena.vehicle_kit.car
 	for candidate in arena.vehicle_kit.vehicles:
-		if is_instance_valid(candidate) and not candidate.has_meta("trex_held") and candidate.global_position.distance_squared_to(global_position)<car.global_position.distance_squared_to(global_position): car=candidate
-	if global_position.distance_to(car.global_position)>6:
+		if is_instance_valid(candidate) and not candidate.has_meta("trex_held") and not candidate.has_meta("destroyed") and not candidate.has_meta("enemy_crew") and (car.has_meta("destroyed") or candidate.global_position.distance_squared_to(global_position)<car.global_position.distance_squared_to(global_position)): car=candidate
+	if global_position.distance_to(car.global_position)>6 or car.has_meta("destroyed"):
 		notice="Move within 6 m of a vehicle to enter.";return false
 	if car.linear_velocity.length()>3: notice="Wait for the vehicle to slow down.";return false
 	var ray := PhysicsRayQueryParameters3D.create(global_position+up_direction*EYE,car.global_position+Ring.up_at(car.global_position)*1.1,3)

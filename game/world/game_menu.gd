@@ -321,10 +321,12 @@ func pad_pages(event: InputEvent) -> void:
 func short_hud() -> String:
 	var parts := PackedStringArray(["%d FPS" % Engine.get_frames_per_second(),"Health %d%s" % [arena.aliens.health,", respawning" if arena.aliens.defeated else ""]])
 	if arena.vehicle_kit.driving: parts.append("%.0f km/h" % (arena.vehicle_kit.car.linear_velocity.length()*3.6))
+	if arena.vehicle_damage and arena.vehicle_kit.driving: parts.append(arena.vehicle_damage.readout())
 	if arena.vehicle_kit.gunning: parts.append(arena.vehicle_kit.turret().readout()+("  |  Driver "+arena.friendlies.driver.doing if arena.friendlies and arena.friendlies.occupant(arena.vehicle_kit.car,"drive") else "")+"  |  G driver seat  |  X horn  |  E get out")
 	elif arena.vehicle_kit.driving and arena.vehicle_kit.has_gun(arena.vehicle_kit.car): parts.append("G gun  |  X horn")
 	parts.append("Esc menu")
 	var text := "  |  ".join(parts)
+	if arena.vehicle_damage and arena.vehicle_damage.warning(): text+="\n"+arena.vehicle_damage.warning()
 	var changed_things := unsaved()
 	if not changed_things.is_empty(): text+="\nNot saved: "+", ".join(changed_things)
 	if arena.jitter_trace.status.begins_with("RECORDING") or arena.jitter_trace.status.begins_with("Capture"): text+="\n"+arena.jitter_trace.status

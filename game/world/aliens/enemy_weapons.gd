@@ -8,6 +8,9 @@ const CAPTAIN_RIFLE={"name":"Captain's rifle","kind":"bolt","damage":12,"speed":
 ## cover_share: part of the blast that reaches someone behind a rock.
 const ROCKET={"name":"Rocket","kind":"rocket","damage":70.0,"speed":21.0,"range":90.0,"windup":1.7,"lock":.5,"interval":7.0,"radius":7.0,"cover_share":.5,"closest":11.0,"color":Color(1,.42,.06)}
 
+## The Ghost's pair of guns, fired in turn. Bursts are in ghost_rider.gd.
+const GHOST_GUNS={"name":"Ghost guns","kind":"bolt","damage":8,"speed":46,"range":120.0,"windup":.55,"interval":1.8,"color":Color(.42,.3,1)}
+
 static func issue(elite: bool,rocketeer: bool) -> Dictionary:
 	if elite:return CAPTAIN_RIFLE
 	return ROCKET if rocketeer else RIFLE

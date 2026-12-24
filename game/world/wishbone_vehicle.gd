@@ -92,6 +92,11 @@ var rest_hub: Vector2=Linkage.solve(0).hub
 var cached_travel_limit := INF
 var cached_droop: Dictionary
 var cached_bump: Dictionary
+## vehicle_damage.gd, once this vehicle can be hurt. Named apart from the
+## take_hit of living things, which predators and aim assist look for.
+var guard: Node
+func vehicle_hit(damage: float,source: Vector3,point: Vector3) -> String: return guard.hit(self,damage,source,point) if guard else ""
+
 var suspension_query := PhysicsRayQueryParameters3D.new()
 
 func _ready() -> void:

@@ -1,7 +1,7 @@
 {
   "title": "Possession",
-  "iteration": "2026-12-24 / Friendly soldiers, larger Warthog",
-  "goal": "Let a soldier drive while you shoot. Does he keep you in the fight without getting in your way? The Warthog is also longer, 5.4 m instead of 4.8, so the crew fits it: does it look and drive right?",
-  "changes": "Three soldiers now come with you. Beep and they fill the free seats, and one drives while you are on the gun. The gun fires visible rounds that light the ground. The view no longer cuts through the cab, and the white pointer is gone unless a menu is open.",
-  "controls": "Quickest way: Esc, Play, Gully: Warthog gun. You start on the gun with a driver.\nOn the gun: hold left click to fire. The driver circles enemies by himself. WASD sends him the way you are looking, Space makes him hold still, G swaps seats, E gets out.\nAt the wheel: X beeps and the soldiers climb in.\nOn foot: E beside a soldier in a seat gets him out. Press E again to get in.\nEsc, Controls lists every key and button. Esc, Play sets how many soldiers come with you."
+  "iteration": "2026-12-24 / Enemy Ghosts, vehicles that burn",
+  "goal": "Fight two enemy Ghosts from the Warthog's gun. Are they fun to track and hit? Do they hurt enough, or too much? Then try taking one.",
+  "changes": "Reptiles now ride Ghosts. Shoot the rider off and the Ghost stops, ready to take. Do enough damage to the Ghost and it explodes. Your vehicles can be destroyed too: they smoke, catch fire, then blow up five seconds later. Getting off the gun no longer throws the Warthog, and your hands are on the wheel, also in first person.",
+  "controls": "Quickest way: Esc, Play, Gully: two Ghosts, on the gun. Or Gully: one Ghost, on foot.\nOn the gun: hold left click to fire, WASD sends your driver the way you look, G swaps seats, E gets out.\nON FIRE means you have five seconds: press E at any speed. Your soldiers get out by themselves.\nA lost Warthog is replaced behind you after about 20 seconds on foot.\nPress E beside an empty Ghost to ride it. Your health and the vehicle's are at the top left."
 }

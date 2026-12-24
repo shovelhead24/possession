@@ -4,6 +4,8 @@ extends Node3D
 ## 1.75 m matches the player's own eye height and fits the Warthog.
 const SIZE := .925
 const HIPS := 1.033
+## Of the Warthog's steering wheel, to the middle of a fist, in this figure's own scale.
+const RIM := .15
 const CLIPS := {"idle":"rifle aiming idle","walk":"walking","run":"rifle run","fire":"firing rifle","hit":"hit reaction"}
 ## Turns a body-space hip track into this skeleton's own space, which lies on its back.
 const UPRIGHT := Basis(Vector3(1,0,0),Vector3(0,0,-1),Vector3(0,1,0))
@@ -83,14 +85,14 @@ func reach(upper: String,lower: String,tip: String,target: Vector3,pole: Vector3
 	aim(upper,from+axis*along+bend*sqrt(maxf(0,first*first-along*along)))
 	aim(lower,target)
 
-func hands(right: Vector3,left: Vector3,ahead: Vector3) -> void:
+func hands(right: Vector3,left: Vector3,ahead: Vector3,curl := .8) -> void:
 	for side in [["Right",right,1.0],["Left",left,-1.0]]:
 		reach(side[0]+"Arm",side[0]+"ForeArm",side[0]+"Hand",side[1],Vector3(side[2],-.9,.7))
 		aim(side[0]+"Hand",side[1]+ahead)
 		for finger in ["Index","Middle","Ring","Pinky"]:
 			for part in ["1","2","3"]:
 				var i: int=bones[side[0]+"Hand"+finger+part]
-				skeleton.set_bone_pose_rotation(i,skeleton.get_bone_rest(i).basis.get_rotation_quaternion()*Quaternion(Vector3.RIGHT,-.7))
+				skeleton.set_bone_pose_rotation(i,skeleton.get_bone_rest(i).basis.get_rotation_quaternion()*Quaternion(Vector3.RIGHT,curl))
 
 func rest(drop: float,lean: float) -> void:
 	if animation: animation.stop(true)
@@ -106,12 +108,30 @@ func sit() -> void:
 		reach(side[0]+"UpLeg",side[0]+"Leg",side[0]+"Foot",hip+Vector3(side[1]*.03,-.33,-.66),Vector3(side[1]*.15,1,-.2))
 		aim(side[0]+"Foot",joint(side[0]+"Foot")+Vector3(side[1]*.04,-.05,-1))
 
-## Hands on a wheel, given in world space.
-func drive(wheel: Vector3,across: Vector3) -> void:
+## Hands on a wheel, given in world space. turned: how far round it they are, in radians.
+func drive(wheel: Vector3,across: Vector3,turned := 0.0) -> void:
 	sit()
 	if rifle: rifle.hide()
-	var middle := to_local(wheel);var side := (global_basis.orthonormalized().inverse()*across).normalized()*.13
-	hands(middle+side+Vector3(0,0,.05),middle-side+Vector3(0,0,.05),Vector3(0,.12,-.1))
+	var middle := to_local(wheel);var side := (global_basis.orthonormalized().inverse()*across).normalized()
+	var grip := side.rotated(Vector3.BACK,turned)*RIM
+	hands(middle+grip+wrist,middle-grip+wrist,knuckles,fist)
+
+var wrist := Vector3(0,.0,.08)
+var knuckles := Vector3(0,.03,-.12)
+var fist := 1.0
+var turned_to := 0.0
+## Follow the front wheels, for the player's own driver. Only posed when they move.
+func steer(car: Node3D) -> void:
+	var turn := clampf(float(car.get("steering"))*.8,-.45,.45)
+	if absf(turn-turned_to)<.03: return
+	turned_to=turn;var kit := preload("res://world/terrain_drive_vehicle.gd");drive(car.to_global(kit.WHEEL),car.global_basis.x,turn);bare(headless_now)
+
+var headless_now := false
+## Seen through his own eyes: no head in the way.
+func headless(on: bool) -> void:
+	if on==headless_now: return
+	headless_now=on;bare(on)
+func bare(on: bool) -> void: skeleton.set_bone_pose_scale(bones.Neck,Vector3.ONE*(.001 if on else 1.0))
 
 ## Seated with the rifle up, pointing along a direction in this figure's space.
 func ride(way: Vector3) -> void:

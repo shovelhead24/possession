@@ -51,6 +51,9 @@ func land(hit: Dictionary,shot: Dictionary) -> void:
 	var target: Node=hit.collider
 	while is_instance_valid(target) and target!=arena:
 		if target.has_method("take_hit"): target.take_hit(shot.damage,shot.origin,hit.position);return
+		if target.has_method("vehicle_hit"):
+			if target.has_meta("enemy_crew"): target.vehicle_hit(shot.damage,shot.origin,hit.position)
+			return
 		target=target.get_parent()
 
 func _process(delta: float) -> void:

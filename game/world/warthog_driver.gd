@@ -75,7 +75,7 @@ func decide(arena: Node3D,car: RigidBody3D,up: Vector3) -> void:
 
 func nearest(arena: Node3D,car: Node3D) -> Node3D:
 	var found: Node3D;var gap := SEES
-	for unit in arena.aliens.enemies:
+	for unit in arena.aliens.foes():
 		if is_instance_valid(unit) and not unit.dead and unit.global_position.distance_to(car.global_position)<gap: gap=unit.global_position.distance_to(car.global_position);found=unit
 	return found
 

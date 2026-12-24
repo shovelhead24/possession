@@ -46,8 +46,9 @@ func detonate(hit: Dictionary) -> void:
 		if not is_instance_valid(body):continue
 		var amount=blast_damage(kind,blast,body,hit.get("collider"),manager)
 		if amount<=0:continue
-		if manager.is_target(body):manager.hurt(amount)
-		elif friends and friends.struck(body,amount):pass
+		# A rocket is made for vehicles.
+		if body.has_method("vehicle_hit"):body.vehicle_hit(amount,origin,blast)
+		if manager.strike(body,amount,origin,blast):pass
 		else:body.take_hit(amount,origin,blast)
 	burst(manager.arena,blast)
 	if landed.is_valid():landed.call()

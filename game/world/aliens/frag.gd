@@ -36,6 +36,7 @@ func detonate() -> void:
 		if manager.is_target(unit): manager.hurt(100*(1-distance/9))
 		elif unit.has_method("take_hit") and unit.get("dead")!=true: unit.take_hit(150*(1-distance/9),global_position,point)
 	manager.alert_shot(global_position)
+	if manager.arena.get("vehicle_damage"): manager.arena.vehicle_damage.blast(global_position,7.0,150.0,global_position)
 	var flash=MeshInstance3D.new();var sphere=SphereMesh.new();sphere.radius=.4;sphere.height=.8;sphere.radial_segments=12;sphere.rings=6;flash.mesh=sphere
 	var mat=StandardMaterial3D.new();mat.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED;mat.albedo_color=Color(1,.55,.1);
 	if manager.arena.has_method("performance_features"): mat.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA;mat.albedo_color.a=.65

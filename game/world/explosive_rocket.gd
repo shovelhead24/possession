@@ -69,6 +69,10 @@ func detonate(hit: Dictionary) -> void:
 			if manager.is_target(unit): manager.hurt(amount)
 			elif unit.has_method("take_hit") and unit.get("dead")!=true: unit.take_hit(amount,origin,point)
 		manager.alert_shot(blast_point)
+	if arena.get("vehicle_damage"):
+		var struck: Object=hit.get("collider")
+		if struck and struck.has_method("vehicle_hit"): struck.vehicle_hit(damage,origin,blast_point)
+		arena.vehicle_damage.blast(blast_point,BLAST_RADIUS*.7,damage*.8,origin,struck)
 	weapon.last_hit=hit
 	if not arena.request_crater(global_position+normal*.6,CRATER_RADIUS):
 		weapon.notice="Blast hit; crater unavailable outside loaded terrain or while queue is full";weapon.notice_time=2

@@ -74,11 +74,13 @@ func setup(owner_arena: Node3D) -> void:
 	preload("res://world/vehicle_headlights.gd").new().setup(arena,car,model)
 	if arena.has_method("performance_features"):
 		gunner_model=importer.import_source(ProjectSettings.globalize_path("res://../prototypes/first-operation/gunner.glb").simplify_path())
-		if gunner_model: driver_model=figure();car.add_child(driver_model);driver_model.drive(car.to_global(WHEEL),car.global_basis.x)
+		if gunner_model: driver_model=figure();car.add_child(driver_model)
 	else:
 		driver_model=importer.import_source(ProjectSettings.globalize_path("res://../prototypes/first-operation/seated_driver.glb").simplify_path())
 		if driver_model: car.add_child(driver_model);driver_model.rotation.y=PI
 	if driver_model: driver_base_scale=driver_model.scale;driver_model.position=seat_position-Vector3(0,.98*driver_base_scale.y,0)
+	# Only now is he in the seat, so only now can he reach for the wheel.
+	if driver_model and driver_model.has_method("drive"): driver_model.drive(car.to_global(WHEEL),car.global_basis.x)
 	if arena.has_method("performance_features"):
 		preload("res://world/turret_audio.gd").preload_bank()
 	importer.contact_debug.free();importer.free()
@@ -135,7 +137,7 @@ func turret() -> Node: return turrets.get(car.get_instance_id())
 
 ## The original Warthog's gun is made ready while loading, the rest when first used.
 func fit_gun(vehicle: RigidBody3D) -> bool:
-	if not has_gun(vehicle): return false
+	if not has_gun(vehicle) or vehicle.has_meta("destroyed"): return false
 	var id := vehicle.get_instance_id()
 	if turrets.has(id): return true
 	var gun: Node3D=preload("res://world/wilderness_turret.gd").new();vehicle.add_child(gun)
@@ -236,7 +238,11 @@ func update_camera(delta: float) -> void:
 	if int(cfg.camera_mode)==1:
 		camera_close_view=false;camera_forward_time=0.0
 		arena.camera.global_transform=pose*Transform3D(Basis.from_euler(Vector3(driver_look.y,driver_look.x,0)),seat_position+Vector3(0,.68,-.03))
-		if driver_model: driver_model.hide()
+		if driver_model:
+			# In the Warthog the body stays, without its head, so the hands on the wheel show.
+			var own: bool=has_gun(car) and driver_model.has_method("headless")
+			driver_model.visible=own
+			if own: driver_model.headless(true);driver_model.steer(car)
 	else:
 		var up := Ring.up_at(pose.origin)
 		camera_input_idle+=delta
@@ -257,7 +263,11 @@ func update_camera(delta: float) -> void:
 		wanted=camera_clear_position(pivot,wanted)
 		var clearance := wanted.distance_to(pivot)
 		camera_close_view=clearance<2.0 if not camera_close_view else clearance<3.0
-		if driver_model: driver_model.visible=not camera_close_view and not car.has_method("fire_cannon")
+		if driver_model:
+			driver_model.visible=not camera_close_view and not car.has_method("fire_cannon")
+			if driver_model.has_method("headless"):
+				driver_model.headless(false)
+				if driver_model.visible and has_gun(car): driver_model.steer(car)
 		if camera_close_view:
 			# Temporary driver view avoids staring into the chassis when squeezed.
 			# Hysteresis prevents rapid switching along a wall or tree trunk.
@@ -273,13 +283,13 @@ func _physics_process(delta: float) -> void:
 	if not initialized or not arena.ready_to_play or relocating: return
 	if not driving: camera_forward_time=0.0
 	for other in vehicles:
-		if other!=car and not other.has_meta("actor_id") and not other.has_meta("trex_held"):
+		if other!=car and not other.has_meta("actor_id") and not other.has_meta("trex_held") and not other.has_meta("enemy_crew") and not other.has_meta("destroyed"):
 			other.gravity_up=Ring.up_at(other.position)
 			other.set_stream_ready(arena.streamer.ready_at(other.position) and not arena.editor.opened and not menu.opened)
 			other.controlled=false;other.set_controls(0,0,true)
 	car.gravity_up=Ring.up_at(car.position)
 	var supply: Node=arena.streamer
-	car.set_stream_ready(supply.ready_at(car.position) and not arena.editor.opened and not menu.opened)
+	car.set_stream_ready(not car.has_meta("destroyed") and supply.ready_at(car.position) and not arena.editor.opened and not menu.opened)
 	car.stream_speed_limit=INF;car.stream_braking=false;car.stream_brake_amount=0.0;car.stream_drive_scale=1.0
 	if driving:
 		var direction := car.linear_velocity.normalized() if car.linear_velocity.length()>2 else -car.basis.z

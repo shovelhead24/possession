@@ -29,8 +29,7 @@ func _physics_process(delta: float) -> void:
 		if not static_hit.is_empty(): hit=static_hit
 		if not hit.is_empty():
 			struck.emit(hit.position,bolt.color)
-			if manager.is_target(hit.collider): manager.hurt(bolt.damage)
-			elif manager.arena.get("friendlies") and manager.arena.friendlies.struck(hit.collider,bolt.damage): pass
+			if manager.strike(hit.collider,bolt.damage,bolt.point,hit.position): pass
 			elif hit.collider is Node and hit.collider.is_in_group("tyrants"): hit.collider.take_hit(bolt.damage,bolt.point,hit.position)
 			continue
 		bolt.range-=bolt.point.distance_to(end);bolt.point=end

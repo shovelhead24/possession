@@ -52,7 +52,7 @@ static func horn_sound() -> AudioStreamWAV:
 # Seats -----------------------------------------------------------------------
 
 func roles(car: Node) -> Array:
-	if not is_instance_valid(car) or car.has_meta("trex_held"): return []
+	if not is_instance_valid(car) or car.has_meta("trex_held") or car.has_meta("destroyed") or arena.vehicle_damage.burning(car): return []
 	if kit.has_gun(car): return ["drive","gun","ride"]
 	return ["ride"] if car.get_meta("vehicle_kind","")=="mongoose" else []
 
@@ -240,14 +240,14 @@ func chest(target: Node3D) -> Vector3:
 
 func pick_foe(from: Vector3,reach: float,skip: Array[RID]) -> Node3D:
 	var found := []
-	for unit in arena.aliens.enemies:
+	for unit in arena.aliens.foes():
 		if not is_instance_valid(unit) or unit.dead or not unit.is_visible_in_tree(): continue
 		var gap: float=unit.global_position.distance_to(from)
 		if gap<reach: found.append([gap,unit])
 	found.sort_custom(func(a,b): return a[0]<b[0])
 	for item in found.slice(0,4):
 		var seen: Dictionary=arena.weapons.trace_segment(from,chest(item[1]),skip)
-		if not seen.is_empty() and seen.collider==item[1]: return item[1]
+		if not seen.is_empty() and (seen.collider==item[1] or seen.collider==item[1].get("ghost")): return item[1]
 	return null
 
 func noise(point: Vector3) -> void:

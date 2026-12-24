@@ -93,6 +93,7 @@ func reset() -> void:
 	rex_defeated=false
 	for unit in enemies: unit.queue_free()
 	for squad in squads: squad.queue_free()
+	clear_raiders()
 	for grenade in get_tree().get_nodes_in_group("rebuild_frags")+get_tree().get_nodes_in_group("enemy_rockets"): grenade.queue_free()
 	enemies.clear();squads.clear();garrisons.clear();corpses.clear();navigation.invalidate();bolts.bolts.clear();bolts.batch.multimesh.visible_instance_count=0
 	health=100;defeated=false;active=false;clock=0;cover_clock=0
@@ -184,11 +185,37 @@ func fire(unit: Node, point: Vector3, direction: Vector3, weapon: Dictionary) ->
 	if weapon.kind=="bolt": return bolts.launch(unit,point,direction,weapon)
 	var rocket=preload("res://world/aliens/enemy_rocket.gd").new();rocket.manager=self;rocket.kind=weapon
 	rocket.velocity=direction.normalized()*weapon.speed;rocket.origin=point;rocket.remaining=weapon.range;rocket.excluded=unit.friendly_rids()
-	rocket.landed=unit.squad.rocket_landed;add_child(rocket)
+	if unit.get("squad"): rocket.landed=unit.squad.rocket_landed
+	add_child(rocket)
 	var up=Ring.up_at(point)
 	if absf(direction.normalized().dot(up))>.99: up=Vector3.RIGHT if absf(direction.normalized().x)<.9 else Vector3.FORWARD
 	rocket.global_transform=Transform3D(Basis.looking_at(direction,up).scaled(Vector3.ONE*1.5),point);rocket.reset_physics_interpolation()
 	return true
+## Everyone the player's side should fight, on foot or on a Ghost.
+var raiders: Array=[]
+func foes() -> Array: return enemies+raiders
+
+## An enemy shot landed. A vehicle takes it all and shields whoever is inside from
+## half. False when it hit nothing of ours.
+func strike(body: Object,damage: float,source: Vector3,point: Vector3) -> bool:
+	var vehicle: bool=body is RigidBody3D and body.has_method("vehicle_hit") and body.guard!=null
+	if vehicle:
+		if body.has_meta("enemy_crew"): return true
+		body.vehicle_hit(damage,source,point)
+	if is_target(body): hurt(damage*(.5 if vehicle else 1.0));return true
+	if arena.get("friendlies") and arena.friendlies.struck(body,damage*(.5 if vehicle else 1.0)): return true
+	return vehicle
+
+func clear_raiders() -> void:
+	if raiders.is_empty() and not arena.get("vehicle_damage"): return
+	raiders.clear();var kit: Node=arena.vehicle_kit
+	for car in kit.vehicles.duplicate():
+		if not is_instance_valid(car) or not car.has_meta("raider"): continue
+		if kit.car==car:
+			if kit.driving: car.remove_meta("raider");continue
+			kit.select_vehicle(kit.original_car)
+		kit.vehicles.erase(car);car.queue_free()
+
 func hurt(amount: float) -> void:
 	if paused(): return
 	health=maxf(0,health-amount)

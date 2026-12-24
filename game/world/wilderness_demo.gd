@@ -13,6 +13,7 @@ var valley: Node
 var landscape_boulders: Node
 var game_menu: Node
 var friendlies: Node3D
+var vehicle_damage: Node3D
 ## True while the menu is up. Fights, weapons and vehicles wait for it.
 var menu_open: bool:
 	get: return game_menu!=null and cloud_review.dialog.visible
@@ -130,6 +131,7 @@ func prepare_content() -> void:
 	valley=preload("res://world/wilderness_valley.gd").new();add_child(valley);valley.setup(self)
 	if aliens:
 		aliens.cover.gather()
+		vehicle_damage=preload("res://world/vehicle_damage.gd").new();vehicle_damage.name="VehicleDamage";add_child(vehicle_damage);vehicle_damage.setup(self)
 		friendlies=preload("res://world/friendly_squad.gd").new();friendlies.name="Friendlies";add_child(friendlies);await friendlies.setup(self)
 		var warning=preload("res://world/rocket_warning.gd").new();warning.name="RocketWarning";add_child(warning);warning.setup(self)
 		if corridor.terrain:
