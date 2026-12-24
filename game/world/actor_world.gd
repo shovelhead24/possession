@@ -105,6 +105,9 @@ func spawn_actor(record: Dictionary) -> bool:
 		node.set_meta("actor_id",record.id)
 	else:return false
 	node.global_basis=state.get("basis",Ring.tangent_basis(hit.position,deg_to_rad(record.yaw)))
+	# Vehicles are built at the scene's origin, which can be where the player stands.
+	# Tell the physics engine they have moved before anyone touches them there.
+	node.force_update_transform()
 	node.reset_physics_interpolation();live[record.id]=node;return true
 func _physics_process(delta: float) -> void:
 	if not arena or not arena.ready_to_play: return

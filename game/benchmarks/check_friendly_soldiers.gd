@@ -53,6 +53,18 @@ func run() -> void:
 	await shot("squad")
 	for i in arena.weapons.models.size(): arena.weapons.reload_time=0;arena.weapons.select_weapon(i);await ticks(10);await shot("view-%d" % i)
 	if DisplayServer.window_is_focused(): Input.mouse_mode=Input.MOUSE_MODE_VISIBLE;await frames(3);check(Input.mouse_mode==Input.MOUSE_MODE_CAPTURED,"no pointer on foot")
+	# A vehicle built at the scene's origin must not shove a player standing there.
+	var foot=arena.on_foot;arena.floating_origin.rebase(foot.global_position);await ticks(20)
+	var actors=arena.actors
+	for kind in ["warthog","tank","ghost","mongoose"]:
+		var stood: Vector3=foot.global_position;var record=actors.store.records.filter(func(r): return r.kind=="warthog")[0].duplicate(true);record.kind=kind;record.id=900001;record.mode=0
+		record.p=actors.Store.coordinate(foot.global_position+foot.global_basis.x*14)
+		actors.applied[record.id]=record
+		var made=actors.spawn_actor(record);await ticks(6)
+		check(made and foot.global_position.distance_to(stood)<.05 and foot.rescues==0,"a new %s does not shove the player, %.3f m" % [kind,foot.global_position.distance_to(stood)])
+		actors.retire(record.id,false);actors.applied.erase(record.id);actors.snapshots.erase(record.id);await ticks(3)
+	var top_of: Vector3=foot.global_position;foot.global_position-=foot.up_direction*1.24;await ticks(20)
+	check(foot.rescues==1 and foot.global_position.distance_to(top_of)<.2 and foot.is_on_floor(),"pushed under the ground: back on top")
 	# Drive up and beep.
 	var here: Vector3=arena.on_foot.global_position
 	gully.mount(here,arena.on_foot.yaw);kit.swap_seat();await ticks(60)

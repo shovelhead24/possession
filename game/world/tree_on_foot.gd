@@ -13,6 +13,7 @@ var jump_queued := false
 var test_controls := false
 var test_move := Vector2.ZERO
 var last_safe := Vector3.ZERO
+var rescues := 0
 func origin_shifted(delta: Vector3):last_safe-=delta
 var toss_velocity := Vector3.ZERO
 var toss_time := 0.0
@@ -163,6 +164,14 @@ func _physics_process(delta: float) -> void:
 	jump_queued=false;velocity=direction*9.0+up_direction*vertical
 	move_and_slide()
 	if is_on_floor(): last_safe=global_position
+	else: surface()
+
+## Shoved under the ground, which holds the body from both sides: back on top.
+func surface() -> void:
+	var ray := PhysicsRayQueryParameters3D.create(global_position+up_direction*1.75,global_position+up_direction*.3,1);ray.exclude=[get_rid()]
+	var hit := get_world_3d().direct_space_state.intersect_ray(ray)
+	if hit.is_empty() or hit.normal.dot(up_direction)<cos(floor_max_angle): return
+	global_position=hit.position+up_direction*.06;velocity=Vector3.ZERO;reset_physics_interpolation();rescues+=1
 
 func update_camera() -> void:
 	var feet := get_global_transform_interpolated().origin

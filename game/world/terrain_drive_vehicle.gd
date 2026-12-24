@@ -317,7 +317,7 @@ func create_authored_vehicle(pose: Transform3D) -> RigidBody3D:
 	vehicle.add_child(preload("res://world/vehicle_audio.gd").new())
 	vehicle.add_child(preload("res://world/wheel_dirt.gd").new())
 	preload("res://world/vehicle_headlights.gd").new().setup(arena,vehicle,model)
-	vehicle.global_transform=pose;vehicle.reset_physics_interpolation();vehicles.append(vehicle)
+	vehicle.global_transform=pose;vehicle.force_update_transform();vehicle.reset_physics_interpolation();vehicles.append(vehicle)
 	return vehicle
 func select_vehicle(vehicle: RigidBody3D) -> void:
 	manning=false
