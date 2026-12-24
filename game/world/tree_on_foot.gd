@@ -97,6 +97,10 @@ func enter_vehicle() -> bool:
 	deactivate();arena.vehicle_kit.driving=true;arena.vehicle_kit.driver_look=Vector2.ZERO
 	arena.vehicle_kit.update_camera(1.0);Input.mouse_mode=Input.MOUSE_MODE_VISIBLE;notice="";return true
 
+var look_speed := 1.0
+var look_flip := 1.0
+var pad_speed := 1.0
+var pad_flip := 1.0
 func handle_input(event: InputEvent) -> bool:
 	if has_meta("trex_held") or (arena.vehicle_kit.driving and arena.vehicle_kit.car.has_meta("trex_held")): return true
 	if not arena.ready_to_play or not arena.loading.dismissed or arena.editor.opened or arena.vehicle_kit.menu.opened: return false
@@ -125,7 +129,7 @@ func handle_input(event: InputEvent) -> bool:
 	if active and event is InputEventMouseMotion and Input.mouse_mode==Input.MOUSE_MODE_CAPTURED:
 		aim_device=-1
 		if arena.get("weapons"): arena.weapons.aim_assist.reset_tracking()
-		yaw-=event.relative.x*.0025;pitch=clampf(pitch-event.relative.y*.0025,-1.5,1.5);return true
+		yaw-=event.relative.x*.0025*look_speed;pitch=clampf(pitch-event.relative.y*.0025*look_speed*look_flip,-1.5,1.5);return true
 	return false
 
 func _physics_process(delta: float) -> void:
@@ -167,8 +171,8 @@ func _process(delta: float) -> void:
 			var move=stick(JOY_AXIS_LEFT_X,JOY_AXIS_LEFT_Y);var look=stick(JOY_AXIS_RIGHT_X,JOY_AXIS_RIGHT_Y)
 			var filtered={"scale":1.0,"rotation":Vector2.ZERO}
 			if arena.get("weapons"): filtered=arena.weapons.controller_aim(move,look,delta)
-			yaw-=look.x*deg_to_rad(150)*delta*filtered.scale
-			pitch-=look.y*deg_to_rad(110)*delta*filtered.scale
+			yaw-=look.x*deg_to_rad(150)*delta*filtered.scale*pad_speed
+			pitch-=look.y*deg_to_rad(110)*delta*filtered.scale*pad_speed*pad_flip
 			yaw+=filtered.rotation.x;pitch=clampf(pitch+filtered.rotation.y,-1.5,1.5)
 		update_camera()
 		if arena.vehicle_kit.driver_model: arena.vehicle_kit.driver_model.hide()

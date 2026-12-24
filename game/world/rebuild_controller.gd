@@ -15,6 +15,8 @@ var buttons := {}
 var using_controller := false
 var fire_armed := false
 var scan_clock := 0.0
+var look_speed := 1.0
+var look_flip := 1.0
 func setup(owner_arena: Node3D) -> void:
 	arena=owner_arena;process_physics_priority=-20;scan_devices()
 static func preferred(devices: Array, mode: String="auto", current: int=-1) -> int:
@@ -56,8 +58,11 @@ func _physics_process(delta: float) -> void:
 	if scan_clock<=0: scan_clock=1;scan_devices()
 	if device<0: return
 	var state={"buttons":{},"move":Foot.deadzone(Vector2(Input.get_joy_axis(device,JOY_AXIS_LEFT_X),Input.get_joy_axis(device,JOY_AXIS_LEFT_Y))),"look":Foot.deadzone(Vector2(Input.get_joy_axis(device,JOY_AXIS_RIGHT_X),Input.get_joy_axis(device,JOY_AXIS_RIGHT_Y))),"rt":Input.get_joy_axis(device,JOY_AXIS_TRIGGER_RIGHT),"lt":Input.get_joy_axis(device,JOY_AXIS_TRIGGER_LEFT)}
-	for button in [JOY_BUTTON_A,JOY_BUTTON_B,JOY_BUTTON_X,JOY_BUTTON_Y,JOY_BUTTON_LEFT_SHOULDER,JOY_BUTTON_RIGHT_SHOULDER,JOY_BUTTON_BACK,JOY_BUTTON_START]: state.buttons[button]=Input.is_joy_button_pressed(device,button)
+	for button in [JOY_BUTTON_A,JOY_BUTTON_B,JOY_BUTTON_X,JOY_BUTTON_Y,JOY_BUTTON_LEFT_SHOULDER,JOY_BUTTON_RIGHT_SHOULDER,JOY_BUTTON_BACK,JOY_BUTTON_START,JOY_BUTTON_DPAD_UP,JOY_BUTTON_DPAD_DOWN]: state.buttons[button]=Input.is_joy_button_pressed(device,button)
 	step(state,delta,DisplayServer.window_is_focused())
+func press(code: int,node: Object) -> void:
+	var event=InputEventKey.new();event.keycode=code;event.pressed=true
+	node.handle_input(event)
 func key(code: int) -> void:
 	var event=InputEventKey.new();event.keycode=code;event.pressed=true
 	arena.on_foot.handle_input(event)
@@ -99,12 +104,16 @@ func step(state: Dictionary, delta: float, focused: bool=true) -> void:
 	if intent: using_controller=true;arena.on_foot.aim_device=device
 	if not using_controller: return
 	if pressed.has(JOY_BUTTON_START):
+		if arena.get("game_menu"): arena.weapons.trigger_held=false;fire_armed=false;arena.game_menu.open();return
 		Input.mouse_mode=Input.MOUSE_MODE_VISIBLE if Input.mouse_mode==Input.MOUSE_MODE_CAPTURED else Input.MOUSE_MODE_CAPTURED
 		arena.weapons.trigger_held=false;fire_armed=false;return
 	if pressed.has(JOY_BUTTON_BACK): arena.collision_debug.toggle_hud()
 	if pressed.has(JOY_BUTTON_LEFT_SHOULDER):
-		arena.throw_grenade()
+		# L1 is the combat grenade in the control list; digging moved to the D-pad.
+		if arena.on_foot.active and not arena.vehicle_kit.driving: press(KEY_G,arena.aliens)
+		else: arena.throw_grenade()
 		return
+	if pressed.has(JOY_BUTTON_DPAD_DOWN) and not arena.vehicle_kit.driving: arena.throw_grenade();return
 	if pressed.has(JOY_BUTTON_X):
 		if arena.vehicle_kit.driving: key(KEY_E);fire_armed=false;return
 		elif not arena.on_foot.active: key(KEY_E);fire_armed=false;return
@@ -115,10 +124,12 @@ func step(state: Dictionary, delta: float, focused: bool=true) -> void:
 		if near_car: key(KEY_E);fire_armed=false;return
 		arena.weapons.start_reload()
 	if arena.vehicle_kit.driving:
+		for pair in [[JOY_BUTTON_DPAD_UP,KEY_H],[JOY_BUTTON_DPAD_DOWN,KEY_R],[JOY_BUTTON_Y,KEY_C]]:
+			if pressed.has(pair[0]): press(pair[1],arena.vehicle_kit)
 		if look.length_squared()>.0025: arena.vehicle_kit.register_camera_input()
-		var yaw=arena.vehicle_kit.driver_look.x-look.x*delta*2
+		var yaw=arena.vehicle_kit.driver_look.x-look.x*delta*2*look_speed
 		arena.vehicle_kit.driver_look.x=wrapf(yaw,-PI,PI) if arena.vehicle_kit.car.has_method("fire_cannon") else clampf(yaw,-1.6,1.6)
-		arena.vehicle_kit.driver_look.y=clampf(arena.vehicle_kit.driver_look.y-look.y*delta*1.5,-.7,.5)
+		arena.vehicle_kit.driver_look.y=clampf(arena.vehicle_kit.driver_look.y-look.y*delta*1.5*look_speed*look_flip,-.7,.5)
 		fire_armed=false;return
 	if Input.mouse_mode!=Input.MOUSE_MODE_CAPTURED:
 		arena.weapons.trigger_held=false;fire_armed=false

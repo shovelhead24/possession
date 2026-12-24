@@ -10,6 +10,8 @@ The player learns through equipment, voices, objects and behaviour. Keep ordinar
 
 [Background and prior work](../../docs/information-and-companion.md)
 
+The [menu](../../game/world/game_menu.gd) opens with Esc or Start and holds every option except the world editor (F1) and vehicle setup (F5). See the [rule](../../.decisions/ui.md) and the [inventory](../handovers/2026-12-24-one-menu.md).
+
 ## Interfaces
 
 For a relay, Operations supplies link and support state. UI owns the words, symbols, prompts, audio acknowledgement and interaction. Art supplies the moving antenna. Rendering ensures legibility. Tools owns editor commands and QA owns diagnostic capture. Combat owns aim behaviour.
@@ -18,7 +20,7 @@ For a relay, Operations supplies link and support state. UI owns the words, symb
 
 ## Observed issue
 
-At 1366×768 in the restored development build, squad status labels near the left edge cover the vehicle and controls text on foot. Recheck with the diagnostics enabled at the saved starting point. Keep the controls legible when several units overlap the HUD.
+At 1366×768 in the restored development build, squad status labels near the left edge cover the vehicle and controls text on foot. Recheck with the diagnostics enabled at the saved starting point. Keep the controls legible when several units overlap the HUD. Since 24 December the default readout is one line, so this applies to the full test readout.
 
 ## Maintenance
 
@@ -30,6 +32,6 @@ Track the input device, resolution, focus owner and visible prompts for each int
 
 At 1366×768 test keyboard, mouse and controller through briefing, menu, vehicle and return to walking. Check focus after disconnect, no input leaking through menus, immediate ammo updates and readable prompts. Test link lost versus asset unavailable with sound muted and without colour cues.
 
-**Candidate scripts** — [check_rebuild_devices](../../game/benchmarks/check_rebuild_devices.gd) · [check_rebuild_controller](../../game/benchmarks/check_rebuild_controller.gd) · [check_cloud_review_ui](../../game/benchmarks/check_cloud_review_ui.gd)
+**Candidate scripts** — [check_game_menu](../../game/benchmarks/check_game_menu.gd) · [check_rebuild_devices](../../game/benchmarks/check_rebuild_devices.gd) · [check_rebuild_controller](../../game/benchmarks/check_rebuild_controller.gd) · [check_cloud_review_ui](../../game/benchmarks/check_cloud_review_ui.gd)
 
 Inspect the target scene and side effects before running. [Test isolation](../engineering/validation.md) · [Ownership index](README.md)

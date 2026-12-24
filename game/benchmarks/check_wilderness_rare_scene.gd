@@ -88,7 +88,7 @@ func run():
 	Ring.origin_x-=delta.x
 	for site in arena.showcases.instances:site.position+=delta
 	arena.camera.position+=delta
-	arena.cloud_review.dialog.popup_centered();arena.cloud_review.tabs.current_tab=mix.rare_control.get_parent().get_parent().get_parent().get_index();await capture("rare-tree-controls")
+	arena.game_menu.open("Tree mix");await capture("rare-tree-controls")
 	var report={"pass":not failed,"natural":count,"painted":arena.painted_trees.store.records.size(),"plan":mix.rare_plan.report,"rare_pools":mix.rare_pools.statistics(),"regular_batches":arena.showcases.tree_batches.size(),"crater_collision_lod_rebatch_undo_rebase":true,"isolated_layouts":true}
 	FileAccess.open(output.path_join("rare-scene-check.json"),FileAccess.WRITE).store_string(JSON.stringify(report,"  "));print("WILDERNESS_RARE_SCENE ",JSON.stringify(report))
 	arena.queue_free();await process_frame;await process_frame;await process_frame

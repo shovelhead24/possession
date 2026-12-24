@@ -75,7 +75,7 @@ func setup(owner_arena: Node3D):
 	var day_column=VBoxContainer.new();day_column.name="Daylight";tabs.add_child(day_column)
 	var water_column=VBoxContainer.new();water_column.name="Water";tabs.add_child(water_column)
 	water=preload("res://world/performance_water.gd").new();arena.add_child(water);water.setup(arena,water_column)
-	var launch=Button.new();launch.text="Clouds, weather + sunrise / sunset review..."
+	var launch=Button.new();launch.name="ReviewButton";launch.text="Clouds, weather + sunrise / sunset review..."
 	arena.sky_comparison.dialog.get_child(0).add_child(launch)
 	launch.pressed.connect(open_review)
 	mode_picker=OptionButton.new();column.add_child(mode_picker)

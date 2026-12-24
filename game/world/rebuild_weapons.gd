@@ -331,8 +331,10 @@ func _process(delta: float) -> void:
 	if arena.get("hud_updates_enabled")==false: return
 	if arena.get("hud_skip_when_hidden")==true and hud_hidden: return
 	var ammo_text="%s   %d / %d\n%s" % [NAMES[selected],ammo[selected],CAPACITY[selected],"Reloading…" if reload_time>0 else ("R reload · unlimited reserve" if ammo[selected]==0 else "LMB fire · Q / 1–6 switch · R reload")]
-	ammo_text+="\nAuto-aim %d%% | %.1f deg / %.0f m | [ ] strength, Shift+[ ] cone" % [roundi(aim_assist.strength*100),aim_assist.cone(selected),aim_assist.RANGES[selected]]
-	ammo_text+="\nController friction %d%% / tracking %d%% | Ctrl+[ ] / Alt+[ ]" % [roundi(aim_assist.friction*100),roundi(aim_assist.adhesion*100)]
+	# The menu holds these; the bracket keys still show what they changed.
+	if not arena.get("game_menu") or notice_time>0:
+		ammo_text+="\nAuto-aim %d%% | %.1f deg / %.0f m | [ ] strength, Shift+[ ] cone" % [roundi(aim_assist.strength*100),aim_assist.cone(selected),aim_assist.RANGES[selected]]
+		ammo_text+="\nController friction %d%% / tracking %d%% | Ctrl+[ ] / Alt+[ ]" % [roundi(aim_assist.friction*100),roundi(aim_assist.adhesion*100)]
 	if notice_time>0: ammo_text+="\n"+notice
 	# Ammo/reload changes remain immediate; stable text does not need reshaping.
 	if ammo_label.text!=ammo_text or ammo_layout_size!=size:

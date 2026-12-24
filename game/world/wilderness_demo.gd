@@ -11,6 +11,10 @@ var showcase_edits: Node
 var corridor: Node
 var valley: Node
 var landscape_boulders: Node
+var game_menu: Node
+## True while the menu is up. Fights, weapons and vehicles wait for it.
+var menu_open: bool:
+	get: return game_menu!=null and cloud_review.dialog.visible
 func ring_position_data() -> Dictionary:
 	var mode="view" if cloud_review and cloud_review.viewpoints.active else ("vehicle" if vehicle_kit.driving else ("player" if on_foot.active else "camera"))
 	var point: Vector3=camera.global_position
@@ -24,6 +28,8 @@ func ring_position_text() -> String:
 	if cloud_review and not cloud_review.viewpoints.player_start.operation.is_empty():text+=" | Click ground; Esc cancels"
 	return text
 func _input(event: InputEvent) -> void:
+	if game_menu and game_menu.handle_input(event):
+		get_viewport().set_input_as_handled();return
 	if ready_to_play and loading.dismissed and cloud_review and cloud_review.viewpoints:
 		if cloud_review.viewpoints.handle_input(event):
 			get_viewport().set_input_as_handled();return
@@ -43,6 +49,7 @@ func _process(delta: float) -> void:
 		var lines=hud.text.split("\n")
 		if lines.size()>1:lines[1]=lines[1].replace(" FPS |", " FPS | "+ring_position_text()+"\n")
 		hud.text="\n".join(lines)
+		if game_menu and not game_menu.full_hud: hud.text=game_menu.short_hud()
 	performance_clock-=delta
 	if ready_to_play and performance_clock<=0:
 		performance_clock=.5
@@ -128,6 +135,7 @@ func prepare_content() -> void:
 	var landmarks=preload("res://world/wilderness_landmarks.gd").new();landmarks.name="WildernessLandmarks";add_child(landmarks);landmarks.setup(self)
 	painted_grass=preload("res://world/grass_paint.gd").new();add_child(painted_grass);painted_grass.setup(self)
 	editor.add_grass_tools()
+	game_menu=preload("res://world/game_menu.gd").new();game_menu.name="GameMenu";add_child(game_menu);game_menu.setup(self)
 	await preload("res://world/wilderness_shader_warmup.gd").new().run(self)
 
 func is_showcase_footprint(point: Vector3) -> bool:

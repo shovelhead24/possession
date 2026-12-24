@@ -4,7 +4,11 @@ var panel: PanelContainer
 var settings := {"camera_mode":0.0,"camera_distance":8.0,"camera_height":4.0,"camera_fov":75.0,"camera_smoothing":8.0}
 var controls: Dictionary={}
 var readout: Label
-var opened := false
+var panel_open := false
+## Anything that waits for this panel waits for the Esc menu as well.
+var opened: bool:
+	get: return panel_open or (is_instance_valid(kit) and kit.get("arena")!=null and kit.arena.get("menu_open")==true)
+	set(value): panel_open=value
 var loading := false
 var camera_buttons: Array[Button]=[]
 var car
@@ -30,7 +34,7 @@ func _ready() -> void:
 	panel.add_theme_stylebox_override("panel",background)
 	var column=VBoxContainer.new();column.add_theme_constant_override("separation",10);panel.add_child(column)
 	title_label=Label.new();title_label.text=str(car.get_meta("display_name","ALTAY" if car.has_method("fire_cannon") else "WARTHOG")).to_upper()+" / VEHICLE SETUP";title_label.add_theme_font_size_override("font_size",24);column.add_child(title_label)
-	var hint=Label.new();hint.text="F2 or Esc closes · Changes apply immediately\nVehicle brakes while this menu is open.";column.add_child(hint)
+	var hint=Label.new();hint.text="F5 or Esc closes · Changes apply immediately\nVehicle brakes while this menu is open.";column.add_child(hint)
 	var tabs=TabContainer.new();tabs.custom_minimum_size=Vector2(510,430);column.add_child(tabs)
 	if car.get_meta("vehicle_kind","")=="ghost":
 		var mobility=page(tabs,"Hovercraft")

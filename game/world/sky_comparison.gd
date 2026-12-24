@@ -51,7 +51,7 @@ func setup(owner_arena: Node3D) -> void:
 	var column=VBoxContainer.new();dialog.add_child(column)
 	var button=Button.new();button.text="Sky and cloud comparisons... (Ctrl+F3)"
 	arena.daylight.dialog.get_child(0).add_child(button)
-	button.pressed.connect(func(): dialog.popup_centered())
+	button.pressed.connect(func(): arena.daylight.dialog.hide();dialog.popup_centered())
 	dialog.visibility_changed.connect(func():
 		if dialog.visible: Input.mouse_mode=Input.MOUSE_MODE_VISIBLE
 	)

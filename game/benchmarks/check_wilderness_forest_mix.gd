@@ -182,9 +182,7 @@ func run():
 	await apply_weights(original_weights);await measure("weighted_optional_secondary")
 	mix.secondary_control.button_pressed=false
 	await apply_weights(original_weights)
-	for index in arena.cloud_review.tabs.get_tab_count():
-		if arena.cloud_review.tabs.get_tab_title(index)=="Trees":arena.cloud_review.tabs.current_tab=index
-	arena.cloud_review.dialog.popup_centered();await process_frame;await capture("forest-settings");arena.cloud_review.dialog.hide()
+	arena.game_menu.open("Tree mix");await process_frame;await capture("forest-settings");arena.cloud_review.dialog.hide()
 	await apply_weights(one_weight(9));check_clusters(9)
 	await check_paint()
 	var target=target_tree();var before=terrain(target.point);guard(not target.shape.disabled)

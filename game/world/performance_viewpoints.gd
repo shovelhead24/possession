@@ -38,7 +38,7 @@ func setup(owner_arena: Node3D, owner_review: Node, column: VBoxContainer):
 	var lateral=SpinBox.new();lateral.min_value=-24900;lateral.max_value=24900;lateral.step=1;lateral.prefix="Lateral m";lateral.custom_minimum_size.x=180;coordinates.add_child(lateral)
 	var jump=Button.new();jump.text="View coordinates";coordinates.add_child(jump)
 	jump.pressed.connect(func():visit_coordinates(arc.value,lateral.value))
-	var drive_pad=Button.new();drive_pad.text="Drive Warthog on distant flat test pad";column.add_child(drive_pad);drive_pad.pressed.connect(drive_test_pad)
+	var drive_pad=Button.new();drive_pad.name="DrivePad";drive_pad.text="Drive Warthog on distant flat test pad";column.add_child(drive_pad);drive_pad.pressed.connect(drive_test_pad)
 
 func drive_test_pad():
 	if active:finish()
@@ -169,6 +169,10 @@ func finish():
 	bodies.clear();suspended.clear();camera.queue_free();active=false
 	status.text="Returned to player.";review.dialog.hide();Input.mouse_mode=saved.mouse
 
+func open_travel():
+	if arena.get("game_menu"):arena.game_menu.open("Travel")
+	else:review.open_review();review.tabs.current_tab=4
+
 func handle_input(event: InputEvent) -> bool:
 	if player_start.handle_input(event):return true
 	if event is InputEventKey and event.pressed and not event.echo:
@@ -176,10 +180,10 @@ func handle_input(event: InputEvent) -> bool:
 			fly_from_view()
 			return true
 		if event.keycode==KEY_F4 and event.ctrl_pressed:
-			Input.mouse_mode=Input.MOUSE_MODE_VISIBLE;review.open_review();review.tabs.current_tab=4;return true
+			Input.mouse_mode=Input.MOUSE_MODE_VISIBLE;open_travel();return true
 		if active and event.keycode==KEY_BACKSPACE:finish();return true
 		if active and event.keycode==KEY_ESCAPE:
-			Input.mouse_mode=Input.MOUSE_MODE_VISIBLE;review.open_review();review.tabs.current_tab=4;return true
+			Input.mouse_mode=Input.MOUSE_MODE_VISIBLE;open_travel();return true
 	if not active or review.dialog.visible:return false
 	if event is InputEventMouseButton and event.button_index==MOUSE_BUTTON_RIGHT:
 		Input.mouse_mode=Input.MOUSE_MODE_CAPTURED if event.pressed else Input.MOUSE_MODE_VISIBLE

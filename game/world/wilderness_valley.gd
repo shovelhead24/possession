@@ -196,7 +196,7 @@ func add_viewpoints() -> void:
 	for item in [["Wilderness / Tatra valley, mouth",50,130],["Wilderness / Tatra valley, middle",int(last*.55),int(last*.8)]]:
 		tour.entries.append({"name":item[0],"kind":"place","eye":above_track(item[1],0.0,45.0),"target":above_track(item[2],0.0,60.0)})
 		tour.picker.add_item(item[0])
-	var button := Button.new();button.text="Drive the Tatra valley"
+	var button := Button.new();button.name="DriveValley";button.text="Drive the Tatra valley"
 	button.tooltip_text="Moves the original Warthog to the start of the valley track."
 	button.pressed.connect(drive)
 	tour.picker.get_parent().add_child(button)

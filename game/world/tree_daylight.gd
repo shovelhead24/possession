@@ -4,6 +4,11 @@ var arena: Node3D
 var sun: DirectionalLight3D
 var environment: Environment
 var dialog: AcceptDialog
+var sun_rows: VBoxContainer
+var shadow_rows: VBoxContainer
+var shadow_toggle: CheckButton
+var quality_control: OptionButton
+var compare_toggle: CheckButton
 var elevation := 48.0
 var azimuth := -30.0
 var energy := 1.0
@@ -59,30 +64,32 @@ func setup(owner_arena: Node3D) -> void:
 	dialog=AcceptDialog.new();dialog.title="Daylight · session settings";dialog.min_size=Vector2i(560,520);arena.add_child(dialog)
 	var column := VBoxContainer.new();dialog.add_child(column)
 	var note := Label.new();note.text="One sun shared by terrain, trees and backdrop.\nQuality presets reset distance: Balanced / Detailed 121 m, Fast 45 m.";column.add_child(note)
-	row(column,"Sun elevation",10,85,elevation,func(v): elevation=v;apply())
-	row(column,"Sun azimuth",-180,180,azimuth,func(v): azimuth=v;apply())
-	row(column,"Sun brightness",0.2,2.0,energy,func(v): energy=v;apply(),0.05)
-	row(column,"Ambient brightness",0.1,1.0,ambient,func(v): ambient=v;apply(),0.01)
-	var shadow_toggle := CheckButton.new();shadow_toggle.text="Near shadows (measure performance)";column.add_child(shadow_toggle);shadow_toggle.button_pressed=shadows
+	sun_rows=VBoxContainer.new();column.add_child(sun_rows)
+	row(sun_rows,"Sun elevation",10,85,elevation,func(v): elevation=v;apply())
+	row(sun_rows,"Sun azimuth",-180,180,azimuth,func(v): azimuth=v;apply())
+	row(sun_rows,"Sun brightness",0.2,2.0,energy,func(v): energy=v;apply(),0.05)
+	row(sun_rows,"Ambient brightness",0.1,1.0,ambient,func(v): ambient=v;apply(),0.01)
+	shadow_rows=VBoxContainer.new();column.add_child(shadow_rows)
+	shadow_toggle=CheckButton.new();shadow_toggle.text="Near shadows";shadow_rows.add_child(shadow_toggle);shadow_toggle.button_pressed=shadows
 	shadow_toggle.toggled.connect(func(v): shadows=v;apply();refresh_casters())
-	var quality := OptionButton.new();quality.add_item("Balanced · simplified tree shadows",0);quality.add_item("Fast · 45 m / one shadow split",1);quality.add_item("Detailed · original leaf-card shadows",2);column.add_child(quality)
+	var quality := OptionButton.new();quality_control=quality;quality.add_item("Balanced · simplified tree shadows",0);quality.add_item("Fast · 45 m / one shadow split",1);quality.add_item("Detailed · original leaf-card shadows",2);shadow_rows.add_child(quality)
 	quality.item_selected.connect(func(index):
 		shadow_quality=index
 		shadow_distance=45.0 if index==1 else 121.0
 		distance_slider.set_value_no_signal(shadow_distance)
 		apply();refresh_casters())
-	distance_slider=slider_row(column,"Shadow distance (m)",10,200,shadow_distance,func(v): shadow_distance=v;apply())
-	split_slider=slider_row(column,"Near cascade split (%)",1,90,near_split_percent,func(v): near_split_percent=v;apply())
+	distance_slider=slider_row(shadow_rows,"Shadow distance (m)",10,200,shadow_distance,func(v): shadow_distance=v;apply())
+	split_slider=slider_row(shadow_rows,"Near cascade split (%)",1,90,near_split_percent,func(v): near_split_percent=v;apply())
 	split_number=split_slider.get_parent().get_child(2) as SpinBox
-	blend_toggle=CheckButton.new();blend_toggle.text="Blend shadow cascades";column.add_child(blend_toggle)
+	blend_toggle=CheckButton.new();blend_toggle.text="Blend shadow cascades";shadow_rows.add_child(blend_toggle)
 	blend_toggle.toggled.connect(func(v): blend_splits=v;apply())
-	split_note=Label.new();split_note.add_theme_font_size_override("font_size",12);column.add_child(split_note)
-	var filter_line := HBoxContainer.new();column.add_child(filter_line)
+	split_note=Label.new();split_note.add_theme_font_size_override("font_size",12);shadow_rows.add_child(split_note)
+	var filter_line := HBoxContainer.new();shadow_rows.add_child(filter_line)
 	var filter_label := Label.new();filter_label.text="Shadow edge filter";filter_label.size_flags_horizontal=Control.SIZE_EXPAND_FILL;filter_line.add_child(filter_label)
 	filter_control=OptionButton.new();filter_control.add_item("Sharp",0);filter_control.add_item("Soft · 5 samples",1);filter_control.add_item("Softer · 13 samples",2);filter_line.add_child(filter_control);filter_control.select(shadow_filter)
 	filter_control.item_selected.connect(func(index): shadow_filter=index;apply())
 	filter_control.tooltip_text="Sharp reduces blur but exposes shadow-map pixels. Cascade blending is a separate setting."
-	var compare := CheckButton.new();compare.text="Compare original lighting";column.add_child(compare)
+	var compare := CheckButton.new();compare_toggle=compare;compare.text="Compare original lighting";column.add_child(compare)
 	compare.toggled.connect(func(v): baseline=v;apply();refresh_casters())
 	var footer := Label.new();footer.text="Comparison restores original sun + ambient and disables shadows.\nSettings reset on restart. F11 toggles the frame cap.";footer.add_theme_font_size_override("font_size",12);column.add_child(footer)
 	apply();refresh_casters()

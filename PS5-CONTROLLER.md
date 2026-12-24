@@ -26,10 +26,12 @@ or driver settings. Physical movement/button presses have not been playtested.
 | Circle | Vehicle brake |
 | Square | Reload; enter nearby vehicle or exit current vehicle |
 | Triangle | Switch weapon |
-| L1 | Combat grenade |
+| L1 | Combat grenade; digging grenade while driving |
+| D-pad down | Digging grenade on foot; right the vehicle while driving |
+| D-pad up | Headlights |
 | Hold L3 | Sprint |
 | Create | Toggle information overlays, same as Tab |
-| Options | Release / capture cursor |
+| Options | Menu in Wilderness; release / capture cursor in older scenes |
 
 Tab and Create preserve the on-foot aiming reticle while hiding information.
 Menus/editor/vehicle transitions still gate weapon presentation normally.

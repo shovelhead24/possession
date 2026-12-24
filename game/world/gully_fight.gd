@@ -10,7 +10,7 @@ func setup(owner_arena: Node3D) -> void:
 	arena=owner_arena
 	var column: Node=arena.cloud_review.viewpoints.picker.get_parent()
 	# Near the top: the list below is already taller than a small window.
-	var row=HBoxContainer.new();column.add_child(row);column.move_child(row,2)
+	var row=HBoxContainer.new();row.name="GullyFights";column.add_child(row);column.move_child(row,2)
 	for item in [["Gully: fight rocket squad",true],["Gully: fight rifle squad",false]]:
 		var button=Button.new();button.text=item[0];button.tooltip_text="Puts you on foot 45 m from five enemies. Press again to restart."
 		button.pressed.connect(start.bind(item[1]));row.add_child(button)

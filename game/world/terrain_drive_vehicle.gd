@@ -105,12 +105,14 @@ func place(point: Vector2, yaw: float) -> bool:
 	relocating=false
 	return true
 
+var look_speed := 1.0
+var look_flip := 1.0
 func handle_input(event: InputEvent) -> bool:
 	if not initialized or not arena.ready_to_play: return false
 	if event is InputEventKey and event.pressed and not event.echo:
 		if event.keycode==KEY_F5:
-			menu.set_open(not menu.opened);return true
-		if event.keycode==KEY_ESCAPE and menu.opened:
+			menu.set_open(not menu.panel_open);return true
+		if event.keycode==KEY_ESCAPE and menu.panel_open:
 			menu.set_open(false);return true
 		if not arena.loading.dismissed: return false
 		if event.keycode==KEY_E:
@@ -127,8 +129,8 @@ func handle_input(event: InputEvent) -> bool:
 	if driving and event is InputEventMouseButton and event.button_index==MOUSE_BUTTON_RIGHT:
 		Input.mouse_mode=Input.MOUSE_MODE_CAPTURED if event.pressed else Input.MOUSE_MODE_VISIBLE;return true
 	if driving and event is InputEventMouseMotion and Input.mouse_mode==Input.MOUSE_MODE_CAPTURED:
-		driver_look.x=wrapf(driver_look.x-event.relative.x*.003,-PI,PI) if car.has_method("fire_cannon") else clampf(driver_look.x-event.relative.x*.003,-1.6,1.6)
-		driver_look.y=clampf(driver_look.y-event.relative.y*.003,-.7,.5)
+		driver_look.x=wrapf(driver_look.x-event.relative.x*.003*look_speed,-PI,PI) if car.has_method("fire_cannon") else clampf(driver_look.x-event.relative.x*.003*look_speed,-1.6,1.6)
+		driver_look.y=clampf(driver_look.y-event.relative.y*.003*look_speed*look_flip,-.7,.5)
 		register_camera_input();return true
 	return false
 

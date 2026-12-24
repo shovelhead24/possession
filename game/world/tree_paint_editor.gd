@@ -38,8 +38,8 @@ func setup(owner_arena: Node3D) -> void:
 	var render_buttons := HBoxContainer.new();column.add_child(render_buttons)
 	var light_button := Button.new();light_button.text="Daylight…";light_button.size_flags_horizontal=Control.SIZE_EXPAND_FILL;render_buttons.add_child(light_button)
 	var terrain_button := Button.new();terrain_button.text="Terrain rendering…";terrain_button.size_flags_horizontal=Control.SIZE_EXPAND_FILL;render_buttons.add_child(terrain_button)
-	terrain_button.pressed.connect(func(): finish_paint();finish_stroke();arena.edited_render_lods.dialog.popup_centered())
-	light_button.pressed.connect(func(): finish_paint();finish_stroke();arena.daylight.dialog.popup_centered())
+	terrain_button.pressed.connect(func(): finish_paint();finish_stroke();(arena.game_menu.open("Terrain") if arena.get("game_menu") else arena.edited_render_lods.dialog.popup_centered()))
+	light_button.pressed.connect(func(): finish_paint();finish_stroke();(arena.game_menu.open("Sky + weather") if arena.get("game_menu") else arena.daylight.dialog.popup_centered()))
 	var tree_buttons := HBoxContainer.new();column.add_child(tree_buttons);column.move_child(tree_buttons,2)
 	paint_button=Button.new();paint_button.text="Paint trees";paint_button.toggle_mode=true;paint_button.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	erase_button=Button.new();erase_button.text="Erase trees";erase_button.toggle_mode=true;erase_button.size_flags_horizontal=Control.SIZE_EXPAND_FILL
@@ -113,7 +113,7 @@ func load_saved() -> void:
 	finish_paint();pending_painter=active_painter();pending_tree_action="load"
 
 func handle_input(event: InputEvent) -> bool:
-	if arena.daylight.dialog.visible or arena.edited_render_lods.dialog.visible: return true
+	if arena.get("menu_open") or arena.daylight.dialog.visible or arena.edited_render_lods.dialog.visible: return true
 	if opened and is_tree_tool():
 		if event is InputEventMouseButton:
 			if event.button_index==MOUSE_BUTTON_RIGHT: finish_paint()

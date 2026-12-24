@@ -45,21 +45,26 @@ func save() -> void:
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(settings_path).get_base_dir())
 	if config.save(settings_path)!=OK: push_warning("Could not save device preferences")
 func add_menu(menu: Node) -> void:
+	# Wilderness has these in its own menu, once, instead of once per vehicle.
+	if arena.has_method("performance_features"): return
 	var tabs: TabContainer
 	for child in menu.panel.get_child(0).get_children():
 		if child is TabContainer: tabs=child;break
 	if not tabs: return
 	var page=menu.page(tabs,"Devices")
+	controller_choice(page);audio_choice(page)
+func controller_choice(page: Control) -> void:
 	var heading=Label.new();heading.text="Controller source";page.add_child(heading)
 	var choices=OptionButton.new();choices.add_item("Auto (keep connected device)");choices.add_item("Native DualSense - bypass DS4Windows");choices.add_item("DS4Windows / XInput only");page.add_child(choices)
 	choices.select(["auto","native","virtual"].find(controller_mode));source_choices.append(choices)
 	choices.item_selected.connect(func(index): controller_mode=["auto","native","virtual"][index];arena.controller.source_mode=controller_mode;arena.controller.scan_devices();save())
+	var help=Label.new();help.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART;help.text="Native accepts USB or a controller already paired in Windows Bluetooth. It does not change DS4Windows or pair devices. A bad USB connection can still disconnect native input.";page.add_child(help)
+func audio_choice(page: Control) -> void:
 	var audio_heading=Label.new();audio_heading.text="Game audio output";page.add_child(audio_heading)
 	var output=OptionButton.new();output.custom_minimum_size.x=480;page.add_child(output);output_lists.append(output);output_list=output
 	for entry in available_audio: output.add_item(entry)
 	output.item_selected.connect(func(index): preferred_audio=output.get_item_text(index);refresh_audio();save())
 	status=Label.new();status.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART;page.add_child(status);status_labels.append(status)
-	var help=Label.new();help.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART;help.text="Native accepts USB or a controller already paired in Windows Bluetooth. It does not change DS4Windows or pair devices. Realtek keeps audio on the PC when the controller reconnects. A bad USB connection can still disconnect native input.";page.add_child(help)
 	refresh_audio()
 func _process(delta: float) -> void:
 	clock-=delta

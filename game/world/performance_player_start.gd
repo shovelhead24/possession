@@ -65,7 +65,7 @@ func handle_input(event: InputEvent) -> bool:
 func cancel_placement():
 	operation="";arena.on_foot.notice=""
 	if owns_tour:tour.finish()
-	tour.review.open_review()
+	tour.open_travel()
 
 func below_view(action: String):
 	arm(action)
@@ -111,7 +111,7 @@ func apply_ground(feet: Vector3, action: String) -> bool:
 		file.store_string(JSON.stringify(record,"\t"));file.close();start=record
 		print("PLAYER_START_SAVED ",JSON.stringify(record));refresh_label()
 		if owns_tour:tour.finish()
-		tour.review.open_review()
+		tour.open_travel()
 	else:
 		tour.finish();place_player(feet,yaw)
 		print("PLAYER_SPAWN_NOW ",JSON.stringify(arena.ring_position_data()))
