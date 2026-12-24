@@ -117,6 +117,7 @@ func prepare_content() -> void:
 		var warning=preload("res://world/rocket_warning.gd").new();warning.name="RocketWarning";add_child(warning);warning.setup(self)
 		if corridor.terrain:
 			var gully=preload("res://world/gully_fight.gd").new();gully.name="GullyFight";add_child(gully);gully.setup(self)
+	var bolt_lights=preload("res://world/bolt_lights.gd").new();bolt_lights.name="BoltLights";add_child(bolt_lights);bolt_lights.setup(self)
 	var phases=[Vector2(.13,.27),Vector2(.41,.08),Vector2(.68,.39),Vector2(.23,.74)]
 	for index in mini(showcases.instances.size(),phases.size()):
 		for child in showcases.instances[index].get_children():

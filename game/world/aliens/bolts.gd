@@ -1,5 +1,6 @@
 extends Node3D
 const Ring=preload("res://world/terrain_drive_ring.gd")
+signal struck(point: Vector3,color: Color)
 const LIMIT=64
 var manager: Node
 var bolts: Array=[]
@@ -27,6 +28,7 @@ func _physics_process(delta: float) -> void:
 		var static_hit=preload("res://world/weapon_obstruction.gd").cast(manager.arena,bolt.point,hit.position if not hit.is_empty() else end)
 		if not static_hit.is_empty(): hit=static_hit
 		if not hit.is_empty():
+			struck.emit(hit.position,bolt.color)
 			if manager.is_target(hit.collider): manager.hurt(bolt.damage)
 			elif hit.collider is Node and hit.collider.is_in_group("tyrants"): hit.collider.take_hit(bolt.damage,bolt.point,hit.position)
 			continue
