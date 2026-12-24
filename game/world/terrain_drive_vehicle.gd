@@ -20,6 +20,13 @@ var look_spring_velocity := Vector3.ZERO
 var camera_close_view := false
 var camera_probe := PhysicsShapeQueryParameters3D.new()
 var driving := true
+## In the back of a Warthog, on its gun. Ends whenever nobody is in the vehicle.
+var manning := false
+var gunning: bool:
+	get: return manning and driving and turret()!=null
+	set(value): manning=value
+var turrets := {}
+var gunner_model: Node3D
 var driver_model: Node3D
 var driver_base_scale := Vector3.ONE
 var test_controls := false
@@ -64,6 +71,9 @@ func setup(owner_arena: Node3D) -> void:
 	if driver_model:
 		driver_base_scale=driver_model.scale
 		car.add_child(driver_model);driver_model.rotation.y=PI;driver_model.position=seat_position-Vector3(0,.98,0)
+	if arena.has_method("performance_features"):
+		gunner_model=importer.import_source(ProjectSettings.globalize_path("res://../prototypes/first-operation/gunner.glb").simplify_path())
+		preload("res://world/turret_audio.gd").preload_bank()
 	importer.contact_debug.free();importer.free()
 	vehicles.append(car)
 	menu=preload("res://world/vehicle_menu.gd").new()
@@ -81,6 +91,7 @@ func setup(owner_arena: Node3D) -> void:
 			saved_values[key]=actual
 	await get_tree().physics_frame
 	await place(START_POINT,0)
+	fit_gun(car)
 	initialized=true
 	print("DRIVE_WARTHOG_CONFIG ",JSON.stringify(saved_values))
 
@@ -105,6 +116,31 @@ func place(point: Vector2, yaw: float) -> bool:
 	relocating=false
 	return true
 
+func has_gun(vehicle: Node) -> bool:
+	return gunner_model!=null and not vehicle.has_meta("vehicle_kind") and not vehicle.has_method("fire_cannon")
+
+func turret() -> Node: return turrets.get(car.get_instance_id())
+
+## The original Warthog's gun is made ready while loading, the rest when first used.
+func fit_gun(vehicle: RigidBody3D) -> bool:
+	if not has_gun(vehicle): return false
+	var id := vehicle.get_instance_id()
+	if turrets.has(id): return true
+	var gun: Node3D=preload("res://world/wilderness_turret.gd").new();vehicle.add_child(gun)
+	if not gun.fit(self,vehicle,gunner_model.duplicate()): gun.queue_free();return false
+	turrets[id]=gun;gun.tree_exiting.connect(func(): turrets.erase(id))
+	return true
+
+func take_gun() -> bool:
+	if not fit_gun(car): return false
+	manning=true;driver_look=Vector2.ZERO
+	if driver_model: driver_model.hide()
+	Input.mouse_mode=Input.MOUSE_MODE_CAPTURED;return true
+
+func swap_seat() -> bool:
+	if gunning: manning=false;driver_look=Vector2.ZERO;Input.mouse_mode=Input.MOUSE_MODE_VISIBLE;return true
+	return take_gun()
+
 var look_speed := 1.0
 var look_flip := 1.0
 func handle_input(event: InputEvent) -> bool:
@@ -119,6 +155,7 @@ func handle_input(event: InputEvent) -> bool:
 			driving=not driving;driver_look=Vector2.ZERO
 			Input.mouse_mode=Input.MOUSE_MODE_VISIBLE
 			return true
+		if event.keycode==KEY_G and driving: return swap_seat()
 		if event.keycode==KEY_H and driving and car.has_node("Headlights"): car.get_node("Headlights").toggle();return true
 		if event.keycode==KEY_C and driving: menu.set_camera_mode(1-int(menu.settings.camera_mode));return true
 		if event.keycode==KEY_HOME: driver_look=Vector2.ZERO;return true
@@ -126,6 +163,13 @@ func handle_input(event: InputEvent) -> bool:
 			var ring_position := Ring.coordinates(car.position)
 			place(Vector2(ring_position.x,ring_position.z),Ring.tangent_yaw(car.position,-car.global_basis.z));return true
 	if menu.opened: return true
+	if gunning and not arena.editor.opened:
+		if event is InputEventMouseButton:
+			if event.pressed: Input.mouse_mode=Input.MOUSE_MODE_CAPTURED
+			return true
+		if event is InputEventMouseMotion and Input.mouse_mode==Input.MOUSE_MODE_CAPTURED:
+			turn_gun(event.relative*Vector2(.0025,.0025*look_flip)*look_speed);return true
+		return false
 	if driving and event is InputEventMouseButton and event.button_index==MOUSE_BUTTON_RIGHT:
 		Input.mouse_mode=Input.MOUSE_MODE_CAPTURED if event.pressed else Input.MOUSE_MODE_VISIBLE;return true
 	if driving and event is InputEventMouseMotion and Input.mouse_mode==Input.MOUSE_MODE_CAPTURED:
@@ -133,6 +177,9 @@ func handle_input(event: InputEvent) -> bool:
 		driver_look.y=clampf(driver_look.y-event.relative.y*.003*look_speed*look_flip,-.7,.5)
 		register_camera_input();return true
 	return false
+
+func turn_gun(amount: Vector2) -> void:
+	driver_look.x=wrapf(driver_look.x-amount.x,-PI,PI);driver_look.y=clampf(driver_look.y-amount.y,-PI/6,PI/6)
 
 func register_camera_input() -> void:
 	camera_was_moved=true;camera_input_idle=0.0
@@ -162,6 +209,7 @@ func update_look_spring(target_offset: Vector3, delta: float) -> void:
 
 func update_camera(delta: float) -> void:
 	if not initialized: return
+	if gunning: turret().aim_camera();return
 	# Match the renderer's vehicle pose rather than the latest discrete physics pose.
 	var pose := car.get_global_transform_interpolated()
 	var cfg: Dictionary=menu.settings
@@ -223,7 +271,7 @@ func _physics_process(delta: float) -> void:
 		car.stream_speed_limit=car.stream_control.limit;car.stream_brake_amount=car.stream_control.brake
 		car.stream_drive_scale=car.stream_control.drive;car.stream_braking=car.stream_brake_amount>.001
 	else: car.stream_control.reset()
-	car.controlled=driving and not menu.opened and arena.loading.dismissed and not car.streaming_suspended
+	car.controlled=driving and not gunning and not menu.opened and arena.loading.dismissed and not car.streaming_suspended
 	if car.controlled:
 		if test_controls: car.set_controls(test_throttle,test_steer,test_brake)
 		elif arena.get("controller") and arena.controller.using_controller: arena.controller.drive(car)
@@ -251,6 +299,7 @@ func create_authored_vehicle(pose: Transform3D) -> RigidBody3D:
 	vehicle.global_transform=pose;vehicle.reset_physics_interpolation();vehicles.append(vehicle)
 	return vehicle
 func select_vehicle(vehicle: RigidBody3D) -> void:
+	manning=false
 	if car==vehicle: return
 	car.controlled=false;car.set_controls(0,0,true)
 	if car.has_method("set_strafe"):car.set_strafe(0)
@@ -308,3 +357,6 @@ func restore_tank() -> void:
 		var tank=preload("res://world/rebuild_tank_factory.gd").create(self,pose)
 		ensure_tank_menu(tank);return
 	push_warning("No clear tank pad near the start. Place an Altay through F1 > Actors.")
+
+func _exit_tree() -> void:
+	if is_instance_valid(gunner_model): gunner_model.free()

@@ -29,6 +29,7 @@ or driver settings. Physical movement/button presses have not been playtested.
 | L1 | Combat grenade; digging grenade while driving |
 | D-pad down | Digging grenade on foot; right the vehicle while driving |
 | D-pad up | Headlights |
+| D-pad left | Swap between driving and the Warthog gun; R2 fires it |
 | Hold L3 | Sprint |
 | Create | Toggle information overlays, same as Tab |
 | Options | Menu in Wilderness; release / capture cursor in older scenes |

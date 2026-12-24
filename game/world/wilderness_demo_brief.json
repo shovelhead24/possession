@@ -1,7 +1,7 @@
 {
   "title": "Possession",
-  "iteration": "2026-12-24 / One menu, rocket squad and plasma light",
-  "goal": "Press Esc. Is everything where you would look for it, and is anything missing? Then fight the rocket squad in the gully: can you notice the rocket in time and get clear, and is the rush that follows exciting or unfair?",
-  "changes": "Esc, or Start on a controller, now opens one menu for everything that was spread over five windows. New: mouse and controller sensitivity, invert, volume, full screen, frame limit, a list of controls, and Quit. Fights wait while it is open. Graphics, sound and control settings are remembered. The test text on screen is now one line; Graphics has a switch to bring it back. Old test keys such as F9 and F11 are off until you turn them on under Developer.",
-  "controls": "To fight: Esc, Play, then Gully: fight rocket squad. Press it again to restart.\nOn foot: WASD to move, Space to jump, Q to change weapon, left click to fire, R to reload, G for a grenade.\nEnter begins play. E gets in or out of a vehicle. H switches the Warthog's headlights.\nOn a controller, L1 throws the frag grenade and D-pad down the digging grenade.\nEsc, Controls lists every key and button."
+  "iteration": "2026-12-24 / Warthog gunner seat, one menu",
+  "goal": "Try the Warthog's gun on the rocket squad. Does it feel powerful but fair? It drops a soldier in about four hits, but you cannot drive while you fire. Then press Esc: is everything where you would look for it?",
+  "changes": "The Warthog's gun works again. It takes a second to spin up, then fires faster and spreads wider the longer you hold it. Enemies shoot back at the Warthog and it costs your health. Esc, or Start on a controller, opens one menu for everything, and the mouse wheel no longer moves its sliders.",
+  "controls": "Quickest way: Esc, Play, Gully: Warthog gun. Press it again to restart.\nIn the world: E behind a Warthog takes the gun, E beside it takes the wheel. G swaps seats. C changes the view.\nHold left click to fire. On a controller: right stick, R2, and D-pad left to swap seats.\nOn foot: WASD, Space, Q weapon, left click, R reload, G grenade.\nEsc, Controls lists every key and button."
 }

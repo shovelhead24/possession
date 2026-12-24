@@ -44,7 +44,7 @@ func activate_at(feet: Vector3) -> void:
 	position=feet;last_safe=feet;velocity=Vector3.ZERO;active=true;jump_queued=false
 	global_basis=Ring.tangent_basis(feet,yaw);up_direction=up
 	collision_layer=2;shape.disabled=false;reset_physics_interpolation()
-	arena.vehicle_kit.driving=false;arena.vehicle_kit.car.controlled=false;arena.vehicle_kit.car.set_controls(0,0,true)
+	arena.vehicle_kit.set("manning",false);arena.vehicle_kit.driving=false;arena.vehicle_kit.car.controlled=false;arena.vehicle_kit.car.set_controls(0,0,true)
 	if arena.vehicle_kit.driver_model: arena.vehicle_kit.driver_model.hide()
 	arena.camera.fov=75;Input.mouse_mode=Input.MOUSE_MODE_CAPTURED;update_camera();notice=""
 
@@ -93,9 +93,13 @@ func enter_vehicle() -> bool:
 	ray.exclude=[get_rid()]
 	var hit := get_world_3d().direct_space_state.intersect_ray(ray)
 	if not hit.is_empty() and hit.collider!=car: notice="Vehicle entry obstructed.";return false
+	# Climbing in over the tailgate puts you on the gun.
+	var behind: bool=car.to_local(global_position).z>1.6
 	arena.vehicle_kit.select_vehicle(car)
 	deactivate();arena.vehicle_kit.driving=true;arena.vehicle_kit.driver_look=Vector2.ZERO
-	arena.vehicle_kit.update_camera(1.0);Input.mouse_mode=Input.MOUSE_MODE_VISIBLE;notice="";return true
+	arena.vehicle_kit.update_camera(1.0);Input.mouse_mode=Input.MOUSE_MODE_VISIBLE;notice=""
+	if behind and arena.vehicle_kit.has_method("take_gun"): arena.vehicle_kit.take_gun()
+	return true
 
 var look_speed := 1.0
 var look_flip := 1.0

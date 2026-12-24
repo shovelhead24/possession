@@ -16,6 +16,8 @@ Enemy weapons are data in [enemy_weapons](../../game/world/aliens/enemy_weapons.
 
 UI represents ammo, aim and input. Intelligence chooses targets. Physics supplies impact events. World owns the resulting crater. Judge the sound and visible response alongside the hit.
 
+The Warthog's gun is [wilderness_turret.gd](../../game/world/wilderness_turret.gd), built on the older arena's warthog_turret.gd. It uses the shared shot and damage rules. Spin-up, rate and spread are constants in the arena script, damage and reach in the Wilderness one.
+
 ## Maintenance
 
 Preserve the player's ability to read an attack and respond. For damage changes record the actual target, weapon, obstruction, hit region and resulting health.

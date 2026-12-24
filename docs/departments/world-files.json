@@ -221,6 +221,7 @@
   "weapon_world_lighting.gd": "rendering",
   "wheel_dirt.gd": "physics",
   "wilderness_corridor.gd": "world",
+  "wilderness_turret.gd": "combat",
   "wilderness_valley.gd": "world",
   "valley_terrain.gd": "world",
   "valley_scenery_plan.gd": "environment",

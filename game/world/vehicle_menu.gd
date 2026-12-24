@@ -122,7 +122,7 @@ func page(tabs: TabContainer,label: String) -> VBoxContainer:
 
 func slider(box: VBoxContainer,key: String,label: String,low: float,high: float,step: float,value: float) -> void:
 	var text=Label.new();box.add_child(text)
-	var slide=HSlider.new();slide.min_value=low;slide.max_value=high;slide.step=step;slide.value=value;slide.custom_minimum_size=Vector2(480,24);box.add_child(slide)
+	var slide=HSlider.new();slide.scrollable=false;slide.min_value=low;slide.max_value=high;slide.step=step;slide.value=value;slide.custom_minimum_size=Vector2(480,24);box.add_child(slide)
 	controls[key]=slide;slide.set_meta("default",value)
 	text.text=label+"  "+str(snappedf(value,.01))
 	slide.value_changed.connect(func(v):

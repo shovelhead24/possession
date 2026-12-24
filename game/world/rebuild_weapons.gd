@@ -222,12 +222,15 @@ func fire() -> bool:
 		last_hit=shot_hit
 		var end: Vector3=last_hit.position if not last_hit.is_empty() else origin+direction*REACH[selected]
 		apply_hit(last_hit,DAMAGE[selected],origin)
-		effects.append({"from":visual_origin,"to":end,"hit":not last_hit.is_empty(),"color":COLORS[selected],"ttl":.085})
-		if effects.size()>8: effects.pop_front()
-		update_effects()
+		show_shot(visual_origin,end,not last_hit.is_empty(),COLORS[selected])
 	if arena.get("aliens"): arena.aliens.alert_shot(arena.camera.global_position)
 	if audio and sounds[selected]: audio.stream=sounds[selected];audio.play()
 	return true
+
+func show_shot(from: Vector3, to: Vector3, landed: bool, color: Color) -> void:
+	effects.append({"from":from,"to":to,"hit":landed,"color":color,"ttl":.085})
+	if effects.size()>8: effects.pop_front()
+	update_effects()
 
 func spread_direction(direction: Vector3) -> Vector3:
 	var radius=tan(deg_to_rad(BASE_SPREAD[selected]+bloom[selected]))*sqrt(spread_rng.randf())
@@ -237,10 +240,10 @@ func controller_aim(move: Vector2, look: Vector2, delta: float) -> Dictionary:
 	if not available() or Input.mouse_mode!=Input.MOUSE_MODE_CAPTURED:
 		aim_assist.reset_tracking();return {"scale":1.0,"rotation":Vector2.ZERO}
 	return aim_assist.controller_filter(self,move,look,delta)
-func trace_segment(start: Vector3, end: Vector3) -> Dictionary:
+func trace_segment(start: Vector3, end: Vector3, skip: Array[RID]=[]) -> Dictionary:
 	var began := Time.get_ticks_usec()
 	var query := PhysicsRayQueryParameters3D.create(start,end,7)
-	query.exclude=[arena.on_foot.get_rid()];query.hit_from_inside=true
+	query.exclude=[arena.on_foot.get_rid()]+skip;query.hit_from_inside=true
 	if arena.has_method("performance_features"): query.collision_mask=7|16;query.collide_with_areas=true
 	var hit := arena.get_world_3d().direct_space_state.intersect_ray(query)
 	var stop: Vector3=hit.position if not hit.is_empty() else end
@@ -309,6 +312,11 @@ func _process(delta: float) -> void:
 	var hud_hidden=arena.get("collision_debug") and arena.collision_debug.hud_hidden
 	crosshair.visible=active and Input.mouse_mode==Input.MOUSE_MODE_CAPTURED
 	ammo_label.visible=active and not hud_hidden
+	if arena.vehicle_kit.get("gunning"):
+		var gun: Node=arena.vehicle_kit.turret()
+		crosshair.visible=not gun.blocked();crosshair.configure(0,gun.spread_degrees())
+		crosshair.position=get_viewport().get_visible_rect().size*.5-crosshair.size*.5
+		crosshair.modulate=Color(1,.12,.12) if gun.on_enemy else Color(1,.8,.35)
 	if not active: return
 	if world_lighting.sync(arena,delta,redraw_frames>0):redraw_frames=maxi(redraw_frames,1)
 	recoil=move_toward(recoil,0,delta*.6)

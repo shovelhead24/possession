@@ -5,12 +5,12 @@ extends Node
 ## that were missing, and remembers the player's choices between sessions.
 const PAGES := ["Play","Controls","Sound","Graphics","Sky + weather","Travel","Developer"]
 const KEYS := [
-	["ON FOOT",""],["WASD, Space","Move, jump"],["Left click","Fire"],["R","Reload"],["Q, 1 to 6","Change weapon"],["G","Frag grenade"],["B","Digging grenade (cuts the terrain)"],["F","Use a door"],["E","Get into a vehicle"],
-	["DRIVING",""],["WASD, Space","Drive, brake"],["Hold right click","Look around"],["Hold right, click left","Fire the tank cannon"],["C, Home","Change view, centre view"],["H","Warthog headlights"],["R","Put the vehicle back on its wheels"],["B","Digging grenade"],["E","Get out"],
+	["ON FOOT",""],["WASD, Space","Move, jump"],["Left click","Fire"],["R","Reload"],["Q, 1 to 6","Change weapon"],["G","Frag grenade"],["B","Digging grenade (cuts the terrain)"],["F","Use a door"],["E","Get into a vehicle (from behind a Warthog: its gun)"],
+	["DRIVING",""],["WASD, Space","Drive, brake"],["Hold right click","Look around"],["Hold right, click left","Fire the tank cannon"],["C, Home","Change view, centre view"],["H","Warthog headlights"],["G","Swap between driving and the Warthog gun"],["R","Put the vehicle back on its wheels"],["B","Digging grenade"],["E","Get out"],
 	["ANY TIME",""],["Esc","This menu"],["Tab","Hide or show the HUD"],["F1","Edit the world"],["F2","Briefing"],["F5","Vehicle setup"],["F7","Restart enemies"],["Ctrl+F4","Travel page"],["F4, F8","AI labels, record diagnostics"]]
 const PAD := [
 	["ON FOOT",""],["Left stick, right stick","Move, look"],["R2","Fire"],["X / Square","Use door, enter vehicle or reload"],["Y / Triangle","Change weapon"],["A / Cross","Jump"],["L1","Frag grenade"],["D-pad down","Digging grenade"],
-	["DRIVING",""],["R2, L2","Accelerate, brake"],["R1","Fire the tank cannon"],["B / Circle","Reverse"],["X / Square","Get out"],["Y / Triangle","Change view"],["D-pad up","Headlights"],["D-pad down","Put the vehicle back on its wheels"],["L1","Digging grenade"],
+	["DRIVING",""],["R2, L2","Accelerate, brake"],["R1","Fire the tank cannon"],["B / Circle","Reverse"],["X / Square","Get out"],["Y / Triangle","Change view"],["D-pad up","Headlights"],["D-pad left","Swap between driving and the Warthog gun"],["R2, right stick","Fire and aim the Warthog gun"],["D-pad down","Put the vehicle back on its wheels"],["L1","Digging grenade"],
 	["ANY TIME",""],["Start / Options","This menu"],["Back / Create","Hide or show the HUD"],["In menus","D-pad moves, A selects, B closes, L1 and R1 change page"]]
 var arena: Node3D
 var dialog: AcceptDialog
@@ -24,6 +24,7 @@ var resume_mouse := false
 ## Old one-press test keys, such as F9 moving the camera across the map.
 var test_keys := false
 var full_hud := false
+var landscapes_loaded := false
 var unsaved_note: Label
 var quit_button: Button
 
@@ -46,7 +47,15 @@ func setup(owner_arena: Node3D) -> void:
 	fit();arena.get_viewport().size_changed.connect(fit)
 	dialog.visibility_changed.connect(changed)
 	dialog.window_input.connect(pad_pages)
+	keep_still(dialog)
 	restore()
+
+## The wheel scrolls the page. It must not change whatever passes under the pointer.
+static func keep_still(root: Node) -> void:
+	for slider: Slider in root.find_children("*","Slider",true,false): slider.scrollable=false
+	for box: SpinBox in root.find_children("*","SpinBox",true,false):
+		box.gui_input.connect(func(event: InputEvent):
+			if event is InputEventMouseButton and event.button_index in [MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_DOWN]: box.get_line_edit().release_focus())
 
 func add_page(parent: TabContainer,title: String) -> VBoxContainer:
 	var scroll := ScrollContainer.new();scroll.name=title;scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED;scroll.follow_focus=true
@@ -128,8 +137,11 @@ func unsaved() -> PackedStringArray:
 	var found := PackedStringArray()
 	for item in [["terrain",arena.destruction],["terrain in the landscapes",arena.showcase_edits],["trees",arena.painted_trees.store],["grass",arena.painted_grass.store],["construction",arena.forge.store],["enemies and routes",arena.actors.store]]:
 		if not item[1]: continue
-		# The landscapes also call themselves unsaved while they are still loading.
-		var pending: bool=item[1].current_signature!=item[1].saved_signature if "saved_signature" in item[1] else item[1].unsaved()
+		var pending: bool=item[1].unsaved()
+		if item[1]==arena.showcase_edits:
+			# The landscapes call themselves unsaved until their own edits have loaded.
+			if not item[1].busy(): landscapes_loaded=true
+			pending=landscapes_loaded and item[1].current_signature!=item[1].saved_signature
 		if pending: found.append(item[0])
 	return found
 
@@ -286,7 +298,7 @@ func changed() -> void:
 ## Back to looking around, unless the button pressed led somewhere with a cursor.
 func settle() -> void:
 	if dialog.visible or arena.editor.opened or arena.vehicle_kit.menu.opened or not arena.loading.dismissed or arena.cloud_review.viewpoints.active: return
-	if arena.on_foot.active: Input.mouse_mode=Input.MOUSE_MODE_CAPTURED
+	if arena.on_foot.active or arena.vehicle_kit.gunning: Input.mouse_mode=Input.MOUSE_MODE_CAPTURED
 
 func pad_pages(event: InputEvent) -> void:
 	if not event is InputEventJoypadButton or not event.pressed: return
@@ -298,6 +310,8 @@ func pad_pages(event: InputEvent) -> void:
 func short_hud() -> String:
 	var parts := PackedStringArray(["%d FPS" % Engine.get_frames_per_second(),"Health %d%s" % [arena.aliens.health,", respawning" if arena.aliens.defeated else ""]])
 	if arena.vehicle_kit.driving: parts.append("%.0f km/h" % (arena.vehicle_kit.car.linear_velocity.length()*3.6))
+	if arena.vehicle_kit.gunning: parts.append(arena.vehicle_kit.turret().readout()+"  |  G driver seat  |  E get out")
+	elif arena.vehicle_kit.driving and arena.vehicle_kit.has_gun(arena.vehicle_kit.car): parts.append("G gun")
 	parts.append("Esc menu")
 	var text := "  |  ".join(parts)
 	var changed_things := unsaved()

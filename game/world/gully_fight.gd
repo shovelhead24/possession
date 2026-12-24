@@ -11,13 +11,13 @@ func setup(owner_arena: Node3D) -> void:
 	var column: Node=arena.cloud_review.viewpoints.picker.get_parent()
 	# Near the top: the list below is already taller than a small window.
 	var row=HBoxContainer.new();row.name="GullyFights";column.add_child(row);column.move_child(row,2)
-	for item in [["Gully: fight rocket squad",true],["Gully: fight rifle squad",false]]:
-		var button=Button.new();button.text=item[0];button.tooltip_text="Puts you on foot 45 m from five enemies. Press again to restart."
-		button.pressed.connect(start.bind(item[1]));row.add_child(button)
+	for item in [["Gully: fight rocket squad",true,false],["Gully: fight rifle squad",false,false],["Gully: Warthog gun",true,true]]:
+		var button=Button.new();button.text=item[0];button.tooltip_text=("Puts you on the Warthog's gun, facing the rocket squad." if item[2] else "Puts you on foot 45 m from five enemies.")+" Press again to restart."
+		button.pressed.connect(start.bind(item[1],item[2]));row.add_child(button)
 
 static func ground_height(land: Node3D,p: Vector2) -> Vector3:return Ring.point(p.x,land.source.surface_height(p),p.y)
 
-func start(rocket: bool) -> void:
+func start(rocket: bool,mounted := false) -> void:
 	if preparing:return
 	preparing=true
 	var tour: Node=arena.cloud_review.viewpoints;var ai: Node=arena.aliens
@@ -40,9 +40,19 @@ func start(rocket: bool) -> void:
 	tour.player_start.restoring=false;arena.on_foot.notice="";preparing=false
 	if ground.is_empty():arena.on_foot.notice="The gully could not be loaded.";return
 	tour.player_start.place_player(ground.feet,Ring.tangent_yaw(ground.feet,(target-ground.feet).slide(up).normalized()))
+	if mounted:mount(ground.feet,Ring.tangent_yaw(ground.feet,(target-ground.feet).slide(up).normalized()))
 	ai.health=100.0;ai.defeated=false;ai.checkpoint=ground.feet
 	ai.garrisons.append({"gully":true,"rocket":rocket,"home":target,"squad":null,"snapshot":{},"quiet":300.0,"last_known":ground.feet,"retired_at":0.0})
 	print("GULLY_FIGHT rocket=",rocket)
+
+func mount(feet: Vector3,yaw: float) -> void:
+	var kit: Node=arena.vehicle_kit
+	arena.on_foot.deactivate();kit.select_vehicle(kit.original_car)
+	var car: RigidBody3D=kit.car
+	car.global_transform=Transform3D(Ring.tangent_basis(feet,yaw),feet+Ring.up_at(feet)*.6)
+	car.linear_velocity=Vector3.ZERO;car.angular_velocity=Vector3.ZERO;car.reset_physics_interpolation()
+	car.stream_velocity=Vector3.ZERO;car.stream_angular=Vector3.ZERO;car.set_stream_ready(true)
+	kit.driving=true;kit.take_gun()
 
 func clear() -> void:
 	var ai: Node=arena.aliens
