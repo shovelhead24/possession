@@ -1,7 +1,7 @@
 {
   "title": "Possession",
-  "iteration": "2026-12-25 / The Dolomites",
-  "goal": "Esc, Play, Drive the Dolomites: 10 km of road through real mountains, past the foot of the nearest tower. Look for rock that repeats, grass that pops in, and hills that jump as you get close.",
-  "changes": "The Dolomites stand round the nearest tower: real heights, pale rock walls, a river, forest and grass. The tower is solid. Its mountains can be seen from far off. Rock and stains on every mountain are turned and shifted from place to place so they no longer repeat. Grass reaches twice as far ahead of a moving vehicle and dissolves in. Flying with Shift is four times faster.",
+  "iteration": "2026-12-25 / Patterns and clouds",
+  "goal": "Esc, Play, Drive the Dolomites. Look for spots or stripes that repeat on meadows and walls. Look straight up while clouds pass. Then fly along the ring with F1 and Shift and see whether the clouds climb with it.",
+  "changes": "The spotted pattern on meadows and hillsides is gone everywhere, and distant walls no longer look like camouflage. Clouds follow the ring as it rises instead of ending in a flat ceiling. Clouds overhead no longer spin.",
   "controls": "Sliders: click one first. The menu fades, the slider stays along the bottom, Done or Esc brings the menu back.\nEsc, Controls, First-person camera: move your eyes sideways, up and forward, on foot, driving and on the gun.\nF5 in a Warthog, Balance: move its centre of mass."
 }

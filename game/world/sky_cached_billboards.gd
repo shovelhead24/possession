@@ -2,9 +2,10 @@ extends Node3D
 const Ring=preload("res://world/terrain_drive_ring.gd")
 const Facing=preload("res://world/sky_billboard_facing.gd")
 const Textures=preload("res://world/sky_cached_textures.gd")
-const STEPS=[512.0,1700.0,5000.0]
-const RANGES=[6500.0,34000.0,125000.0]
-const FADES=[Vector4(0,0,5000,6500),Vector4(5000,7000,27000,34000),Vector4(25000,33000,105000,125000)]
+## The last tier follows the ring as it climbs out of the haze.
+const STEPS=[512.0,1700.0,5000.0,8000.0]
+const RANGES=[6500.0,34000.0,125000.0,300000.0]
+const FADES=[Vector4(0,0,5000,6500),Vector4(5000,7000,27000,34000),Vector4(25000,33000,105000,125000),Vector4(100000,125000,240000,300000)]
 const CELLS=16
 const CACHE="user://sky-cloud-chunks-v2-absolute/"
 var chunks={}
@@ -29,7 +30,7 @@ func _ready():
 	noise.noise_type=FastNoiseLite.TYPE_SIMPLEX_SMOOTH;noise.fractal_type=FastNoiseLite.FRACTAL_FBM
 	noise.fractal_octaves=5;noise.frequency=0.0006;noise.seed=42
 	DirAccess.make_dir_recursive_absolute(CACHE)
-	for tier in 3:
+	for tier in STEPS.size():
 		var mat=ShaderMaterial.new();mat.shader=preload("res://world/sky_cached_billboard.gdshader")
 		mat.set_shader_parameter("cloud_atlas",Textures.get_atlas());mat.set_shader_parameter("geometry_oriented",tier==0)
 		mat.set_shader_parameter("distance_fade",FADES[tier]);mat.set_shader_parameter("cloud_brightness",brightness)
@@ -59,7 +60,7 @@ func update_around(camera: Vector3,delta: float):
 
 func select_chunks(camera: Vector3):
 	var p=Ring.coordinates(camera);var next={};queue.clear()
-	for tier in 3:
+	for tier in STEPS.size():
 		var block=STEPS[tier]*CELLS;var radius=RANGES[tier]
 		for x in range(floori((p.x-radius)/block),floori((p.x+radius)/block)+1):
 			for z in range(maxi(floori((p.z-radius)/block),floori(-24500.0/block)),mini(floori((p.z+radius)/block),floori(24500.0/block))+1):
@@ -122,8 +123,8 @@ func build_chunk(key: Vector3i) -> MultiMesh:
 				if rng.randf()<0.25: continue
 				arc=(x+rng.randf_range(-0.4,0.4))*step;lat=clampf((z+rng.randf_range(-0.4,0.4))*step,-23500,23500)
 				altitude=rng.randf_range(850,1550)
-				width=rng.randf_range(650,1400) if tier==1 else rng.randf_range(1100,2300)
-				height=rng.randf_range(250,550) if tier==1 else rng.randf_range(350,700)
+				width=rng.randf_range(650,1400) if tier==1 else rng.randf_range(1100,2300) if tier==2 else rng.randf_range(2600,6000)
+				height=rng.randf_range(250,550) if tier==1 else rng.randf_range(350,700) if tier==2 else rng.randf_range(800,1700)
 			var p=Ring.Frame.position(arc,altitude,lat);var b=Ring.tangent_basis(Ring.local_point(p),0)
 			b.x*=width;b.y*=height;transforms.append(Transform3D(b,p));seeds.append(Color(0,0,0,rng.randf()))
 			var r=Vector2(width,height).length()*0.5;var box=AABB(p-Vector3.ONE*r,Vector3.ONE*r*2)

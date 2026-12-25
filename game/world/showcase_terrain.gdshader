@@ -53,14 +53,16 @@ void fragment(){
  float d=length(VERTEX);
  float fine=1.0-smoothstep(8.0,35.0,d);
  vec3 patches=texture(landscape_variation,UV/4800.0+vec2(.5)).rgb;
- vec3 clumps=texture(ground_breakup,UV/512.0).rgb;
+ vec3 clumps;
  // A second, rotated sampling of the same reproducible noise field breaks up
  // the aligned repetition. The macro mask controls its contribution gradually.
  vec2 rotated=vec2(UV.x*.866-UV.y*.5,UV.x*.5+UV.y*.866);
- vec3 alternate=texture(ground_breakup,rotated/512.0+regional_phase).rgb;
- clumps=mix(clumps,alternate,smoothstep(.22,.78,patches.b)*.45);
  float scatter_field=(patches.r+patches.b)*9.0+terrain_height/170.0;
  if(scatter_rock){clumps=scattered_stain(UV/512.0+regional_phase,dFdx(UV)/512.0,dFdy(UV)/512.0,scatter_field);}
+ else{
+  vec3 alternate=texture(ground_breakup,rotated/512.0+regional_phase).rgb;
+  clumps=mix(texture(ground_breakup,UV/512.0).rgb,alternate,smoothstep(.22,.78,patches.b)*.45);
+ }
  vec4 character=texture(landscape_character,UV/4800.0+vec2(.5));
  float dry=clamp(1.0-smoothstep(.25,.7,character.g)+(clumps.g-.5)*.25,0.0,1.0);
  if(grass_sample==1){dry=1.0;}
@@ -84,14 +86,25 @@ void fragment(){
  vec3 palette=mix(vec3(.055,.16,.045),vec3(.32,.255,.135),dry);
  float damp=character.r;
  palette=mix(palette,vec3(.057,.079,.036),damp*.75);
+ // One blob size with hard edges reads as a leopard print from a vehicle. Mix
+ // sizes from 2 to 300 m, and let whole areas be plain or strongly mottled.
+ vec2 leaning=vec2(UV.x*.545+UV.y*.839,UV.y*.545-UV.x*.839);
+ vec3 wide=texture(ground_breakup,leaning/1733.0+regional_phase*.7).rgb;
+ float small_patch=texture(ground_breakup,(scatter_rock?rotated+(wide.rg-.5)*46.0:UV)/217.0+vec2(.17,.63)).r;
+ float mottled=smoothstep(.36,.68,wide.g*.6+clumps.b*.4);
+ float straw_patch=smoothstep(.48,.66,small_patch);float pale_patch=smoothstep(.51,.7,clumps.r);
+ if(scatter_rock){
+  float mixed=.5+(clumps.r-.5)*.55+(small_patch-.5)*.3+(wide.r-.5)*.8+(clumps.g-.5)*.75;
+  straw_patch=smoothstep(.36,.78,mixed)*mix(.45,.9,mottled);
+  pale_patch=smoothstep(.42,.86,1.0-mixed+(wide.b-.5)*.8)*mix(.25,.9,mottled);
+ }
  float bare=smoothstep(.38,.7,clumps.g)*(.4+.6*(1.0-character.a));
  palette=mix(palette,vec3(.115,.092,.062),bare*.65);
- float small_patch=texture(ground_breakup,UV/217.0+vec2(.17,.63)).r;
- palette=mix(palette,vec3(.18,.135,.075),smoothstep(.48,.66,small_patch)*dry*.5);
- palette=mix(palette,vec3(.38,.32,.19),smoothstep(.51,.7,clumps.r)*dry*.45);
+ palette=mix(palette,vec3(.18,.135,.075),straw_patch*dry*.5);
+ palette=mix(palette,vec3(.38,.32,.19),pale_patch*dry*.45);
  vec3 vegetation=palette*mix(1.0,blade_contrast,fine);
  // Clumps and bare patches bridge individual blades and landscape-scale colour.
- float middle=1.0+(clumps.r-.5)*.35+(clumps.g-.5)*.4+(clumps.b-.5)*.2;
+ float middle=1.0+(clumps.r-.5)*(scatter_rock?mix(.06,.3,mottled):.35)+(scatter_rock?(wide.r-.5)*.3+(wide.g-.5)*.3:0.0)+(clumps.g-.5)*.4+(clumps.b-.5)*.2;
  vegetation*=middle*mix(.82,1.12,character.a);
  // Broad patches are present near and far so the blend has no moving colour ring.
  float patch_value=clamp((patches.r-.5)*.7+(patches.g-.5)*.7+(patches.b-.5)*.5,-.45,.4);
@@ -123,19 +136,22 @@ void fragment(){
  vec2 xx=dFdx(side_x);vec2 xy=dFdy(side_x);vec2 yx=dFdx(side_y);vec2 yy=dFdy(side_y);vec2 zx=dFdx(side_z);vec2 zy=dFdy(side_z);
  // Each side of a wall gets its stains on its own face. Seen from above only,
  // they ran down every wall in stripes.
+ // Beds run level, so stains are wider than they are tall.
+ if(scatter_rock){warped.y*=1.7;}
  vec3 warped_dx=dFdx(warped);vec3 warped_dy=dFdy(warped);
  vec3 broad_stone=vec3(0.0);vec3 stain=vec3(0.0);
  if(!rocky){
   stain=clumps;broad_stone=vec3(.23);
  }else if(scatter_rock){
+  bool stones_seen=d<2200.0;if(!stones_seen){broad_stone=vec3(.23);}
   if(weights.x>.02){
    vec3 mark=mix(scattered_stain(warped.yz/512.0,warped_dx.yz/512.0,warped_dy.yz/512.0,scatter_field),turned_stain(warped.yz/139.0,warped_dx.yz/139.0,warped_dy.yz/139.0,3.0),.4);
-   stain+=mark*weights.x;broad_stone+=scattered_rock(side_x,xx,xy,scatter_field+mark.g*7.0)*weights.x;
+   stain+=mark*weights.x;if(stones_seen){broad_stone+=scattered_rock(side_x,xx,xy,scatter_field+mark.g*7.0)*weights.x;}
   }
-  if(weights.y>.02){stain+=clumps*weights.y;broad_stone+=scattered_rock(side_y,yx,yy,scatter_field+clumps.g*7.0)*weights.y;}
+  if(weights.y>.02){stain+=clumps*weights.y;if(stones_seen){broad_stone+=scattered_rock(side_y,yx,yy,scatter_field+clumps.g*7.0)*weights.y;}}
   if(weights.z>.02){
    vec3 mark=mix(scattered_stain(warped.xy/512.0,warped_dx.xy/512.0,warped_dy.xy/512.0,scatter_field),turned_stain(warped.xy/139.0,warped_dx.xy/139.0,warped_dy.xy/139.0,5.0),.4);
-   stain+=mark*weights.z;broad_stone+=scattered_rock(side_z,zx,zy,scatter_field+mark.g*7.0)*weights.z;
+   stain+=mark*weights.z;if(stones_seen){broad_stone+=scattered_rock(side_z,zx,zy,scatter_field+mark.g*7.0)*weights.z;}
   }
  }else{
   broad_stone=texture(rock,side_x).rgb*weights.x+texture(rock,side_y).rgb*weights.y+texture(rock,side_z).rgb*weights.z;
@@ -145,7 +161,10 @@ void fragment(){
  float broad_value=dot(broad_stone,vec3(.299,.587,.114));
  float strata=mix(stain.b,patches.r,.45);
  vec3 rock_color=mix(vec3(.095,.105,.105),vec3(.26,.245,.205),smoothstep(.22,.78,strata));
- rock_color*=clamp(broad_value/.23,.6,1.5)*mix(.8,1.2,crags);
+ // Far off, single stones blur into blobs of one size. Large tones take over.
+ float stones=clamp(broad_value/.23,.6,1.5);
+ if(scatter_rock){stones=mix(stones,1.0,.6*smoothstep(300.0,1500.0,d)+.4*smoothstep(1500.0,2200.0,d))*mix(.8,1.2,smoothstep(.25,.75,wide.g*.5+wide.b*.5));}
+ rock_color*=stones*mix(.8,1.2,crags);
  rock_color*=mix(1.0,clamp(sv/.23,.45,1.8),fine);
  vec3 soil=mix(vegetation,rock_color,rock_weight);
  float track=0.0;

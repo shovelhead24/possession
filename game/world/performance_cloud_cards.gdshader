@@ -19,6 +19,10 @@ varying float evolution_scale;
 varying float tile_index;
 varying float range_alpha;
 varying vec4 card_haze;
+varying float overhead;
+varying float far_haze;
+varying vec2 steady_uv;
+varying vec2 upright_uv;
 void vertex(){
  vec3 centre=MODEL_MATRIX[3].xyz;
  float wrap_alpha=1.0;
@@ -38,17 +42,38 @@ void vertex(){
  float phase=cloud_time*0.025+INSTANCE_CUSTOM.a*6.283185;
  evolution_offset=evolution_enabled?vec2(sin(phase),cos(phase*0.7))*0.018:vec2(0.0);
  evolution_scale=evolution_enabled?1.0+sin(phase*0.83)*0.035:1.0;
+ overhead=0.0;steady_uv=UV;upright_uv=UV;
  vec3 delta=CAMERA_POSITION_WORLD-centre;
  float dist=length(delta);
  card_haze=ring_fog(centre,CAMERA_POSITION_WORLD);
+ // As the high deck: cloud shows through haze that hides the ground.
+ far_haze=mix(1.0,0.55,smoothstep(20000.0,70000.0,dist));
  if(!geometry_oriented || drift_enabled){
   vec3 local_up=drift_enabled?normalize(vec3(-centre.x-ring_origin_offset.x,477464.8293-centre.y-ring_origin_offset.y,0.0)):normalize(MODEL_MATRIX[1].xyz);
   vec3 front=dist>0.01?delta/dist:-local_up;
   vec3 right=cross(local_up,front);
-  if(length(right)<0.001){right=MODEL_MATRIX[0].xyz;}
+  float level=length(right);
+  if(level<0.001){right=MODEL_MATRIX[0].xyz;}
   right=normalize(right-front*dot(right,front));vec3 up=normalize(cross(front,right));
-  MODELVIEW_MATRIX[0]=VIEW_MATRIX*vec4(right*length(MODEL_MATRIX[0].xyz),0);
-  MODELVIEW_MATRIX[1]=VIEW_MATRIX*vec4(up*length(MODEL_MATRIX[1].xyz),0);
+  vec2 size=vec2(length(MODEL_MATRIX[0].xyz),length(MODEL_MATRIX[1].xyz));
+  // "Upright" has no meaning straight overhead: cards swung round as they passed.
+  // There each card keeps a direction of its own, and its upright picture fades
+  // out before it can turn.
+  overhead=1.0-smoothstep(0.55,0.88,level);
+  if(overhead>0.0){
+   vec3 across=normalize(vec3(0,0,1)-front*front.z);
+   float yaw=INSTANCE_CUSTOM.a*37.7;
+   vec3 own_right=across*cos(yaw)+cross(front,across)*sin(yaw);
+   vec3 own_up=cross(front,own_right);
+   float reach=length(size);
+   vec2 at=VERTEX.xy*reach;
+   steady_uv=vec2(at.x,-at.y)/size+0.5;
+   vec3 offset=own_right*at.x+own_up*at.y;
+   upright_uv=vec2(dot(offset,right),-dot(offset,up))/size+0.5;
+   right=own_right;up=own_up;size=vec2(reach);
+  }
+  MODELVIEW_MATRIX[0]=VIEW_MATRIX*vec4(right*size.x,0);
+  MODELVIEW_MATRIX[1]=VIEW_MATRIX*vec4(up*size.y,0);
   MODELVIEW_MATRIX[2]=VIEW_MATRIX*vec4(front,0);
  }
  tile_index=min(63.0,floor(INSTANCE_CUSTOM.a*64.0));range_alpha=wrap_alpha;
@@ -57,14 +82,27 @@ void vertex(){
  if(distance_fade.w>distance_fade.z){range_alpha*=1.0-smoothstep(distance_fade.z,distance_fade.w,dist);}
  if(exclude_near>0.0){range_alpha*=smoothstep(exclude_near-200.0,exclude_near+200.0,dist);}
 }
+vec4 cloud_picture(vec2 at,vec2 cell){
+ vec2 shape_uv=clamp((at-0.5)*evolution_scale+0.5+evolution_offset,vec2(0.0),vec2(1.0));
+ vec2 inside=step(vec2(0.0),at)*step(at,vec2(1.0));
+ vec4 tex=textureLod(cloud_atlas,(cell+(shape_uv*255.0+0.5)/256.0)/8.0,0.0);
+ return tex*inside.x*inside.y;
+}
 void fragment(){
  if(range_alpha<0.001){discard;}
  vec2 cell=vec2(mod(tile_index,8.0),floor(tile_index/8.0));
  vec2 shape_uv=clamp((UV-0.5)*evolution_scale+0.5+evolution_offset,vec2(0.0),vec2(1.0));
  vec2 uv=(cell+(shape_uv*255.0+0.5)/256.0)/8.0;
- vec4 tex=texture(cloud_atlas,uv);
+ vec4 tex;
+ if(overhead>0.0){
+  // Colour is weighted by cover, so a clear part of one picture adds no tint.
+  vec4 a=cloud_picture(upright_uv,cell);vec4 b=cloud_picture(steady_uv,cell);
+  float cover=mix(a.a,b.a,overhead);
+  tex=vec4(mix(a.rgb*a.a,b.rgb*b.a,overhead)/max(cover,0.001),cover);
+ }else{tex=texture(cloud_atlas,uv);}
  if(tex.a<0.008){discard;}
  ALBEDO=tex.rgb*vec3(0.94,0.96,1.0)*cloud_brightness*regional_tint*weather_darkness;
  ALPHA=tex.a*range_alpha;
  FOG=card_haze;
+ FOG.a*=far_haze;
 }
