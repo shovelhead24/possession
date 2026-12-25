@@ -10,13 +10,14 @@ var stone: Material
 var dark: Material
 var glow: Material
 var arena: Node3D
-var haze_clock=0.0
+var air_state=[]
 func landmark_material(color: Color, metallic: float, roughness: float, emission: Color) -> ShaderMaterial:
 	var mat=ShaderMaterial.new();mat.shader=preload("res://world/wilderness_landmark.gdshader")
 	mat.set_shader_parameter("base_color",color);mat.set_shader_parameter("material_metallic",metallic);mat.set_shader_parameter("material_roughness",roughness)
 	mat.set_shader_parameter("emissive_color",Vector3(emission.r,emission.g,emission.b));return mat
 func setup(owner_arena: Node3D):
-	arena=owner_arena
+	# After the day cycle and the weather, so the towers never lag the ring behind them.
+	arena=owner_arena;process_priority=105
 	stone=landmark_material(Color(.35,.39,.40),.45,.68,Color.BLACK)
 	dark=landmark_material(Color(.075,.11,.13),.6,.58,Color.BLACK)
 	glow=landmark_material(Color(.1,.62,.68),0.0,.6,Color(.075,1.2,1.35))
@@ -33,12 +34,19 @@ func setup(owner_arena: Node3D):
 		structure.scale=Vector3.ONE*(HEIGHTS[i]/78.0)
 		structure.set_meta("ring_arc",arc);structure.set_meta("ring_lateral",LATERAL)
 		build_structure(structure,78.0);structures.append(structure)
-func _process(delta: float):
-	if not arena:return
-	haze_clock-=delta
-	if haze_clock<=0.0:haze_clock=.25;update_haze()
+func _process(_delta: float):
+	if arena:update_haze()
+## Distant air is lit by its own sun, as on the ring, so the towers need the
+## cycle's state as well as the haze.
 func update_haze():
-	for mat in [stone,dark,glow]: arena.sky_comparison.air_for(mat)
+	var sky=arena.sky_comparison;var cycle=arena.cloud_review.day_cycle
+	var state=[sky.weather_haze_density,sky.haze_amount,sky.haze_height,sky.haze_far_clear,arena.backdrop.horizon_color,Ring.offset(),cycle.enabled,arena.daylight.sun.global_basis.z]
+	if state==air_state:return
+	air_state=state
+	for mat in [stone,dark,glow]:
+		sky.air_for(mat)
+		mat.set_shader_parameter("ring_cycle_enabled",cycle.enabled)
+		mat.set_shader_parameter("cycle_sun",state[-1])
 func box(parent: Node3D, size: Vector3, position: Vector3, material: Material):
 	var shape=BoxMesh.new();shape.size=size
 	var visual=MeshInstance3D.new();visual.mesh=shape;visual.material_override=material

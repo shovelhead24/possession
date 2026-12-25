@@ -1,0 +1,177 @@
+{
+  "corridor": {
+    "levels": [
+      {
+        "declared_m": 0.0,
+        "off_m": 0.0,
+        "triangles": 3200
+      },
+      {
+        "declared_m": 0.0,
+        "off_m": 0.0,
+        "triangles": 1600
+      },
+      {
+        "declared_m": 0.0,
+        "off_m": 0.0,
+        "triangles": 800
+      },
+      {
+        "declared_m": 0.01,
+        "off_m": 0.01,
+        "triangles": 400
+      },
+      {
+        "declared_m": 0.22,
+        "off_m": 0.15,
+        "triangles": 200
+      }
+    ],
+    "triangles": 5000
+  },
+  "distant ground at the nearest tower": {
+    "p95_m": 165.7,
+    "triangles": 30,
+    "typical_m": 84.0
+  },
+  "distant ground near home": {
+    "p95_m": 0.9,
+    "triangles": 3281,
+    "typical_m": 0.0
+  },
+  "height lost 0 km from home, mm": 0.0,
+  "height lost 150 km from home, mm": 3.2,
+  "height lost 25 km from home, mm": 0.1,
+  "height lost 48 km from home, mm": 0.3,
+  "height lost 750 km from home, mm": 15.6,
+  "home": {
+    "levels": [
+      {
+        "declared_m": 0.0,
+        "off_m": 0.01,
+        "triangles": 3855
+      },
+      {
+        "declared_m": 0.01,
+        "off_m": 0.01,
+        "triangles": 1927
+      },
+      {
+        "declared_m": 0.05,
+        "off_m": 0.05,
+        "triangles": 963
+      },
+      {
+        "declared_m": 2.7,
+        "off_m": 0.36,
+        "triangles": 481
+      },
+      {
+        "declared_m": 167.96,
+        "off_m": 40.86,
+        "triangles": 241
+      }
+    ],
+    "triangles": 5297
+  },
+  "nearest tower foot above the ground, m": 77.7,
+  "tower": {
+    "levels": [
+      {
+        "declared_m": 0.0,
+        "off_m": 0.0,
+        "triangles": 3232
+      },
+      {
+        "declared_m": 0.01,
+        "off_m": 0.01,
+        "triangles": 1616
+      },
+      {
+        "declared_m": 0.03,
+        "off_m": 0.02,
+        "triangles": 808
+      },
+      {
+        "declared_m": 0.19,
+        "off_m": 0.08,
+        "triangles": 404
+      },
+      {
+        "declared_m": 24.89,
+        "off_m": 1.41,
+        "triangles": 202
+      }
+    ],
+    "triangles": 5098
+  },
+  "valley cliff": {
+    "levels": [
+      {
+        "declared_m": 0.39,
+        "off_m": 0.28,
+        "triangles": 3488
+      },
+      {
+        "declared_m": 1.15,
+        "off_m": 0.89,
+        "triangles": 1744
+      },
+      {
+        "declared_m": 3.14,
+        "off_m": 1.85,
+        "triangles": 872
+      },
+      {
+        "declared_m": 10.43,
+        "off_m": 3.7,
+        "triangles": 436
+      },
+      {
+        "declared_m": 156.88,
+        "off_m": 14.67,
+        "triangles": 218
+      }
+    ],
+    "triangles": 5414
+  },
+  "valley crater": {
+    "levels": 0,
+    "triangles": 5658
+  },
+  "valley distant mesh": {
+    "p95_m": 8.0,
+    "typical_m": 1.2,
+    "worst_above_m": 27.1
+  },
+  "valley floor": {
+    "levels": [
+      {
+        "declared_m": 0.33,
+        "off_m": 0.42,
+        "triangles": 4320
+      },
+      {
+        "declared_m": 1.14,
+        "off_m": 0.92,
+        "triangles": 2160
+      },
+      {
+        "declared_m": 3.11,
+        "off_m": 2.29,
+        "triangles": 1080
+      },
+      {
+        "declared_m": 10.51,
+        "off_m": 5.21,
+        "triangles": 540
+      },
+      {
+        "declared_m": 167.64,
+        "off_m": 12.71,
+        "triangles": 270
+      }
+    ],
+    "triangles": 6930
+  }
+}
