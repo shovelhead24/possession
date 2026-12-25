@@ -1,5 +1,6 @@
 extends Node
-## Attaches the Tatra valley to the running Wilderness: height source, ground
+## Attaches a baked mountain region to the running Wilderness, by default the
+## Tatra valley (wilderness_dolomites.gd is another): height source, ground
 ## material, the mountains seen from afar, scenery and ways to get there.
 const Ring = preload("res://world/terrain_drive_ring.gd")
 const Terrain = preload("res://world/valley_terrain.gd")
@@ -8,13 +9,30 @@ const FAR_CELLS := 5
 const FAR_BLOCK := 44
 ## The far view sits just below the detailed tiles and gives way to them.
 const FAR_SINK := 1.0
-## Haze hides the mountains beyond this, but drawing them would still cost.
+## Beyond FAR_VIEW the same shape is drawn four times coarser, out to HORIZON.
 const FAR_VIEW := 16000.0
+const HORIZON := 45000.0
+const HORIZON_CELLS := 20
 var arena: Node3D
 var terrain: RefCounted
 var material: Material
 var far_material: ShaderMaterial
 var far_views: Array[MeshInstance3D] = []
+var horizon_views: Array[MeshInstance3D] = []
+## What sets one region apart from another; see describe().
+var title := "Valley"
+var button_name := "DriveValley"
+var button_text := "Drive the Tatra valley"
+## Heights where snow starts and where it covers everything level enough.
+var snow := Vector2(980,1250)
+var rock_tint := Vector3.ONE
+var strata := 0.0
+
+func describe() -> void:
+	terrain=Terrain.new()
+
+func folder() -> String:
+	return terrain.folder if "folder" in terrain else Terrain.FOLDER
 var scenery: Node
 var water: Node
 var grass: Node3D
@@ -22,20 +40,21 @@ var grass: Node3D
 func setup(owner_arena: Node3D) -> bool:
 	var began := Time.get_ticks_msec()
 	arena=owner_arena
-	var next := Terrain.new()
+	describe()
+	var next := terrain;terrain=null
 	if not next.configure(arena.source):
-		push_error("Valley disabled: its height grid is missing or does not fit the tiles");return false
-	if not make_materials(next): return false
+		push_error(title+" disabled: its height grid is missing or does not fit the tiles");return false
 	terrain=next
+	if not make_materials(next): terrain=null;return false
 	arena.source.attach(terrain)
 	if arena.streamer.cold_source: arena.streamer.cold_source.attach(terrain)
 	make_far_view()
-	scenery=preload("res://world/corridor_scenery.gd").new();scenery.name="Valley";add_child(scenery)
+	scenery=preload("res://world/corridor_scenery.gd").new();scenery.name=title;add_child(scenery)
 	scenery.setup(arena,terrain,preload("res://world/valley_scenery_plan.gd").new())
 	water=preload("res://world/valley_water.gd").new();add_child(water);water.setup(arena,terrain)
 	grass=preload("res://world/valley_grass.gd").new();add_child(grass);grass.setup(arena,terrain)
 	add_viewpoints()
-	print("VALLEY_READY ms ",Time.get_ticks_msec()-began)
+	print("VALLEY_READY ",title," ms ",Time.get_ticks_msec()-began)
 	return true
 
 func owns_point(point: Vector3) -> bool:
@@ -54,6 +73,7 @@ func make_materials(land: RefCounted) -> bool:
 		["void fragment(){\n",FRAGMENT_CODE],
 		["texture(landscape_variation,UV/4800.0+vec2(.5)).rgb","texture(landscape_variation,mirrored(UV)).rgb"],
 		["texture(landscape_character,UV/4800.0+vec2(.5));","texture(landscape_character,mirrored(UV));character.b=0.0;"],
+		["mix(vegetation,rock_color,rock_weight)","mix(vegetation,rock_color*rock_tint*(1.0+rock_beds*.16*smoothstep(.35,.75,patches.g)*sin(terrain_height*.045+patches.r*9.0+clumps.g*2.0)),rock_weight)"],
 		[" vec3 n=normalize(NORMAL);"," vec3 n=shape_normal;"],
 		[" float snow=COLOR.b*smoothstep(snow_start,snow_full,terrain_height);\n ALBEDO=mix(soil,vec3(.78,.82,.84),snow);",BLEND_CODE],
 	]
@@ -63,7 +83,7 @@ func make_materials(land: RefCounted) -> bool:
 		code=code.replace(change[0],change[1])
 	# Vertex colour carries rock and snow in the landscapes.
 	code=code.replace("COLOR.g","ground.g").replace("COLOR.a","ground.a")
-	var picture := Image.load_from_file(Terrain.FOLDER+"ground.png")
+	var picture := Image.load_from_file(folder()+"ground.png")
 	picture.generate_mipmaps()
 	var texture := ImageTexture.create_from_image(picture)
 	var made: Array[ShaderMaterial]=[]
@@ -73,6 +93,8 @@ func make_materials(land: RefCounted) -> bool:
 		shader.code=code.replace("shader_type spatial;","shader_type spatial;\n#define FAR_VIEW" if far else "shader_type spatial;")
 		result.shader=shader
 		result.set_shader_parameter("valley_ground",texture)
+		result.set_shader_parameter("rock_tint",rock_tint);result.set_shader_parameter("rock_beds",strata)
+		result.set_shader_parameter("snow_start",snow.x);result.set_shader_parameter("snow_full",snow.y)
 		result.set_shader_parameter("valley_start",land.area.position)
 		result.set_shader_parameter("valley_size",land.area.size)
 		result.set_shader_parameter("regional_phase",Vector2(.31,.52))
@@ -95,6 +117,8 @@ uniform vec2 valley_start;
 uniform vec2 valley_size;
 uniform sampler2D ownership : filter_nearest, repeat_disable;
 uniform vec2 ownership_origin;
+uniform vec3 rock_tint=vec3(1.0);
+uniform float rock_beds=0.0;
 varying float slope;
 varying vec3 ring_up;
 void vertex(){
@@ -150,18 +174,22 @@ func far_point(x: int, z: int) -> Vector3:
 	return Ring.Frame.position(terrain.area.position.x+x*Terrain.STEP,terrain.stored(x,z)-FAR_SINK,terrain.area.position.y+z*Terrain.STEP)
 
 func make_far_view() -> void:
-	far_material.set_shader_parameter("snow_start",980.0);far_material.set_shader_parameter("snow_full",1250.0)
-	material.set_shader_parameter("snow_start",980.0);material.set_shader_parameter("snow_full",1250.0)
-	var nx: int=(terrain.columns-1)/FAR_CELLS;var nz: int=(terrain.rows-1)/FAR_CELLS
-	for bz in range(0,nz,FAR_BLOCK):
-		for bx in range(0,nx,FAR_BLOCK):
-			var w := mini(FAR_BLOCK,nx-bx);var d := mini(FAR_BLOCK,nz-bz)
-			var origin: Vector3=far_point((bx+w/2)*FAR_CELLS,(bz+d/2)*FAR_CELLS).round()
+	far_views=add_far_view(FAR_CELLS,FAR_BLOCK,0.0,FAR_VIEW)
+	# The same blocks, so each one swaps for its coarser self in place.
+	horizon_views=add_far_view(HORIZON_CELLS,FAR_BLOCK*FAR_CELLS/HORIZON_CELLS,FAR_VIEW,HORIZON)
+
+func add_far_view(cells: int, block: int, from: float, to: float) -> Array[MeshInstance3D]:
+	var made: Array[MeshInstance3D]=[]
+	var nx: int=(terrain.columns-1)/cells;var nz: int=(terrain.rows-1)/cells
+	for bz in range(0,nz,block):
+		for bx in range(0,nx,block):
+			var w := mini(block,nx-bx);var d := mini(block,nz-bz)
+			var origin: Vector3=far_point((bx+w/2)*cells,(bz+d/2)*cells).round()
 			var vertices := PackedVector3Array();var normals := PackedVector3Array();var indices := PackedInt32Array()
 			for z in d+1:
 				for x in w+1:
-					var at := far_point((bx+x)*FAR_CELLS,(bz+z)*FAR_CELLS)
-					vertices.append(at-origin);normals.append(Ring.Frame.up(terrain.area.position.x+(bx+x)*FAR_CELLS*Terrain.STEP))
+					var at := far_point((bx+x)*cells,(bz+z)*cells)
+					vertices.append(at-origin);normals.append(Ring.Frame.up(terrain.area.position.x+(bx+x)*cells*Terrain.STEP))
 			for z in d:
 				for x in w:
 					var a := z*(w+1)+x;var b := a+w+1
@@ -171,9 +199,10 @@ func make_far_view() -> void:
 			var mesh := ArrayMesh.new();mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays)
 			var view := MeshInstance3D.new();view.name="ValleyFarView";view.mesh=mesh;view.material_override=far_material
 			view.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			view.visibility_range_end=FAR_VIEW
+			view.visibility_range_begin=from;view.visibility_range_end=to
 			view.set_meta("floating_origin_root",true)
-			arena.add_child(view);view.position=origin-Ring.offset();far_views.append(view)
+			arena.add_child(view);view.position=origin-Ring.offset();made.append(view)
+	return made
 
 ## Lets the landing tool click the mountains before their tiles have loaded.
 func make_pickers() -> Array:
@@ -192,14 +221,19 @@ func above_track(index: int, side: float, height: float) -> Vector3:
 
 func add_viewpoints() -> void:
 	var tour: Node=arena.cloud_review.viewpoints
-	var last: int=terrain.track.size()-1
-	for item in [["Wilderness / Tatra valley, mouth",50,130],["Wilderness / Tatra valley, middle",int(last*.55),int(last*.8)]]:
-		tour.entries.append({"name":item[0],"kind":"place","eye":above_track(item[1],0.0,45.0),"target":above_track(item[2],0.0,60.0)})
+	for item in viewpoints():
+		tour.entries.append({"name":item[0],"kind":"place","eye":item[1],"target":item[2]})
 		tour.picker.add_item(item[0])
-	var button := Button.new();button.name="DriveValley";button.text="Drive the Tatra valley"
+	var button := Button.new();button.name=button_name;button.text=button_text
 	button.tooltip_text="Moves the original Warthog to the start of the valley track."
 	button.pressed.connect(drive)
 	tour.picker.get_parent().add_child(button)
+
+## Name, eye and target of each, as arc, height and lateral.
+func viewpoints() -> Array:
+	var last: int=terrain.track.size()-1
+	return [["Wilderness / Tatra valley, mouth",above_track(50,0.0,45.0),above_track(130,0.0,60.0)],
+		["Wilderness / Tatra valley, middle",above_track(int(last*.55),0.0,45.0),above_track(int(last*.8),0.0,60.0)]]
 
 ## Track position the drive starts from, and its heading.
 func start_pose() -> Array:

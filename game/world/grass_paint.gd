@@ -4,6 +4,11 @@ const Store=preload("res://world/grass_paint_store.gd")
 const Cuts=preload("res://world/terrain_drive_cuts.gd")
 const CELL=32.0
 const LIMIT=50000
+## Shown to REACH, and to twice that ahead of a moving vehicle.
+const REACH=200.0
+var heading=preload("res://world/grass_ahead.gd").new()
+var arrivals=preload("res://world/grass_arrivals.gd").new()
+var redone={}
 var store=Store.new()
 var arena: Node3D
 var names=["clump-a","clump-b","wheat"]
@@ -29,8 +34,10 @@ func setup(owner_arena):
 	for i in 3:
 		var mesh=load("res://assets/showcases/grass-card-"+str(i)+".res").duplicate()
 		var mat=mesh.surface_get_material(0).duplicate();mesh.surface_set_material(0,mat)
+		mat.set_shader_parameter("reach",REACH)
 		arena.showcases.register_wind(mat);meshes.append(mesh)
 	arena.showcases.set_wind_preset(arena.showcases.wind_preset);arena.showcases.set_wind_direction(30)
+	arrivals.setup(arena,meshes.map(func(mesh):return mesh.surface_get_material(0)))
 	store.load_saved(names,true);reindex()
 static func height_spread(density: float) -> float:
 	return lerpf(.10,.55,clampf((density-10.0)/390.0,0.0,1.0))
@@ -108,12 +115,17 @@ func _physics_process(_delta):
 		if save_requested:save_requested=false;store.save()
 func _process(delta):
 	if not arena:return
+	heading.update(arena,delta)
+	for mesh in meshes:mesh.surface_get_material(0).set_shader_parameter("ahead",heading.world)
+	for mat in arena.showcases.grass_cards:mat.set_shader_parameter("ahead",heading.world)
+	arrivals.update(delta,heading.world)
 	clock-=delta
 	if clock>0:return
 	clock=.2
 	var c=Ring.coordinates(arena.camera.global_position);var centre=Vector2(c.x,c.z)
 	var wanted={}
-	var low=Vector2i(((centre-Vector2.ONE*220)/CELL).floor());var high=Vector2i(((centre+Vector2.ONE*220)/CELL).floor())
+	var most=REACH*(1.0+heading.flat.length_squared())+20.0
+	var low=Vector2i(((centre-Vector2.ONE*most)/CELL).floor());var high=Vector2i(((centre+Vector2.ONE*most)/CELL).floor())
 	for x in range(low.x,high.x+1):
 		for y in range(low.y,high.y+1):
 			var cell=Vector2i(x,y)
@@ -122,10 +134,14 @@ func _process(delta):
 		if not wanted.has(cell) or dirty.has(cell):
 			for batch in batches[cell]:batch.queue_free()
 			batches.erase(cell)
+			# Repainted or re-cut grass is already in view: it must not dissolve in again.
+			if wanted.has(cell):redone[cell]=true
 	var built=0
 	for cell in wanted:
 		if batches.has(cell):continue
 		build_cell(cell);dirty.erase(cell);built+=1
+		if redone.has(cell):redone.erase(cell);continue
+		for batch in batches[cell]:arrivals.add(batch,batch.multimesh.mesh.surface_get_material(0))
 		if built>=4:break
 func showcase_terrain_changed(features: Array):
 	# Retain authored records for terrain undo. Only grass anchored to the current
@@ -216,7 +232,7 @@ func build_cell(cell):
 			mm.set_instance_transform(i,Transform3D(basis,point-anchor))
 			mm.set_instance_custom_data(i,Color(fposmod(r.id*.6180339,1),0,0,1))
 		var batch=MultiMeshInstance3D.new();batch.multimesh=mm;add_child(batch);batch.global_position=anchor
-		batch.visibility_range_end=200;batch.extra_cull_margin=2;batch.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		batch.visibility_range_end=REACH*2.0+CELL;batch.extra_cull_margin=2;batch.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		batches[cell].append(batch)
 func request_save():
 	if busy():save_requested=true;release()

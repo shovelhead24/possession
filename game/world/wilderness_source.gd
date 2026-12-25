@@ -1,5 +1,5 @@
 extends "res://world/terrain_baseline_source.gd"
-## Home ground plus the corridor and the valley. Saves and existing tile caches
+## Home ground plus the corridor and the mountain regions. Saves and existing tile caches
 ## keep the home identity; each region builds and caches only its own tiles.
 const Home = preload("res://world/terrain_baseline_source.gd")
 var regions: Array[RefCounted] = []
@@ -11,6 +11,10 @@ var areas: Array[Rect2] = []
 var landscapes: Array[RefCounted] = []
 const DISTANT_GRID := 64
 const DISTANT_SINK := 4.0
+## Gullies in the baked mountains are narrower than the grid above. Their own
+## far view always covers this ground, so well inside them it may lie deeper.
+const MOUNTAIN_SINK := 18.0
+const MOUNTAIN_RIM := 400.0
 var distant_grid := {}
 
 func attach(next: RefCounted) -> void:
@@ -45,6 +49,8 @@ func distant_height(p: Vector2, reach: float) -> float:
 			if not distant_grid.has(key): distant_grid[key]=visible_height(Vector2(key)*DISTANT_GRID)
 			low=minf(low,distant_grid[key])
 	for site in landscapes: low=minf(low,lowest_in(site,around))
+	for i in regions.size():
+		if "folder" in regions[i] and areas[i].grow(-MOUNTAIN_RIM).has_point(p): return low-MOUNTAIN_SINK
 	return low-DISTANT_SINK
 
 ## The landscapes hold every corner of their 25 m mesh, so this misses no notch.

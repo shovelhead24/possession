@@ -1,7 +1,7 @@
 {
   "title": "Possession",
-  "iteration": "2026-12-25 / Distant ground matches real ground",
-  "goal": "Drive or fly towards the nearest relay tower and watch the distant hills: they should stay put as you reach them. Look for steps, gaps or hills that jump.",
-  "changes": "Distant ground now matches the ground you drive on, so the towers stand on it. The pass and the lake have slopes round them instead of cliffs. Distant towers fade with the ring at dusk and dawn. Haze now works in every weather, and you can see the far side of the ring again. Clear shows it in detail, scattered cloud veils it, rain and thick fog hide it. The Original weather is gone. Bright cloud has its clouds and light, with the new haze. Land across the lake no longer goes dark by day.",
-  "controls": "Esc, Sky + weather, Haze. Amount: 0 is none, 1 is normal. Height: low hugs the ground and leaves the ring clear, high reaches up it. Clear the far side: brings the ring out of thick haze.\nPick a weather on the same page to stop it changing by itself. The haze sliders are remembered.\nStill to try: Shift sprints. Esc, Play: Nearest reptile or Nearest T. rex."
+  "iteration": "2026-12-25 / The Dolomites",
+  "goal": "Esc, Play, Drive the Dolomites: 10 km of road through real mountains, past the foot of the nearest tower. Look for rock that repeats, grass that pops in, and hills that jump as you get close.",
+  "changes": "The Dolomites stand round the nearest tower: real heights, pale rock walls, a river, forest and grass. The tower is solid. Its mountains can be seen from far off. Rock and stains on every mountain are turned and shifted from place to place so they no longer repeat. Grass reaches twice as far ahead of a moving vehicle and dissolves in. Flying with Shift is four times faster.",
+  "controls": "Sliders: click one first. The menu fades, the slider stays along the bottom, Done or Esc brings the menu back.\nEsc, Controls, First-person camera: move your eyes sideways, up and forward, on foot, driving and on the gun.\nF5 in a Warthog, Balance: move its centre of mass."
 }

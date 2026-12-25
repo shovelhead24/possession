@@ -34,6 +34,21 @@ func setup(owner_arena: Node3D):
 		structure.scale=Vector3.ONE*(HEIGHTS[i]/78.0)
 		structure.set_meta("ring_arc",arc);structure.set_meta("ring_lateral",LATERAL)
 		build_structure(structure,78.0);structures.append(structure)
+		# Only the tower in the Dolomites can be reached.
+		if arena.get("dolomites") and arena.dolomites.terrain and arena.dolomites.terrain.area.has_point(Vector2(arc,LATERAL)):make_solid(structure)
+## Solid foot and shaft. Physics shapes must not be scaled, so they are built at
+## full size beside the drawn tower.
+func make_solid(structure: Node3D):
+	var body=StaticBody3D.new();body.name="TowerSolid";body.collision_layer=2;body.collision_mask=0
+	body.set_meta("floating_origin_root",true);arena.add_child(body)
+	body.transform=Transform3D(structure.basis.orthonormalized(),structure.position)
+	var size: float=structure.scale.x
+	for part in [[Vector3(30,3,23),Vector3(0,1,0)],[Vector3(25,2.5,4),Vector3(0,5,-9)],[Vector3(13,78*.17,10),Vector3(0,78*.09,0)]]:
+		var shape=CollisionShape3D.new();shape.shape=BoxShape3D.new();shape.shape.size=part[0]*size;shape.position=part[1]*size;body.add_child(shape)
+	var shaft=CollisionShape3D.new();var hull=ConvexPolygonShape3D.new();var points=PackedVector3Array()
+	for v in tapered(78.0).get_faces():
+		if not points.has(v*size):points.append(v*size)
+	hull.points=points;shaft.shape=hull;body.add_child(shaft)
 func _process(_delta: float):
 	if arena:update_haze()
 ## Distant air is lit by its own sun, as on the ring, so the towers need the

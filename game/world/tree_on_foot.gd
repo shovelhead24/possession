@@ -2,6 +2,8 @@ extends CharacterBody3D
 ## Adapted from sdf_demo's walking capsule and arena_vehicles.exit_on_foot.
 const Ring = preload("res://world/terrain_drive_ring.gd")
 const EYE := 1.6
+## Metres right, up and forward of the usual eye, from the menu.
+var eye_shift := Vector3.ZERO
 var arena: Node3D
 var active := false
 var aim_device := -1
@@ -190,7 +192,16 @@ func surface() -> void:
 func update_camera() -> void:
 	var feet := get_global_transform_interpolated().origin
 	var up := Ring.up_at(feet)
-	arena.camera.global_transform=Transform3D(Ring.tangent_basis(feet,yaw)*Basis(Vector3.RIGHT,pitch),feet+up*EYE)
+	var facing := Ring.tangent_basis(feet,yaw)
+	arena.camera.global_transform=Transform3D(facing*Basis(Vector3.RIGHT,pitch),moved_eye(feet+up*EYE,facing))
+
+## A moved eye stops short of walls and ground instead of looking through them.
+func moved_eye(eye: Vector3, facing: Basis) -> Vector3:
+	if eye_shift.is_zero_approx(): return eye
+	var way := facing*Vector3(eye_shift.x,eye_shift.y,-eye_shift.z);var length := way.length()
+	var ray := PhysicsRayQueryParameters3D.create(eye,eye+way*(1.0+.15/length),3);ray.exclude=[get_rid()]
+	var hit := get_world_3d().direct_space_state.intersect_ray(ray)
+	return eye+way if hit.is_empty() else eye+way*maxf(0.0,eye.distance_to(hit.position)-.15)/length
 
 func stick(x_axis: int, y_axis: int) -> Vector2:
 	if aim_device<0 or not Input.get_connected_joypads().has(aim_device): return Vector2.ZERO

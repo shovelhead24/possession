@@ -79,6 +79,14 @@ func _ready() -> void:
 		slider(suspension,"bump_damping_percent","Damping over bumps · % (lower absorbs more)",10,100,5,car.bump_damping_percent)
 		slider(suspension,"travel_limit","Travel each way · m",.12,.28,.01,car.travel_limit)
 		slider(suspension,"grip","Tyre grip",.4,2,.05,car.grip)
+		if not car.has_meta("vehicle_kind"):
+			var balance=page(tabs,"Balance")
+			slider(balance,"balance_side","Centre of mass sideways · cm (right is +)",-60,60,1,car.balance_side)
+			slider(balance,"balance_height","Centre of mass height · cm (up is +)",-60,100,1,car.balance_height)
+			slider(balance,"balance_forward","Centre of mass forward · cm (front is +)",-120,120,1,car.balance_forward)
+			var balance_hint=Label.new();balance_hint.text="0 is the standard place. Lower is harder to roll. Further forward pushes wide in bends; further back slides its tail. Applies to every Warthog.";balance_hint.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART;balance.add_child(balance_hint)
+			var centre=Button.new();centre.text="Back to standard";balance.add_child(centre)
+			centre.pressed.connect(func(): apply_values({"balance_side":0.0,"balance_height":0.0,"balance_forward":0.0}))
 		var steering=page(tabs,"Steering")
 		slider(steering,"steer_max","Low-speed steering · degrees",10,50,1,car.steer_max)
 		slider(steering,"steer_fast","High-speed steering · degrees",5,25,1,car.steer_fast)
@@ -123,6 +131,9 @@ func page(tabs: TabContainer,label: String) -> VBoxContainer:
 func slider(box: VBoxContainer,key: String,label: String,low: float,high: float,step: float,value: float) -> void:
 	var text=Label.new();box.add_child(text)
 	var slide=HSlider.new();slide.scrollable=false;slide.min_value=low;slide.max_value=high;slide.step=step;slide.value=value;slide.custom_minimum_size=Vector2(480,24);box.add_child(slide)
+	slide.gui_input.connect(func(event):
+		var game: Node=kit.arena.get("game_menu") if kit.get("arena") else null
+		if game: game.adjust.offer(event,slide,panel))
 	controls[key]=slide;slide.set_meta("default",value)
 	text.text=label+"  "+str(snappedf(value,.01))
 	slide.value_changed.connect(func(v):

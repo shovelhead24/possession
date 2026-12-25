@@ -11,6 +11,10 @@ const CLUMPS := 260
 ## All clumps are drawn up to FULL metres away, thinning to FEWEST at REACH.
 const FULL := 16.0
 const FEWEST := 0.25
+## Share left at twice REACH, seen only ahead of a moving vehicle.
+const FARTHEST := 0.1
+## Patches grown at the same time.
+const WORKERS := 3
 const BLADES := 20
 ## Height where grass starts to thin, and where it ends.
 const THIN := 560.0
@@ -24,20 +28,24 @@ var queue: Array[Vector2i] = []
 var signature := ""
 var clock := 0.0
 var patches := FastNoiseLite.new()
+var heading := preload("res://world/grass_ahead.gd").new()
+var arrivals := preload("res://world/grass_arrivals.gd").new()
 
 func setup(owner_arena: Node3D, terrain: RefCounted) -> void:
 	arena=owner_arena;land=terrain
-	ground=Image.load_from_file(land.FOLDER+"ground.png")
+	ground=Image.load_from_file((land.folder if "folder" in land else land.FOLDER)+"ground.png")
 	patches.seed=1223;patches.frequency=1.0/70.0;patches.fractal_octaves=2
 	if arena: make_tuft()
 
 func _process(delta: float) -> void:
 	if not land or not arena.camera: return
 	clock-=delta
+	heading.update(arena,delta);tuft.surface_get_material(0).set_shader_parameter("ahead",heading.world)
 	if clock<=0.0: clock=0.2;choose()
-	if not job.is_empty():
-		if WorkerThreadPool.is_task_completed(job.task): finish()
-	elif not queue.is_empty(): grow(queue.pop_front())
+	arrivals.update(delta,heading.world)
+	for cell in jobs.keys():
+		if WorkerThreadPool.is_task_completed(jobs[cell].task): finish(cell)
+	while jobs.size()<WORKERS and not queue.is_empty(): grow(queue.pop_front())
 
 ## One tuft: blades leaning outward from a loose patch, one triangle each.
 func make_tuft() -> void:
@@ -54,13 +62,17 @@ func make_tuft() -> void:
 	arrays[Mesh.ARRAY_VERTEX]=points;arrays[Mesh.ARRAY_NORMAL]=normals;arrays[Mesh.ARRAY_TEX_UV]=uvs
 	tuft=ArrayMesh.new();tuft.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays)
 	var look := ShaderMaterial.new();look.shader=preload("res://world/valley_grass.gdshader")
-	look.set_shader_parameter("reach",REACH);tuft.surface_set_material(0,look)
+	for item in [["reach",REACH],["full",FULL],["fewest",FEWEST],["farthest",FARTHEST]]: look.set_shader_parameter(item[0],item[1])
+	tuft.surface_set_material(0,look)
 	arena.showcases.register_wind(look)
 	for name in ["wind_strength","wind_gust"]: look.set_shader_parameter(name,arena.showcases.wind_materials[0].get_shader_parameter(name))
+	arrivals.setup(arena,[look])
 
+## The shader shrinks each clump away by its own distance. This only leaves out
+## the ones it would hide everywhere in the cell, judged at the nearest corner.
 func thin(cell: Vector2i, eye: Vector2) -> void:
-	var gap := ((Vector2(cell)+Vector2(.5,.5))*CELL).distance_to(eye)
-	var share := lerpf(1.0,FEWEST,smoothstep(FULL,REACH,gap))
+	var gap := maxf(0.0,((Vector2(cell)+Vector2(.5,.5))*CELL).distance_to(eye)-CELL*.75)
+	var share := minf(1.0,1.1*lerpf(lerpf(1.0,FEWEST,smoothstep(FULL,REACH,gap)),FARTHEST,clampf(gap/REACH-1.0,0.0,1.0)))
 	for batch in cells[cell]:
 		var count := ceili(batch.multimesh.instance_count*share)
 		if absi(batch.multimesh.visible_instance_count-count)>3: batch.multimesh.visible_instance_count=count
@@ -72,18 +84,21 @@ func choose() -> void:
 		for cell in cells.keys(): drop(cell)
 	var wanted := {}
 	if land.area.has_point(eye) and at.y-land.surface_height(eye)<REACH:
-		var low := Vector2i(((eye-Vector2.ONE*REACH)/CELL).floor());var high := Vector2i(((eye+Vector2.ONE*REACH)/CELL).floor())
+		var most := REACH*(1.0+heading.flat.length_squared())
+		var low := Vector2i(((eye-Vector2.ONE*most)/CELL).floor());var high := Vector2i(((eye+Vector2.ONE*most)/CELL).floor())
 		for x in range(low.x,high.x+1):
 			for z in range(low.y,high.y+1):
 				var middle := (Vector2(x,z)+Vector2(.5,.5))*CELL
-				if middle.distance_to(eye)<REACH and land.area.grow(-200.0).has_point(middle): wanted[Vector2i(x,z)]=middle.distance_to(eye)
+				var far := middle.distance_to(eye)/heading.stretch(middle-eye)
+				if far<REACH and land.area.grow(-200.0).has_point(middle): wanted[Vector2i(x,z)]=far
 	for cell in cells.keys():
 		# Kept a little longer than needed, so turning back regrows nothing.
-		if not wanted.has(cell) and ((Vector2(cell)+Vector2(.5,.5))*CELL).distance_to(eye)>REACH+CELL*1.5: drop(cell)
+		var offset := (Vector2(cell)+Vector2(.5,.5))*CELL-eye
+		if not wanted.has(cell) and offset.length()>REACH*heading.stretch(offset)+CELL*1.5: drop(cell)
 	for cell in cells: thin(cell,eye)
 	queue.clear()
 	for cell in wanted:
-		if not cells.has(cell) and job.get("cell")!=cell: queue.append(cell)
+		if not cells.has(cell) and not jobs.has(cell): queue.append(cell)
 	queue.sort_custom(func(a,b): return wanted[a]<wanted[b])
 
 func drop(cell: Vector2i) -> void:
@@ -123,21 +138,21 @@ func compose(cell: Vector2i, cuts: Array, result: Dictionary) -> void:
 		for k in 16: buffer[count*16+k]=row[k]
 		count+=1
 	buffer.resize(count*16)
+	for i in count: buffer[i*16+14]=(i+.5)/count
 	result.count=count;result.buffer=buffer;result.middle=Vector3(middle.x,land.surface_height(middle),middle.y)
 
-var job := {}
+var jobs := {}
 func grow(cell: Vector2i) -> void:
 	var cuts := []
 	for cut in arena.destruction.cuts:
 		if Rect2(Vector2(cell)*CELL,Vector2.ONE*CELL).grow(60.0).has_point(Vector2(cut.x,cut.z)): cuts.append(cut.duplicate())
 	var result := {}
-	job={"cell":cell,"signature":signature,"result":result}
-	job.task=WorkerThreadPool.add_task(compose.bind(cell,cuts,result))
+	jobs[cell]={"signature":signature,"result":result,"task":WorkerThreadPool.add_task(compose.bind(cell,cuts,result))}
 
-func finish() -> void:
-	var done := job;WorkerThreadPool.wait_for_task_completion(done.task);job={}
-	if done.signature!=signature or cells.has(done.cell): return
-	cells[done.cell]=[]
+func finish(cell: Vector2i) -> void:
+	var done: Dictionary=jobs[cell];WorkerThreadPool.wait_for_task_completion(done.task);jobs.erase(cell)
+	if done.signature!=signature or cells.has(cell): return
+	cells[cell]=[]
 	var made: Dictionary=done.result
 	if made.get("count",0)==0: return
 	var draw := MultiMesh.new();draw.transform_format=MultiMesh.TRANSFORM_3D;draw.use_custom_data=true
@@ -146,9 +161,11 @@ func finish() -> void:
 	batch.physics_interpolation_mode=Node.PHYSICS_INTERPOLATION_MODE_OFF
 	batch.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF;batch.extra_cull_margin=1.0
 	batch.set_meta("floating_origin_root",true)
-	add_child(batch);batch.global_position=Ring.point(made.middle.x,made.middle.y,made.middle.z);cells[done.cell].append(batch)
+	add_child(batch);batch.global_position=Ring.point(made.middle.x,made.middle.y,made.middle.z);cells[cell].append(batch)
+	arrivals.add(batch,tuft.surface_get_material(0))
 	var eye := Ring.coordinates(arena.camera.global_position)
-	thin(done.cell,Vector2(eye.x,eye.z))
+	thin(cell,Vector2(eye.x,eye.z))
 
 func _exit_tree() -> void:
-	if not job.is_empty(): WorkerThreadPool.wait_for_task_completion(job.task);job={}
+	for cell in jobs: WorkerThreadPool.wait_for_task_completion(jobs[cell].task)
+	jobs.clear()

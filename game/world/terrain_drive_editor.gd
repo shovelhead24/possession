@@ -270,7 +270,7 @@ func _process(delta: float) -> void:
 		var input := Vector3(float(Input.is_physical_key_pressed(KEY_D))-float(Input.is_physical_key_pressed(KEY_A)),0,float(Input.is_physical_key_pressed(KEY_S))-float(Input.is_physical_key_pressed(KEY_W)))
 		var motion: Vector3=arena.camera.global_basis*input
 		motion+=Ring.up_at(arena.camera.position)*(float(Input.is_physical_key_pressed(KEY_SPACE))-float(Input.is_physical_key_pressed(KEY_CTRL)))
-		arena.camera.position+=motion.limit_length()*delta*(90 if Input.is_physical_key_pressed(KEY_SHIFT) else 25)
+		arena.camera.position+=motion.limit_length()*delta*(360 if Input.is_physical_key_pressed(KEY_SHIFT) else 25)
 	var hit := pick() if not over_panel() and not looking else {}
 	aim_valid=not hit.is_empty();cursor.visible=aim_valid
 	if aim_valid:

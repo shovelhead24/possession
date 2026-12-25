@@ -16,6 +16,36 @@ uniform vec2 regional_phase=vec2(0.0);
 uniform int grass_sample=0;
 uniform float snow_start=900.0;
 uniform float snow_full=1050.0;
+// Rock turned and shifted differently from place to place, so large walls show
+// no repeats. A smooth field picks a number per place, and neighbouring numbers
+// cross-fade where they meet. Only the sides of the triplanar blend that show
+// are read.
+uniform bool scatter_rock=true;
+vec3 turned_rock(vec2 at,vec2 dx,vec2 dy,float pick){
+ float angle=pick*2.399;float c=cos(angle);float s=sin(angle);mat2 turn=mat2(vec2(c,s),vec2(-s,c));
+ return textureGrad(rock,turn*at+fract(vec2(pick*.7549,pick*.5698)),turn*dx,turn*dy).rgb;
+}
+vec3 scattered_rock(vec2 at,vec2 dx,vec2 dy,float field){
+ if(!scatter_rock){return textureGrad(rock,at,dx,dy).rgb;}
+ float first=floor(field);float blend=field-first;
+ // Only where two places meet is it read twice.
+ if(blend<.27){return turned_rock(at,dx,dy,first);}
+ if(blend>.73){return turned_rock(at,dx,dy,first+1.0);}
+ vec3 a=turned_rock(at,dx,dy,first);vec3 b=turned_rock(at,dx,dy,first+1.0);
+ // Stones win over gaps at the join, so it reads as rock rather than a fade.
+ return mix(a,b,smoothstep(.38,.62,blend+.33*dot(b-a,vec3(.333))*(1.0-abs(blend*2.0-1.0)/.46)));
+}
+// The same for the 512 m field of clumps and stains.
+vec3 turned_stain(vec2 at,vec2 dx,vec2 dy,float pick){
+ float angle=pick*2.399;float c=cos(angle);float s=sin(angle);mat2 turn=mat2(vec2(c,s),vec2(-s,c));
+ return textureGrad(ground_breakup,turn*at+fract(vec2(pick*.7549,pick*.5698)),turn*dx,turn*dy).rgb;
+}
+vec3 scattered_stain(vec2 at,vec2 dx,vec2 dy,float field){
+ float first=floor(field);float blend=field-first;
+ if(blend<.25){return turned_stain(at,dx,dy,first);}
+ if(blend>.75){return turned_stain(at,dx,dy,first+1.0);}
+ return mix(turned_stain(at,dx,dy,first),turned_stain(at,dx,dy,first+1.0),smoothstep(.25,.75,blend));
+}
 varying vec3 p;
 varying float terrain_height;
 void vertex(){p=VERTEX;terrain_height=UV2.x;}
@@ -29,6 +59,8 @@ void fragment(){
  vec2 rotated=vec2(UV.x*.866-UV.y*.5,UV.x*.5+UV.y*.866);
  vec3 alternate=texture(ground_breakup,rotated/512.0+regional_phase).rgb;
  clumps=mix(clumps,alternate,smoothstep(.22,.78,patches.b)*.45);
+ float scatter_field=(patches.r+patches.b)*9.0+terrain_height/170.0;
+ if(scatter_rock){clumps=scattered_stain(UV/512.0+regional_phase,dFdx(UV)/512.0,dFdy(UV)/512.0,scatter_field);}
  vec4 character=texture(landscape_character,UV/4800.0+vec2(.5));
  float dry=clamp(1.0-smoothstep(.25,.7,character.g)+(clumps.g-.5)*.25,0.0,1.0);
  if(grass_sample==1){dry=1.0;}
@@ -72,25 +104,49 @@ void fragment(){
  vec3 terrain_dx=dFdx(terrain_point);vec3 terrain_dy=dFdy(terrain_point);
  vec3 face=abs(normalize(cross(terrain_dx,terrain_dy)));
  vec3 weights=pow(face,vec3(4.0));weights/=max(dot(weights,vec3(1.0)),.0001);
+ float rock_weight=clamp(max(COLOR.g,character.b)+(clumps.g-.5)*.32*smoothstep(.1,.6,character.b),0.0,1.0);
+ // Most ground in view is meadow. Rock is read only where some of it shows.
+ bool rocky=rock_weight>.004||!scatter_rock;
  float sv=.23;
- if(fine>0.0){
-  vec3 stone=textureGrad(rock,terrain_point.yz/4.0,terrain_dx.yz/4.0,terrain_dy.yz/4.0).rgb*weights.x;
-  stone+=textureGrad(rock,terrain_point.xz/4.0,terrain_dx.xz/4.0,terrain_dy.xz/4.0).rgb*weights.y;
-  stone+=textureGrad(rock,terrain_point.xy/4.0,terrain_dx.xy/4.0,terrain_dy.xy/4.0).rgb*weights.z;
+ if(fine>0.0&&rocky){
+  float near_field=(clumps.r+clumps.g*1.7)*24.0;vec3 stone=vec3(0.0);
+  if(weights.x>.02){stone+=scattered_rock(terrain_point.yz/4.0,terrain_dx.yz/4.0,terrain_dy.yz/4.0,near_field)*weights.x;}
+  if(weights.y>.02){stone+=scattered_rock(terrain_point.xz/4.0,terrain_dx.xz/4.0,terrain_dy.xz/4.0,near_field)*weights.y;}
+  if(weights.z>.02){stone+=scattered_rock(terrain_point.xy/4.0,terrain_dx.xy/4.0,terrain_dy.xy/4.0,near_field)*weights.z;}
   sv=dot(stone,vec3(.299,.587,.114));
  }
  // Slow, irregular coordinate warping breaks repeated rows without a moving pattern.
  vec3 warped=terrain_point+(patches.gbr-.5)*140.0+(clumps.bgb-.5)*18.0;
- vec3 broad_stone=texture(rock,vec2(warped.y*.8+warped.z*.6,warped.z*.8-warped.y*.6)/53.0).rgb*weights.x;
- broad_stone+=texture(rock,vec2(warped.x*.6-warped.z*.8,warped.x*.8+warped.z*.6)/71.0).rgb*weights.y;
- broad_stone+=texture(rock,vec2(warped.x*.8+warped.y*.6,warped.y*.8-warped.x*.6)/61.0+vec2(.31,.57)).rgb*weights.z;
- float crags=texture(ground_breakup,warped.xy/512.0).g*weights.z+texture(ground_breakup,warped.yz/512.0).g*weights.x+clumps.g*weights.y;
+ vec2 side_x=vec2(warped.y*.8+warped.z*.6,warped.z*.8-warped.y*.6)/53.0;
+ vec2 side_y=vec2(warped.x*.6-warped.z*.8,warped.x*.8+warped.z*.6)/71.0;
+ vec2 side_z=vec2(warped.x*.8+warped.y*.6,warped.y*.8-warped.x*.6)/61.0+vec2(.31,.57);
+ vec2 xx=dFdx(side_x);vec2 xy=dFdy(side_x);vec2 yx=dFdx(side_y);vec2 yy=dFdy(side_y);vec2 zx=dFdx(side_z);vec2 zy=dFdy(side_z);
+ // Each side of a wall gets its stains on its own face. Seen from above only,
+ // they ran down every wall in stripes.
+ vec3 warped_dx=dFdx(warped);vec3 warped_dy=dFdy(warped);
+ vec3 broad_stone=vec3(0.0);vec3 stain=vec3(0.0);
+ if(!rocky){
+  stain=clumps;broad_stone=vec3(.23);
+ }else if(scatter_rock){
+  if(weights.x>.02){
+   vec3 mark=mix(scattered_stain(warped.yz/512.0,warped_dx.yz/512.0,warped_dy.yz/512.0,scatter_field),turned_stain(warped.yz/139.0,warped_dx.yz/139.0,warped_dy.yz/139.0,3.0),.4);
+   stain+=mark*weights.x;broad_stone+=scattered_rock(side_x,xx,xy,scatter_field+mark.g*7.0)*weights.x;
+  }
+  if(weights.y>.02){stain+=clumps*weights.y;broad_stone+=scattered_rock(side_y,yx,yy,scatter_field+clumps.g*7.0)*weights.y;}
+  if(weights.z>.02){
+   vec3 mark=mix(scattered_stain(warped.xy/512.0,warped_dx.xy/512.0,warped_dy.xy/512.0,scatter_field),turned_stain(warped.xy/139.0,warped_dx.xy/139.0,warped_dy.xy/139.0,5.0),.4);
+   stain+=mark*weights.z;broad_stone+=scattered_rock(side_z,zx,zy,scatter_field+mark.g*7.0)*weights.z;
+  }
+ }else{
+  broad_stone=texture(rock,side_x).rgb*weights.x+texture(rock,side_y).rgb*weights.y+texture(rock,side_z).rgb*weights.z;
+  stain=vec3(0.0,texture(ground_breakup,warped.xy/512.0).g*weights.z+texture(ground_breakup,warped.yz/512.0).g*weights.x+clumps.g*weights.y,clumps.b);
+ }
+ float crags=stain.g;
  float broad_value=dot(broad_stone,vec3(.299,.587,.114));
- float strata=mix(clumps.b,patches.r,.45);
+ float strata=mix(stain.b,patches.r,.45);
  vec3 rock_color=mix(vec3(.095,.105,.105),vec3(.26,.245,.205),smoothstep(.22,.78,strata));
  rock_color*=clamp(broad_value/.23,.6,1.5)*mix(.8,1.2,crags);
  rock_color*=mix(1.0,clamp(sv/.23,.45,1.8),fine);
- float rock_weight=clamp(max(COLOR.g,character.b)+(clumps.g-.5)*.32*smoothstep(.1,.6,character.b),0.0,1.0);
  vec3 soil=mix(vegetation,rock_color,rock_weight);
  float track=0.0;
  if(tracks_enabled){

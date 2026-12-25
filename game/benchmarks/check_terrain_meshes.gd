@@ -14,7 +14,7 @@ const Slopes=preload("res://world/landscape_slopes.gd")
 const GOLDEN="res://benchmarks/golden/terrain_meshes.json"
 const N=26 # lattice points along a 200 m tile, 8 m apart
 ## Tiles in every kind of ground. Each is checked with its spinward neighbour.
-const TILES={"home":Vector2i(0,0),"corridor to pass slope":Vector2i(91,36),"pass gap":Vector2i(124,50),"lake slope":Vector2i(140,64),"tower":Vector2i(125,0),"corridor":Vector2i(65,48),"valley floor":Vector2i(184,48),"valley cliff":Vector2i(195,40)}
+const TILES={"home":Vector2i(0,0),"corridor to pass slope":Vector2i(91,36),"pass gap":Vector2i(124,50),"lake slope":Vector2i(140,64),"tower":Vector2i(125,0),"dolomites wall":Vector2i(127,-18),"corridor":Vector2i(65,48),"valley floor":Vector2i(184,48),"valley cliff":Vector2i(195,40)}
 var failures=0
 var found={}
 
@@ -83,7 +83,7 @@ func distant(source: RefCounted):
 	back._load_dem();back._load_patches();back._mat=ShaderMaterial.new();var loaded=Time.get_ticks_msec();back._build_arena_band()
 	print("DISTANT built in ",Time.get_ticks_msec()-loaded," ms, maps loaded in ",loaded-began)
 	var places={"near home":Rect2(2000,2000,4000,4000),"at the nearest tower":Rect2(22500,-2500,5000,5000),"west of home":Rect2(-36000,-9000,9000,9000),
-		"under the landscapes":Rect2(7800,7800,22400,4400),"under the valley":Rect2(34000,4200,8000,10600)}
+		"under the landscapes":Rect2(7800,7800,22400,4400),"under the valley":Rect2(34000,4200,8000,10600),"under the dolomites":Rect2(21000,-5200,8000,10400)}
 	var off={};var peak={};var triangles=0
 	for name in places:off[name]=[]
 	for node in back.bands+[back.near_band]:
@@ -144,10 +144,11 @@ func _initialize():
 		if not site.load_site(info,node):printerr("no landscape ",info.id);quit(1);return
 		sites.append(site);node.free()
 	var corridor=Corridor.new();var valley=Valley.new()
-	if not corridor.configure(source,sites[0],sites[1]) or not valley.configure(source):quit(1);return
+	var dolomites=preload("res://world/region_terrain.gd").new();dolomites.folder="res://assets/terrain/dolomites/"
+	if not corridor.configure(source,sites[0],sites[1]) or not valley.configure(source) or not dolomites.configure(source):quit(1);return
 	var slopes=Slopes.new()
 	if not slopes.configure_sites(source,sites.slice(1)):printerr("no slopes");quit(1);return
-	source.landscapes.assign(sites);source.attach(slopes);source.attach(corridor);source.attach(valley)
+	source.landscapes.assign(sites);source.attach(slopes);source.attach(corridor);source.attach(valley);source.attach(dolomites)
 	for name in TILES:
 		var key: Vector2i=TILES[name];var data=source.build_tile(key);var next=source.build_tile(key+Vector2i(1,0))
 		var full=lattice(data.vertices,data.indices,key);var beside=lattice(next.vertices,next.indices,key+Vector2i(1,0))

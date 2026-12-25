@@ -61,7 +61,7 @@ func add_forge_slots() -> void:
 
 func gather() -> void:
 	gathered=true;rocks.clear();cells.clear();boulder_posts.clear()
-	for region in ["corridor","valley"]:
+	for region in ["corridor","valley","dolomites"]:
 		var place=manager.arena.get(region)
 		if not is_instance_valid(place) or not is_instance_valid(place.scenery):continue
 		var land=place.scenery.land

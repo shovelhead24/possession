@@ -1,5 +1,6 @@
 extends SceneTree
-## Headless Tatra valley check: borders, seams, track, scenery and tile cost.
+## Headless check of a mountain region: borders, seams, track, scenery, tile cost.
+## The Tatra valley, or the Dolomites after `-- --dolomites`.
 ## Writes tile caches, so run it with a separate profile (see validation.md).
 const Source=preload("res://world/wilderness_source.gd")
 const Home=preload("res://world/terrain_baseline_source.gd")
@@ -28,7 +29,10 @@ func _initialize():
 	var home=Home.new();home.curve_to_ring=true
 	var source=Source.new();source.curve_to_ring=true
 	if not home.initialize() or not source.initialize():quit(1);return
+	var dolomites="--dolomites" in OS.get_cmdline_user_args()
 	var land=Terrain.new()
+	if dolomites:
+		land=preload("res://world/region_terrain.gd").new();land.folder="res://assets/terrain/dolomites/"
 	expect(land.configure(source),"height grid loads and fits the 200 m tiles")
 	source.attach(land)
 	expect(source.identity==home.identity and source.base_hash==home.base_hash,"save and home cache identities unchanged")
@@ -58,7 +62,7 @@ func _initialize():
 	for item in plan.trees+plan.rocks:
 		if not land.gap.has_point(item.p):outside+=1
 		for i in range(1,land.track.size()):
-			if absf(item.p.y-land.track[i].y)<60:near=minf(near,item.p.distance_to(Geometry2D.get_closest_point_to_segment(item.p,land.track[i-1],land.track[i]))-item.get("radius",.4))
+			if absf(item.p.y-land.track[i].y)<60 and absf(item.p.x-land.track[i].x)<200:near=minf(near,item.p.distance_to(Geometry2D.get_closest_point_to_segment(item.p,land.track[i-1],land.track[i]))-item.get("radius",.4))
 	expect(near>6.0 and outside==0,"%d trees and %d boulders, nearest %.1f m from the track"%[plan.trees.size(),plan.rocks.size(),near])
 	# Water: always downhill, wet along its whole length, held by its banks.
 	var river: Array=land.info.river;var rises=0;var shallowest=INF;var open=0;var gap=INF
@@ -102,6 +106,15 @@ func _initialize():
 	# Real tiles: cost, shared borders, cache separation and reuse.
 	var middle=Vector2i((land.track[land.track.size()/2]/200).floor())
 	var steep=Vector2i(195,40);var west=Vector2i(int(land.area.position.x/200),60)
+	if dolomites:
+		steep=Vector2i(127,-18);west.y=8
+		# The tower's foot stands on level ground, clear of trees, water and road.
+		var pad: Dictionary=land.info.pad;var uneven=0.0;var blocked=INF
+		for x in range(-700,701,50):
+			for z in range(-540,541,45):
+				var p=Vector2(pad.arc,pad.lateral)+Vector2(x,z).rotated(-.3);uneven=maxf(uneven,absf(land.surface_height(p)-pad.level))
+		for p in land.track:blocked=minf(blocked,p.distance_to(Vector2(pad.arc,pad.lateral)))
+		expect(uneven<.1,"ground under the tower level within %.2f m"%uneven);expect(blocked>620,"road passes %.0f m from the tower's middle"%blocked)
 	var tiles={}
 	for key in [middle,middle+Vector2i(1,0),steep,steep+Vector2i(1,0),west,west-Vector2i(1,0)]:
 		var start=Time.get_ticks_usec();tiles[key]=source.build_tile(key);var cached=tiles[key].cached

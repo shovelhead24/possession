@@ -30,6 +30,8 @@ The first two [regional crossings](docs/handovers/2026-12-10-regional-terrain-cr
 
 A [weathered Tatra valley](docs/handovers/2026-12-23-tatra-valley.md) at arc 38,000 combines real mountain elevation with procedural gullies. It has a 9 km track, forest and boulders. A [river, two lakes and grass](docs/handovers/2026-12-23-valley-water-heavy-warthog.md) follow, with a heavier Warthog ride in the F5 menu, which the player accepts for now. The Warthog has headlights, and the [freeze beside enemy groups](docs/handovers/2026-12-23-hitches-headlights.md) is mostly gone, in the player's words "but not completely".
 
+The [Dolomites](docs/handovers/2026-12-25-dolomites.md) stand round the nearest tower at arc 25,000, from real elevation, with a 10 km road past its foot.
+
 **Cost to weigh before merging:** on the i5-10210U with Intel UHD, adding trees and boulders took the scripted drives from 47 to 38 fps in the gully and from 49 to 44 on the ridge. These are single runs against the bare corridor. The corridor has not been compared with `main`. The saved layout has no enemies in the corridor.
 
 ## Continuing a session

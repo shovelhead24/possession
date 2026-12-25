@@ -10,6 +10,7 @@ var showcases: Node
 var showcase_edits: Node
 var corridor: Node
 var valley: Node
+var dolomites: Node
 var landscape_boulders: Node
 var game_menu: Node
 var friendlies: Node3D
@@ -18,7 +19,7 @@ var creatures: Node
 var patrol_view: Node3D
 ## True while the menu is up. Fights, weapons and vehicles wait for it.
 var menu_open: bool:
-	get: return game_menu!=null and cloud_review.dialog.visible
+	get: return game_menu!=null and (cloud_review.dialog.visible or game_menu.adjust.active)
 func ring_position_data() -> Dictionary:
 	var mode="view" if cloud_review and cloud_review.viewpoints.active else ("vehicle" if vehicle_kit.driving else ("player" if on_foot.active else "camera"))
 	var point: Vector3=camera.global_position
@@ -99,6 +100,7 @@ func ground_material(key: Vector2i) -> Material:
 	if corridor and corridor.slopes and corridor.slopes.owns(key):return corridor.tile_material(key.x*200.0)
 	if corridor and corridor.terrain and corridor.terrain.owns(key):return corridor.material
 	if valley and valley.terrain and valley.terrain.owns(key):return valley.material
+	if dolomites and dolomites.terrain and dolomites.terrain.owns(key):return dolomites.material
 	return super.ground_material(key)
 
 func prepare_source() -> void:
@@ -141,6 +143,7 @@ func prepare_content() -> void:
 	landscape_boulders=preload("res://world/landscape_boulders.gd").new();add_child(landscape_boulders);landscape_boulders.setup(self)
 	corridor=preload("res://world/wilderness_corridor.gd").new();add_child(corridor);corridor.setup(self)
 	valley=preload("res://world/wilderness_valley.gd").new();add_child(valley);valley.setup(self)
+	dolomites=preload("res://world/wilderness_dolomites.gd").new();add_child(dolomites);dolomites.setup(self)
 	if backdrop: backdrop._build_arena_band()
 	if aliens:
 		aliens.cover.gather()

@@ -40,6 +40,7 @@ func set_wind_time(value: float):
 	for material in wind_materials:material.set_shader_parameter("wind_time",value)
 func set_tree_bend(value: float):
 	for material in wind_materials:material.set_shader_parameter("tree_bend_gain",value)
+var grass_cards: Array[ShaderMaterial]=[]
 func register_wind(material: ShaderMaterial):
 	if wind_materials.has(material):return
 	material.set_shader_parameter("wind_radius",Ring.Frame.CIRCUMFERENCE/TAU)
@@ -107,6 +108,10 @@ func setup(owner_arena: Node3D):
 				var mat=mm.mesh.surface_get_material(0)
 				if mat is ShaderMaterial:
 					mat.set_shader_parameter("detail_tex",arena.material.get_shader_parameter("grass"));register_wind(mat)
+					# The landscapes' own grass ends like painted grass; grass_paint.gd points both ahead.
+					if mat.shader.resource_path.ends_with("showcase_grass_cards.gdshader"):
+						mat.set_shader_parameter("reach",180.0);child.visibility_range_end=400
+						if not mat in grass_cards:grass_cards.append(mat)
 				child.extra_cull_margin=.5
 		var tour=arena.cloud_review.viewpoints
 		tour.entries.append({"name":site.name,"kind":"showcase","index":instances.size()-1})

@@ -29,6 +29,8 @@ var full_hud := false
 var landscapes_loaded := false
 var unsaved_note: Label
 var quit_button: Button
+## Sliders are picked first, then adjusted with the menu out of the way.
+var adjust: CanvasLayer
 
 func setup(owner_arena: Node3D) -> void:
 	arena=owner_arena
@@ -50,6 +52,8 @@ func setup(owner_arena: Node3D) -> void:
 	dialog.visibility_changed.connect(changed)
 	dialog.window_input.connect(pad_pages)
 	keep_still(dialog)
+	adjust=preload("res://world/slider_focus.gd").new();add_child(adjust)
+	for slider: Slider in dialog.find_children("*","Slider",true,false): slider.gui_input.connect(func(event): adjust.offer(event,slider,dialog))
 	restore()
 
 ## The wheel scrolls the page. It must not change whatever passes under the pointer.
@@ -93,8 +97,8 @@ func number(page: Control,title: String,low: float,high: float,step: float,value
 	var label := Label.new();label.text=title;label.custom_minimum_size.x=250;row.add_child(label)
 	var slider := HSlider.new();slider.min_value=low;slider.max_value=high;slider.step=step;slider.value=value
 	slider.size_flags_horizontal=Control.SIZE_EXPAND_FILL;slider.size_flags_vertical=Control.SIZE_SHRINK_CENTER;row.add_child(slider)
-	var shown := Label.new();shown.custom_minimum_size.x=70;shown.text=String.num(snappedf(value,step))+suffix;row.add_child(shown)
-	slider.value_changed.connect(func(v): shown.text=String.num(snappedf(v,step))+suffix;apply.call(v))
+	var shown := Label.new();shown.custom_minimum_size.x=70;shown.text=(str(roundi(value)) if step>=1 else String.num(snappedf(value,step)))+suffix;row.add_child(shown)
+	slider.value_changed.connect(func(v): shown.text=(str(roundi(v)) if step>=1 else String.num(snappedf(v,step)))+suffix;apply.call(v))
 	return slider
 
 func tick(page: Control,title: String,value: bool,apply: Callable) -> CheckBox:
@@ -132,7 +136,7 @@ func build_play(old: Dictionary) -> void:
 		tick(page,"Pause all patrols",false,func(on): preload("res://world/actor_route.gd").paused=on)
 	heading(page,"Drives")
 	var drives := HBoxContainer.new();page.add_child(drives)
-	for name in ["DriveValley","DrivePad"]:
+	for name in ["DriveValley","DriveDolomites","DrivePad"]:
 		var button: Node=travel.get_node_or_null(name)
 		if button: adopt(button,drives);button.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	heading(page,"Change things")
@@ -173,6 +177,7 @@ func build_controls() -> void:
 	keep("mouse_flip",tick(page,"Invert mouse up and down",false,func(on): arena.on_foot.look_flip=-1.0 if on else 1.0;arena.vehicle_kit.look_flip=-1.0 if on else 1.0))
 	keep("pad_speed",number(page,"Controller sensitivity",.2,3,.05,1,"x",func(v): arena.on_foot.pad_speed=v;arena.controller.look_speed=v))
 	keep("pad_flip",tick(page,"Invert controller up and down",false,func(on): arena.on_foot.pad_flip=-1.0 if on else 1.0;arena.controller.look_flip=-1.0 if on else 1.0))
+	build_eyes(page)
 	heading(page,"Aim assistance")
 	var aim: RefCounted=arena.weapons.aim_assist
 	# These already have their own file, shared with the bracket keys.
@@ -190,6 +195,19 @@ func build_controls() -> void:
 			for text in item:
 				var label := Label.new();label.text=text;grid.add_child(label)
 				if item[1]=="": label.modulate=Color(1,1,1,.55)
+
+## Where your eyes are, separately on foot, driving and on the gun.
+func build_eyes(page: Control) -> void:
+	heading(page,"First-person camera")
+	note(page,"Centimetres from the usual place. The menu makes way while you move a slider.")
+	var sliders: Array[HSlider]=[]
+	for view in [["On foot","foot",arena.on_foot,"eye_shift"],["Driving","driver",arena.vehicle_kit,"driver_eye"],["On the gun","gunner",arena.vehicle_kit,"gunner_eye"]]:
+		for way in [["left / right","x"],["down / up","y"],["back / forward","z"]]:
+			var slider := number(page,view[0]+": "+way[0],-60,60,1,0," cm",func(v):
+				var shift: Vector3=view[2].get(view[3]);shift[way[1]]=v*.01;view[2].set(view[3],shift)
+				if view[1]=="foot" and arena.on_foot.active: arena.on_foot.update_camera())
+			keep("eye_%s_%s"%[view[1],way[1]],slider);sliders.append(slider)
+	action(page,"Put the camera back",func(): for slider in sliders: slider.value=0)
 
 func build_sound() -> void:
 	var page: Control=pages["Sound"]
@@ -289,6 +307,7 @@ func restore() -> void:
 
 ## Tab titles changed when the windows were merged; old names still work.
 func open(title := "Play") -> void:
+	if adjust.active: adjust.finish()
 	if arena.vehicle_kit.menu.panel_open: arena.vehicle_kit.menu.set_open(false)
 	var page: Control=pages.get(title)
 	if page: tabs.current_tab=page.get_parent().get_parent().get_index()
@@ -307,7 +326,7 @@ func open(title := "Play") -> void:
 	tabs.get_tab_bar().grab_focus()
 
 func changed() -> void:
-	if dialog.visible: return
+	if dialog.visible or adjust.active: return
 	# The button that closed the menu is still down; it must not also jump or reopen it.
 	for button in [JOY_BUTTON_A,JOY_BUTTON_B,JOY_BUTTON_X,JOY_BUTTON_START]: arena.controller.previous[button]=true
 	if not resume_mouse: return
@@ -316,12 +335,12 @@ func changed() -> void:
 
 ## Back to looking around, unless the button pressed led somewhere with a cursor.
 func settle() -> void:
-	if dialog.visible or arena.editor.opened or arena.vehicle_kit.menu.opened or not arena.loading.dismissed or arena.cloud_review.viewpoints.active: return
+	if arena.menu_open or arena.editor.opened or arena.vehicle_kit.menu.opened or not arena.loading.dismissed or arena.cloud_review.viewpoints.active: return
 	if arena.on_foot.active or arena.vehicle_kit.driving or (arena.creatures and arena.creatures.active): Input.mouse_mode=Input.MOUSE_MODE_CAPTURED
 
 ## Nothing on screen to point at: no pointer. Covers every way back into play.
 func playing() -> bool:
-	return arena.ready_to_play and arena.loading.dismissed and not dialog.visible and not arena.editor.opened and not arena.vehicle_kit.menu.opened and not arena.cloud_review.viewpoints.active and arena.cloud_review.viewpoints.player_start.operation.is_empty() and (arena.on_foot.active or arena.vehicle_kit.driving or (arena.creatures and arena.creatures.active)) and not arena.controller._ui_has_focus()
+	return arena.ready_to_play and arena.loading.dismissed and not arena.menu_open and not arena.editor.opened and not arena.vehicle_kit.menu.opened and not arena.cloud_review.viewpoints.active and arena.cloud_review.viewpoints.player_start.operation.is_empty() and (arena.on_foot.active or arena.vehicle_kit.driving or (arena.creatures and arena.creatures.active)) and not arena.controller._ui_has_focus()
 
 func _process(_delta: float) -> void:
 	if Input.mouse_mode==Input.MOUSE_MODE_VISIBLE and DisplayServer.window_is_focused() and playing(): Input.mouse_mode=Input.MOUSE_MODE_CAPTURED
@@ -353,6 +372,9 @@ func short_hud() -> String:
 func handle_input(event: InputEvent) -> bool:
 	if not event is InputEventKey or not event.pressed or event.echo or not arena.ready_to_play or not arena.loading.dismissed: return false
 	var tour: Node=arena.cloud_review.viewpoints
+	if adjust.active:
+		if event.keycode==KEY_ESCAPE: adjust.finish()
+		return true
 	if event.keycode==KEY_ESCAPE:
 		if dialog.visible: dialog.hide();return true
 		if arena.editor.opened or arena.vehicle_kit.menu.panel_open or tour.active or not tour.player_start.operation.is_empty(): return false

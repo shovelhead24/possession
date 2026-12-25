@@ -28,8 +28,8 @@ Only older scenes use the 256 m workshop levels, the 32 m chunks, the SDF arenas
 ## Order
 
 1. Built. Items 2, 3 and 5 for the distant ground. This puts the towers on the ground.
-2. The valley's distant mesh becomes a tool any region can use.
-3. A region around the nearest tower, from real elevation, made like the Tatra valley.
+2. Built. The valley's distant mesh is a tool any region can use, drawn out to 45 km.
+3. Built. The Dolomites stand around the nearest tower, from real elevation, made like the Tatra valley.
 4. Item 6, then item 1 for tiles beyond the home map.
 5. Landscapes become regions. Last, because their saved edits are tied to the present meshes and need a tested conversion.
 

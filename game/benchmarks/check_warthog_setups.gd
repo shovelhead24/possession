@@ -32,10 +32,18 @@ func run():
 	expect(kit.shared>0,"other Warthogs are told about the change")
 	menu.load_slot(1)
 	expect(car.spring_rate==35000 and car.damping==5400 and is_equal_approx(car.travel_limit,.18) and car.mass==800,"my setup 1 brings the old values back")
+	# The centre of mass moves by the slider from wherever the vehicle was built with it.
+	car.center_of_mass=Vector3(0,.54,0)
+	menu.apply_values({"balance_side":10.0,"balance_height":-20.0,"balance_forward":30.0})
+	expect(car.center_of_mass.is_equal_approx(Vector3(.1,.34,-.3)),"the centre of mass moves right, down and forward")
+	menu.save_slot(3);menu.apply_values({"balance_side":0.0,"balance_height":0.0,"balance_forward":0.0})
+	expect(car.center_of_mass.is_equal_approx(Vector3(0,.54,0)),"back to standard puts it where it was")
+	menu.load_slot(3)
 	menu.apply_values(menu.RIDES.Heavy);menu.free();car.free()
 	car=preload("res://world/wishbone_vehicle.gd").new();kit.add_child(car);car.freeze=true;kit.vehicles=[car]
 	menu=menu_for(kit,folder);await process_frame
 	expect(car.mass==2400 and car.damping==13000 and car.stop_damping==9000,"the heavy ride survives a restart")
+	expect(car.balance_side==10 and car.center_of_mass.is_equal_approx(Vector3(.1,.4,-.3)),"the centre of mass survives a restart")
 	expect(FileAccess.file_exists(menu.slot_path(1)) and not FileAccess.file_exists(menu.slot_path(2)),"only the saved slot exists")
 	kit.free()
 	for file in DirAccess.get_files_at(folder):DirAccess.remove_absolute(folder.path_join(file))

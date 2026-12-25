@@ -72,6 +72,13 @@ func driver_controls(gas: bool, stop_reverse: bool, biased_stop: bool, steer: fl
 	balanced_braking=stop_reverse and not reverse_engaged
 	set_controls(1.0 if gas else (-1.0 if stop_reverse and reverse_engaged else 0.0),steer,biased_stop or balanced_braking)
 	handbrake_active=biased_stop
+## Centimetres the balance point sits from where the vehicle was built with it.
+var balance_side := 0.0:
+	set(value): center_of_mass.x+=(value-balance_side)*.01;balance_side=value
+var balance_height := 0.0:
+	set(value): center_of_mass.y+=(value-balance_height)*.01;balance_height=value
+var balance_forward := 0.0:
+	set(value): center_of_mass.z-=(value-balance_forward)*.01;balance_forward=value
 var track_extension := 0.0
 var wheel_mount_raise := 0.0
 var throttle := 0.0

@@ -60,16 +60,22 @@
     "triangles": 5056
   },
   "distant ground at the nearest tower": {
-    "p5_m": -2.4,
-    "p95_m": 2.8,
+    "p5_m": -468.8,
+    "p95_m": -19.0,
     "triangles": 780,
-    "typical_m": -0.1
+    "typical_m": -126.1
   },
   "distant ground near home": {
     "p5_m": -1.1,
     "p95_m": 0.9,
     "triangles": 1985,
     "typical_m": 0.0
+  },
+  "distant ground under the dolomites": {
+    "p5_m": -440.4,
+    "p95_m": -33.9,
+    "triangles": 2480,
+    "typical_m": -162.5
   },
   "distant ground under the landscapes": {
     "p5_m": -522.3,
@@ -88,6 +94,36 @@
     "p95_m": 7.6,
     "triangles": 2520,
     "typical_m": 0.0
+  },
+  "dolomites wall": {
+    "levels": [
+      {
+        "declared_m": 0.34,
+        "off_m": 0.49,
+        "triangles": 4000
+      },
+      {
+        "declared_m": 0.89,
+        "off_m": 1.16,
+        "triangles": 2000
+      },
+      {
+        "declared_m": 2.45,
+        "off_m": 2.31,
+        "triangles": 1000
+      },
+      {
+        "declared_m": 7.96,
+        "off_m": 4.27,
+        "triangles": 500
+      },
+      {
+        "declared_m": 247.83,
+        "off_m": 30.49,
+        "triangles": 250
+      }
+    ],
+    "triangles": 7022
   },
   "height lost 0 km from home, mm": 0.0,
   "height lost 150 km from home, mm": 3.2,
@@ -201,27 +237,27 @@
         "triangles": 3232
       },
       {
-        "declared_m": 0.01,
-        "off_m": 0.01,
+        "declared_m": 0.0,
+        "off_m": 0.0,
         "triangles": 1616
       },
       {
-        "declared_m": 0.03,
-        "off_m": 0.02,
+        "declared_m": 0.0,
+        "off_m": 0.0,
         "triangles": 808
       },
       {
-        "declared_m": 0.19,
-        "off_m": 0.08,
+        "declared_m": 0.01,
+        "off_m": 0.0,
         "triangles": 404
       },
       {
-        "declared_m": 24.89,
-        "off_m": 1.41,
+        "declared_m": 0.05,
+        "off_m": 0.0,
         "triangles": 202
       }
     ],
-    "triangles": 5098
+    "triangles": 5000
   },
   "valley cliff": {
     "levels": [

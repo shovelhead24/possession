@@ -131,6 +131,7 @@ func aim_camera() -> void:
 	var mount := pose*Transform3D(Basis(Vector3.UP,look.x),yaw.position)
 	var chase := int(kit.menu.settings.camera_mode)==0
 	var eye := mount*(Vector3(0,1.82-.35*crouch,.95)*size) if chase else mount*(pitch.position+Basis(Vector3.RIGHT,look.y)*Vector3(0,.62,1.15)*size)
+	if not chase: eye+=mount.basis*Vector3(kit.gunner_eye.x,kit.gunner_eye.y,-kit.gunner_eye.z)
 	if chase: eye=kit.camera_clear_position(eye,eye+mount.basis.z*3.8+pose.basis.y*.9)
 	arena.camera.global_transform=Transform3D(pose.basis*Basis.from_euler(Vector3(look.y,look.x,0)),eye)
 	arena.camera.fov=kit.menu.settings.camera_fov

@@ -8,10 +8,14 @@ const OUT="C:/Users/Bran the builder/Documents/Codex/2026-10-27/c-users-bran-the
 class Showcases extends Node:
 	var sites=[]
 	var instances=[]
+	var grass_cards=[]
 class Destruction extends RefCounted:
 	var save_path=""
 	func valid_features(features: Array) -> bool:return Recipe.validate(Recipe.document(features))
 	func busy() -> bool:return false
+class Kit extends Node:
+	var driving=false
+	var car: Node3D
 class Arena extends Node3D:
 	var showcases: Node
 	var destruction: RefCounted
@@ -19,6 +23,7 @@ class Arena extends Node3D:
 	var painted_grass: Node
 	var camera: Camera3D
 	var ready_to_play=true
+	var vehicle_kit=Kit.new()
 func _initialize():
 	create_timer(180).timeout.connect(func():push_error("SHOWCASE_GRASS_TIMEOUT");quit(1))
 	run.call_deferred()
@@ -41,7 +46,7 @@ func run():
 	root.size=Vector2i(1000,700);Ring.reset_origin()
 	var info=JSON.parse_string(FileAccess.get_file_as_string("res://assets/showcases/manifest.json"))[0]
 	var arena=Arena.new();root.add_child(arena);arena.destruction=Destruction.new()
-	var prefix=ProjectSettings.globalize_path("res://../../sky-test/showcase-grass-"+str(Time.get_ticks_usec()))
+	var prefix=ProjectSettings.globalize_path("res://../sky-test/showcase-grass-"+str(Time.get_ticks_usec()))
 	arena.destruction.save_path=prefix+"-terrain.json"
 	arena.showcases=Showcases.new();arena.add_child(arena.showcases);arena.showcases.sites=[info]
 	var node=(load("res://assets/showcases/"+info.id+".scn") as PackedScene).instantiate();arena.add_child(node)

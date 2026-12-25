@@ -63,7 +63,9 @@ func initialize():
 		var body=StaticBody3D.new();body.collision_layer=128;body.collision_mask=0
 		var shape=CollisionShape3D.new();var mesh=ConcavePolygonShape3D.new();mesh.backface_collision=true;mesh.set_faces(geometry)
 		shape.shape=mesh;body.position=-Ring.offset();body.add_child(shape);arena.add_child(body);pickers.append(body)
-	if arena.get("valley"):pickers.append_array(arena.valley.make_pickers())
+	for region in ["valley","dolomites"]:
+		var place=arena.get(region)
+		if place and place.terrain:pickers.append_array(place.make_pickers())
 	await get_tree().physics_frame
 
 func pick(origin: Vector3, direction: Vector3) -> Dictionary:

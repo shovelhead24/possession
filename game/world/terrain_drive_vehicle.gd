@@ -45,6 +45,10 @@ var freeze_ticks := 0
 var brake_ticks := 0
 var limited_ticks := 0
 var seat_position := SEAT
+## Metres right, up and forward of the usual eyes, from the menu.
+var driver_eye := Vector3.ZERO
+var gunner_eye := Vector3.ZERO
+func own_eye() -> Vector3: return seat_position+Vector3(0,.68,-.03)+Vector3(driver_eye.x,driver_eye.y,-driver_eye.z)
 
 func setup(owner_arena: Node3D) -> void:
 	arena=owner_arena;process_physics_priority=-50
@@ -237,7 +241,7 @@ func update_camera(delta: float) -> void:
 	arena.camera.fov=cfg.camera_fov
 	if int(cfg.camera_mode)==1:
 		camera_close_view=false;camera_forward_time=0.0
-		arena.camera.global_transform=pose*Transform3D(Basis.from_euler(Vector3(driver_look.y,driver_look.x,0)),seat_position+Vector3(0,.68,-.03))
+		arena.camera.global_transform=pose*Transform3D(Basis.from_euler(Vector3(driver_look.y,driver_look.x,0)),own_eye())
 		if driver_model:
 			# In the Warthog the body stays, without its head, so the hands on the wheel show.
 			var own: bool=has_gun(car) and driver_model.has_method("headless")
@@ -271,7 +275,7 @@ func update_camera(delta: float) -> void:
 		if camera_close_view:
 			# Temporary driver view avoids staring into the chassis when squeezed.
 			# Hysteresis prevents rapid switching along a wall or tree trunk.
-			var eye: Vector3=pose*(seat_position+Vector3(0,.68,-.03))
+			var eye: Vector3=pose*own_eye()
 			arena.camera.global_transform=pose*Transform3D(Basis.from_euler(Vector3(driver_look.y,driver_look.x,0)),Vector3.ZERO)
 			arena.camera.global_position=camera_clear_position(pivot,eye)
 			return

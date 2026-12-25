@@ -149,7 +149,7 @@ func _process(delta: float) -> void:
 		var direction := Vector3(float(Input.is_physical_key_pressed(KEY_D))-float(Input.is_physical_key_pressed(KEY_A)),0,float(Input.is_physical_key_pressed(KEY_S))-float(Input.is_physical_key_pressed(KEY_W)))
 		direction=camera.basis*direction
 		direction.y+=float(Input.is_physical_key_pressed(KEY_SPACE))-float(Input.is_physical_key_pressed(KEY_CTRL))
-		camera.position+=direction.limit_length()*delta*(180 if Input.is_physical_key_pressed(KEY_SHIFT) else 45)
+		camera.position+=direction.limit_length()*delta*(720 if Input.is_physical_key_pressed(KEY_SHIFT) else 45)
 		var bounds := fly_bounds()
 		camera.position.x=clampf(camera.position.x,bounds.position.x+2,bounds.end.x-2);camera.position.z=clampf(camera.position.z,bounds.position.y+2,bounds.end.y-2)
 		camera.position.y=maxf(camera.position.y,source.surface_height(Vector2(camera.position.x,camera.position.z))+2)
