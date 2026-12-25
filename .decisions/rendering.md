@@ -16,5 +16,5 @@
 ### one-haze — One haze, dense at the floor, set by the weather
 **Date:** 2026-12-25
 **Status:** active
-**Decision:** Near ground, ring, rim walls, clouds, distant structures and sky share one haze. It thins with height, so it gathers along the ring while the far side shows through. The weather sets its thickness and the player's sliders scale it in every weather. There is no separate legacy haze or Original weather. Default numbers wait for the player's tuning.
+**Decision:** Near ground, ring, rim walls, clouds, distant structures and sky share one haze. It thins with height, so it gathers along the ring while the far side shows through. The weather sets its thickness and the player's sliders scale it in every weather. There is no separate legacy haze or Original weather. The default height is 9,300 m, chosen by the player in play on 2026-12-25; amount 1 and far side 0 were left as they were.
 **Why:** The player wants detail on the far side of the ring depending on the weather, and likes haze running along the ring. A second haze per weather had overruled the controls and hidden the ring.

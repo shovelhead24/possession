@@ -29,7 +29,7 @@ var upper_altitude := 6000.0
 ## Multiplies the haze of whatever weather is showing.
 var haze_amount := 1.0
 ## Haze thins to about a third at this height, in metres.
-var haze_height := 1000.0
+var haze_height := 9300.0
 ## 0 leaves the far side of the ring to the weather, 1 clears it.
 var haze_far_clear := 0.0
 var weather_haze_density := 0.0

@@ -1,7 +1,7 @@
 {
   "title": "Possession",
-  "iteration": "2026-12-25 / One haze for every weather",
-  "goal": "Look along the ring in different weather and times of day. Set the three haze sliders to what looks right to you, and say what you chose.",
+  "iteration": "2026-12-25 / Your haze height is the default",
+  "goal": "Look along the ring in different weather and times of day. The haze height you chose is now the default. Say if any weather hides or shows too much.",
   "changes": "Haze now works in every weather, and you can see the far side of the ring again. Clear shows it in detail, scattered cloud veils it, rain and thick fog hide it. The Original weather is gone. Bright cloud has its clouds and light, with the new haze. Land across the lake no longer goes dark by day.",
   "controls": "Esc, Sky + weather, Haze. Amount: 0 is none, 1 is normal. Height: low hugs the ground and leaves the ring clear, high reaches up it. Clear the far side: brings the ring out of thick haze.\nPick a weather on the same page to stop it changing by itself. The haze sliders are remembered.\nStill to try: Shift sprints. Esc, Play: Nearest reptile or Nearest T. rex."
 }
