@@ -60,10 +60,10 @@
     "triangles": 5056
   },
   "distant ground at the nearest tower": {
-    "p5_m": -468.8,
+    "p5_m": -468.4,
     "p95_m": -19.0,
     "triangles": 780,
-    "typical_m": -126.1
+    "typical_m": -126.4
   },
   "distant ground near home": {
     "p5_m": -1.1,
@@ -72,7 +72,7 @@
     "typical_m": 0.0
   },
   "distant ground under the dolomites": {
-    "p5_m": -440.4,
+    "p5_m": -440.7,
     "p95_m": -33.9,
     "triangles": 2480,
     "typical_m": -162.5
@@ -98,29 +98,29 @@
   "dolomites wall": {
     "levels": [
       {
-        "declared_m": 0.34,
-        "off_m": 0.49,
-        "triangles": 4000
+        "declared_m": 0.35,
+        "off_m": 0.35,
+        "triangles": 4032
       },
       {
-        "declared_m": 0.89,
-        "off_m": 1.16,
-        "triangles": 2000
+        "declared_m": 0.91,
+        "off_m": 1.15,
+        "triangles": 2016
       },
       {
-        "declared_m": 2.45,
-        "off_m": 2.31,
-        "triangles": 1000
+        "declared_m": 2.58,
+        "off_m": 2.39,
+        "triangles": 1008
       },
       {
-        "declared_m": 7.96,
-        "off_m": 4.27,
-        "triangles": 500
+        "declared_m": 7.74,
+        "off_m": 4.65,
+        "triangles": 504
       },
       {
-        "declared_m": 247.83,
-        "off_m": 30.49,
-        "triangles": 250
+        "declared_m": 229.86,
+        "off_m": 25.92,
+        "triangles": 252
       }
     ],
     "triangles": 7022

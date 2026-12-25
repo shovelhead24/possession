@@ -73,7 +73,7 @@ func make_materials(land: RefCounted) -> bool:
 		["void fragment(){\n",FRAGMENT_CODE],
 		["texture(landscape_variation,UV/4800.0+vec2(.5)).rgb","texture(landscape_variation,mirrored(UV)).rgb"],
 		["texture(landscape_character,UV/4800.0+vec2(.5));","texture(landscape_character,mirrored(UV));character.b=0.0;"],
-		["mix(vegetation,rock_color,rock_weight)","mix(vegetation,rock_color*rock_tint*(1.0+rock_beds*.16*smoothstep(.35,.75,patches.g)*sin(terrain_height*.045+patches.r*9.0+clumps.g*2.0)),rock_weight)"],
+		["mix(vegetation,rock_color,rock_weight)","mix(vegetation,rock_color*rock_tint*(1.0+rock_beds*.09*smoothstep(.35,.75,patches.g)*sin(terrain_height*.045+patches.r*9.0+clumps.g*2.0)),rock_weight)"],
 		[" vec3 n=normalize(NORMAL);"," vec3 n=shape_normal;"],
 		[" float snow=COLOR.b*smoothstep(snow_start,snow_full,terrain_height);\n ALBEDO=mix(soil,vec3(.78,.82,.84),snow);",BLEND_CODE],
 	]
@@ -155,7 +155,17 @@ const FRAGMENT_CODE := """void fragment(){
  vec3 along=vec3(ring_up.y,-ring_up.x,0.0);
  shape_normal=normalize((VIEW_MATRIX*vec4(along*tilt.x+ring_up*up+vec3(0.0,0.0,tilt.y),0.0)).xyz);
 #endif
- vec4 ground=vec4(.5,smoothstep(.5,1.1,steep+spur*.28),0.0,.5);
+ // Level ledges run across stepped walls at even heights. Judged alone each is
+ // meadow, which striped the walls green. Judge them by the wall they are on,
+ // and let grass hold in scattered patches instead.
+ float wall=steep;
+ if(rock_beds>0.0){
+  vec2 lean=textureLod(valley_ground,grid,4.5).rg*2.0-1.0;
+  float broad=length(lean)/sqrt(max(1.0-dot(lean,lean),.0025));
+  vec3 hold=texture(ground_breakup,vec2(UV.x*.8-UV.y*.6,UV.x*.6+UV.y*.8)/890.0).rgb;
+  wall=max(steep,broad*rock_beds*mix(1.25,.45,smoothstep(.46,.7,hold.g*.55+hold.b*.45)));
+ }
+ vec4 ground=vec4(.5,smoothstep(.5,1.1,wall+spur*.28),0.0,.5);
 """
 ## Snow lies on the gentler high ground, dirt on the track, and the outer
 ## border fades into the home satellite picture.

@@ -20,7 +20,12 @@ func border(data: Dictionary,x: float) -> Dictionary:
 
 func compare(a: Dictionary,b: Dictionary,x: float,label: String):
 	var one=border(a,x);var two=border(b,x);var bad=0.0
-	for z in one:bad=maxf(bad,absf(one[z]-two[z]) if two.has(z) else 99.0)
+	# A corner can be cut twice, 1 cm apart, on one side only. That leaves no gap.
+	for z in one:
+		var gap=99.0
+		for near in range(z-3,z+4):
+			if two.has(near):gap=minf(gap,absf(one[z]-two[near]))
+		bad=maxf(bad,gap)
 	expect(one.size()>20 and bad<.05,"%s, %d points worst %.3f m"%[label,one.size(),bad])
 
 func _initialize():

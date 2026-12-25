@@ -286,17 +286,26 @@ def ledges(height, arcs, laterals):
     x, z = np.meshgrid(arcs, laterals)
     gz, gx = np.gradient(height, STEP)
     steep = smooth(0.55, 1.05, np.hypot(gx, gz))
-    lift = 60 * np.sin(x / 1130 + 1.3 * np.sin(z / 1470)) + 35 * np.sin(z / 710 + np.sin(x / 940))
-    # Two sizes of bed, each coming and going along the wall.
+    # Beds dip and fold, so one bed is met at different heights along the valley.
+    lift = 0.045 * (x - ARC[0]) - 0.03 * (z - LATERAL[0]) + 95 * np.sin(x / 1130 + 1.3 * np.sin(z / 1470)) + 60 * np.sin(z / 710 + np.sin(x / 940))
+    # No two beds are equally thick or equally hard. Thick ones and thin ones
+    # each come and go along the wall.
     def patch(cell, seed):
         n = np.random.default_rng(seed).uniform(0, 1, (int(12000 / cell) + 3, int(12000 / cell) + 3))
         u, v = (x - ARC[0]) / cell, (z - LATERAL[0]) / cell
         i, j = u.astype(int), v.astype(int)
         u, v = smooth(0, 1, u - i), smooth(0, 1, v - j)
         return (n[j, i] * (1 - u) + n[j, i + 1] * u) * (1 - v) + (n[j + 1, i] * (1 - u) + n[j + 1, i + 1] * u) * v
-    for bed, share, seed in ((165.0, 0.62, 5), (62.0, 0.38, 6)):
-        turn = 2 * np.pi * (height + lift) / bed
-        strength = LEDGES * share * steep * smooth(0.25, 0.7, patch(520.0, seed))
+    for thin, thick, share, seed in ((55.0, 330.0, 0.7, 5), (18.0, 120.0, 0.45, 6)):
+        draw = np.random.default_rng(seed + 40)
+        beds = np.exp(draw.uniform(np.log(thin), np.log(thick), 400))
+        edges = np.cumsum(beds) - 1500.0
+        level = height + lift
+        assert edges[-1] > level.max() and level.min() > edges[0]
+        which = np.searchsorted(edges, level) - 1
+        bed = beds[which + 1]
+        turn = 2 * np.pi * (level - edges[which]) / bed
+        strength = LEDGES * share * steep * draw.uniform(0.1, 1.0, 400)[which] * smooth(0.3, 0.75, patch(430.0, seed))
         height = height - strength * bed / (2 * np.pi) * (np.sin(turn) + 0.2 * np.sin(2 * turn)) / 1.2
     return height
 

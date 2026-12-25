@@ -63,8 +63,11 @@ void fragment(){
   vec3 alternate=texture(ground_breakup,rotated/512.0+regional_phase).rgb;
   clumps=mix(texture(ground_breakup,UV/512.0).rgb,alternate,smoothstep(.22,.78,patches.b)*.45);
  }
+ // Patches under 40 m are only for nearby ground. Across a valley, many of one
+ // size read as splodges, so the broad ones take over.
+ float close=scatter_rock?1.0-smoothstep(120.0,700.0,d):1.0;
  vec4 character=texture(landscape_character,UV/4800.0+vec2(.5));
- float dry=clamp(1.0-smoothstep(.25,.7,character.g)+(clumps.g-.5)*.25,0.0,1.0);
+ float dry=clamp(1.0-smoothstep(.25,.7,character.g)+(clumps.g-.5)*.25*mix(.25,1.0,close),0.0,1.0);
  if(grass_sample==1){dry=1.0;}
  if(grass_sample==2){dry=0.0;}
  // Compute gradients before the varying branch: the same anisotropic detail
@@ -90,21 +93,21 @@ void fragment(){
  // sizes from 2 to 300 m, and let whole areas be plain or strongly mottled.
  vec2 leaning=vec2(UV.x*.545+UV.y*.839,UV.y*.545-UV.x*.839);
  vec3 wide=texture(ground_breakup,leaning/1733.0+regional_phase*.7).rgb;
- float small_patch=texture(ground_breakup,(scatter_rock?rotated+(wide.rg-.5)*46.0:UV)/217.0+vec2(.17,.63)).r;
+ float small_patch=texture(ground_breakup,(scatter_rock?rotated+(wide.gb-.5)*36.0:UV)/217.0+vec2(.17,.63)).r;
  float mottled=smoothstep(.36,.68,wide.g*.6+clumps.b*.4);
  float straw_patch=smoothstep(.48,.66,small_patch);float pale_patch=smoothstep(.51,.7,clumps.r);
  if(scatter_rock){
-  float mixed=.5+(clumps.r-.5)*.55+(small_patch-.5)*.3+(wide.r-.5)*.8+(clumps.g-.5)*.75;
+  float mixed=.5+((clumps.r-.5)*.55+(small_patch-.5)*.3)*close+((wide.r-.5)*.8+(clumps.g-.5)*.75)*mix(.15,1.0,close)+(wide.g-.5)*.7;
   straw_patch=smoothstep(.36,.78,mixed)*mix(.45,.9,mottled);
   pale_patch=smoothstep(.42,.86,1.0-mixed+(wide.b-.5)*.8)*mix(.25,.9,mottled);
  }
- float bare=smoothstep(.38,.7,clumps.g)*(.4+.6*(1.0-character.a));
+ float bare=(scatter_rock?smoothstep(.45,.85,.5+(clumps.g-.5)*mix(.1,.7,close)+(wide.g-.5)*.7+(wide.b-.5)*.5):smoothstep(.38,.7,clumps.g))*(.4+.6*(1.0-character.a));
  palette=mix(palette,vec3(.115,.092,.062),bare*.65);
  palette=mix(palette,vec3(.18,.135,.075),straw_patch*dry*.5);
  palette=mix(palette,vec3(.38,.32,.19),pale_patch*dry*.45);
  vec3 vegetation=palette*mix(1.0,blade_contrast,fine);
  // Clumps and bare patches bridge individual blades and landscape-scale colour.
- float middle=1.0+(clumps.r-.5)*(scatter_rock?mix(.06,.3,mottled):.35)+(scatter_rock?(wide.r-.5)*.3+(wide.g-.5)*.3:0.0)+(clumps.g-.5)*.4+(clumps.b-.5)*.2;
+ float middle=1.0+(clumps.r-.5)*(scatter_rock?mix(.06,.3,mottled):.35)+(scatter_rock?(wide.r-.5)*.3*close+(wide.g-.5)*.3:0.0)+(clumps.g-.5)*.4*mix(.2,1.0,close)+(clumps.b-.5)*.2;
  vegetation*=middle*mix(.82,1.12,character.a);
  // Broad patches are present near and far so the blend has no moving colour ring.
  float patch_value=clamp((patches.r-.5)*.7+(patches.g-.5)*.7+(patches.b-.5)*.5,-.45,.4);
