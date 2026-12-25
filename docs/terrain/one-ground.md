@@ -7,7 +7,7 @@ Inventory of the coordinate and mesh systems in the running game, and a proposal
 | Job | Systems | Problem |
 | --- | --- | --- |
 | Position | Ring metres (arc, height, lateral) in [ring_frame](../../game/world/ring_frame.gd) and again in [terrain_drive_ring](../../game/world/terrain_drive_ring.gd). Saves use them. A moving origin keeps drawing precise | The formula exists twice. Tile meshes store distances from home: 0.3 mm of error at the home map's edge, 16 mm by 750 km |
-| Zero height | Streamed ground counts from the home start (119 m). Distant ground beyond 8 km uses real altitude | They disagree by about 80 m at the nearest tower, so distant ground drops as tiles load and the tower's foot is 78 m above the ground |
+| Distant heights | Streamed ground reads the detailed home map and counts from the home start (119 m). Distant ground beyond 8 km reads a small copy and uses real altitude | The small copy is stretched, so hills are up to 6 km out of place, and it sits 119 m higher. West of 17 km it shows another real place. The nearest tower's foot is 78 m above the ground. Curvature plays no part. [Measurements](../handovers/2026-12-25-far-ground-cause.md) |
 | Height | Home map, corridor and valley share one source and own whole 200 m tiles. Four landscapes keep their own 25 m grid. Distant ground reads a coarser copy of the maps | Distant ground does not know the corridor or the valley |
 | Near mesh | 200 m tiles, 8 m cells, with simpler levels made by Godot. Loaded to 1.6 km | None found. Home, corridor and valley all use it |
 | Dug or raised ground | 2 m cells in tiles, 1.25 m cells in landscapes. Two journals, one recipe and one mesher | Loses its simpler levels. Beyond 220 m the change is not drawn unless levels are built by hand |
@@ -18,7 +18,7 @@ Only older scenes use the 256 m workshop levels, the 32 m chunks, the SDF arenas
 ## Proposal
 
 1. **Position.** Ring metres everywhere, one formula. Each tile stores its mesh from its own corner.
-2. **Zero height.** The streamed ground's. Saved edits depend on it, so distant ground moves to match.
+2. **Zero height.** The streamed ground's: ring metres above the floor, less the home start. Saved edits depend on it, so distant ground moves to match. Curvature is applied afterwards, in one place. Small maps are read at their true size.
 3. **Height.** One source answers for every place. A region owns whole 200 m tiles, as the corridor and valley do. Distant ground asks the same source.
 4. **Cells.** 2 m where ground is changed, 8 m where you can walk, 40 m for the distant view of a region, coarser beyond. Each divides the next or the tile.
 5. **Distant ring.** Cut into sections, so only those in view are drawn.
