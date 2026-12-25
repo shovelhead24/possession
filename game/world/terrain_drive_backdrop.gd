@@ -13,6 +13,14 @@ var regional_join: RefCounted
 const NEAR_EXTENT := 8000.0
 const NEAR_STEP := 128.0
 var near_band: MeshInstance3D
+## The ring in sections, so only those in view are drawn. `_band` is the first.
+var bands: Array[MeshInstance3D]=[]
+## Spinward limits of the home map, where the drivable ground's own source answers.
+var home_limits := Vector2.ZERO
+## Cells of the home map beyond the near square.
+const HOME_STEP := 256
+## Metres of ring covered by each small map, and its full-size file.
+var small_maps := {}
 var ownership_texture: ImageTexture
 var ownership_keys: Array=[]
 var ownership_origin := Vector2i(-256,-256)
@@ -61,6 +69,7 @@ func setup(owner_arena: Node3D) -> void:
 	_load_dem()
 	_load_patches()
 	_mat = ShaderMaterial.new()
+	_prepare_join()
 	var shader := Shader.new()
 	var source := FileAccess.get_file_as_string("res://mocks/ring_vibes.gdshader")
 	source=source.replace("sat_tex : source_color, filter_linear;", "sat_tex : source_color, filter_linear_mipmap_anisotropic;")
@@ -78,6 +87,12 @@ func setup(owner_arena: Node3D) -> void:
 		source = "#define DRIVE_JOIN\n" + source
 		# A fragment centre can lie just inside the last tile while an MSAA
 		# sample covers the exterior. Keep a pixel of backing at that edge.
+		# Coarse ground can stand above the last loaded tile and show sky beneath
+		# its edge. Near the camera it sits lower; at the home map's edge, where
+		# the mesh itself is driven on, it stays exact.
+		source = source.replace("void vertex() {", "void vertex() {\n\tfloat home_arc = UV.x - ring_circumference * floor(UV.x / ring_circumference + 0.5);\n\tfloat inside_home = min(home_arc - drive_edges.x, drive_edges.y - home_arc);\n\tfloat eye_distance = distance((MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz, CAMERA_POSITION_WORLD);\n\tfloat ring_angle = home_arc * TAU / ring_circumference;\n\tVERTEX -= vec3(-sin(ring_angle), cos(ring_angle), 0.0) * 10.0 * smoothstep(200.0, 1000.0, inside_home) * (1.0 - smoothstep(2500.0, 4000.0, eye_distance));")
+		# Home ground keeps its own picture up to its edge, whatever map comes next.
+		source = source.replace("\tif (pi >= 0) {", "\tif (local_arc > drive_edges.x && local_arc < drive_edges.y) { pi = -1; }\n\tif (pi >= 0) {")
 		source = source.replace("if(all(greaterThanEqual(owner_uv", "if((UV2.y < 0.5 || UV2.x < -clamp(fwidth(UV2.x), 0.02, 0.5)) && all(greaterThanEqual(owner_uv")
 	shader.code = source
 	_mat.shader = shader
@@ -91,8 +106,9 @@ func setup(owner_arena: Node3D) -> void:
 	_mat.set_shader_parameter("patch_own", _patch_own)
 	_mat.set_shader_parameter("patch_tint", _patch_tints)
 	_mat.set_shader_parameter("ring_circumference", CIRCUMFERENCES[c_idx])
-	_mat.set_shader_parameter("home_patch_size", Vector2(_dem_w * _dem_mpp, _dem_h * _dem_mpp))
-	_build_arena_band()
+	_mat.set_shader_parameter("home_patch_size", Vector2(arena.source.metadata.w,arena.source.metadata.h)*float(arena.source.metadata.m_per_px))
+	# A world with regions builds this once they are attached.
+	if not arena.has_method("distant_ground_later"): _build_arena_band()
 	update_ownership()
 	_cam.far=1200000.0
 	_build_walls()
@@ -123,20 +139,61 @@ func _load_dem() -> void:
 	_dem = FileAccess.get_file_as_bytes(mip)
 	_dem_w = 512
 	_dem_h = 512
-	_dem_mpp = float(meta.w) * float(meta.m_per_px) / 512.0
-	_dem_cam = Vector2i(roundi(float(meta.camera_px[0]) * 512.0 / float(meta.w)), roundi(float(meta.camera_px[1]) * 512.0 / float(meta.h)))
+	# The export averages whole blocks of pixels, so the small map stops short of
+	# the full one's far edges whenever its size is not a multiple of 512.
+	var block := int(meta.w)/512
+	_dem_mpp = block * float(meta.m_per_px)
+	_dem_cam = Vector2i(roundi(float(meta.camera_px[0])/block), roundi(float(meta.camera_px[1])/block))
 	_dem_hscale = float(meta.get("h_scale", 16.0))
 
 func _far_terrain_h(arc: float, lat: float) -> float:
 	# Patch lookups already wrap, but home DEM and procedural fallback did not.
 	# Canonicalise BEFORE every source lookup, not just the fade-distance test.
 	arc=canonical_arc(arc)
-	if is_instance_valid(arena) and arena.source and maxf(absf(arc),absf(lat))<=NEAR_EXTENT:
-		# Close streamed tiles and background scenery share the same ring-space
-		# altitude. Do not flatten this local tier before _ring_pos bends it.
+	if at_home(arc,lat):
+		# One source for the ground you reach and the ground you see from afar.
 		return arena.source.surface_height(Vector2(arc,lat),128.0)
-	var distance := maxf(absf(arc),absf(lat))
-	return lerpf(-0.25, super._far_terrain_h(arc,lat), smoothstep(arena_extent*1.7,maxf(3500,arena_extent*3),distance))
+	# The rest of the ring counts height from the home start as well.
+	return super._far_terrain_h(arc,lat)-arena.source.centre_height
+
+func at_home(arc: float, lat: float) -> bool:
+	return arc>=home_limits.x and arc<=home_limits.y and absf(lat)<=WIDTHS[w_idx]*.5
+
+## Height for a mesh with cells `reach` wide.
+func mesh_height(arc: float, lat: float, reach: float) -> float:
+	arc=canonical_arc(arc)
+	if at_home(arc,lat) and arena.source.has_method("distant_height"): return arena.source.distant_height(Vector2(arc,lat),reach)
+	return _far_terrain_h(arc,lat)
+
+func _patch_at(arc: float, lat: float) -> int:
+	return -1 if at_home(canonical_arc(arc),lat) else super._patch_at(arc,lat)
+
+func _patch_height(i: int, arc: float, lat: float) -> float:
+	var r := _patch_rects[i]
+	if not small_maps.has(i):
+		var base: String="res://mocks/dem/"+_patch_names[i]
+		var meta: Dictionary=JSON.parse_string(FileAccess.get_file_as_string(base+".json"))
+		var size := Vector2i(int(meta.w),int(meta.h))
+		# Pixels per small-map cell. Without the small file the game samples evenly.
+		var block := Vector2(size/PATCH_RES) if FileAccess.file_exists(base+"_512.r16") else Vector2(size)/PATCH_RES
+		small_maps[i]={"size":size,"block":block,"scale":float(meta.get("h_scale",16.0)),"file":FileAccess.open(base+".r16",FileAccess.READ)}
+	var map: Dictionary=small_maps[i]
+	var u := clampf(canonical_arc(arc-r.x)/(2.0*r.z)+.5,0.0,.9999);var v := clampf(.5-(lat-r.y)/(2.0*r.w),0.0,.9999)
+	var at := Vector2(u,v)*Vector2(map.size)
+	var cell: Vector2=at/map.block
+	if maxf(cell.x,cell.y)<=PATCH_RES or not map.file:
+		return (_bilerp(_patch_fields[i],PATCH_RES,PATCH_RES,cell.x-.5,cell.y-.5)+_patch_offset[i])*dem_scale
+	# The strip the small map leaves out comes from the full-size one.
+	map.file.seek((int(at.y)*map.size.x+int(at.x))*2)
+	return (map.file.get_16()/map.scale+_patch_offset[i])*dem_scale
+
+func _prepare_join() -> void:
+	var meta: Dictionary=arena.source.metadata
+	regional_join=RegionalJoin.new()
+	regional_join.configure(meta)
+	home_limits=regional_join.limits
+	if "ring_landing" in arena: _mat.set_shader_parameter("drive_edges",home_limits)
+	else: regional_join=null
 
 func _build_arena_band() -> void:
 	# Add closely spaced rows around the arena so the foreground/distant ground
@@ -148,21 +205,21 @@ func _build_arena_band() -> void:
 		if arc > 8000 and arc < circumference-8000: arcs.append(arc)
 	for arc in [-8000.0,-3500.0,-1000.0,-arena_extent*1.7,-arena_extent,0.0,arena_extent,arena_extent*1.7,1000.0,3500.0,8000.0]:
 		arcs.append(fposmod(arc,circumference))
-	if "ring_landing" in arena:
-		regional_join = RegionalJoin.new()
-		regional_join.configure(arena.source.metadata)
-		regional_join.add_rows(arcs, circumference)
-		_mat.set_shader_parameter("drive_edges", regional_join.limits)
+	if home_limits==Vector2.ZERO: _prepare_join()
+	if regional_join: arcs=regional_join.add_rows(arcs, circumference, HOME_STEP, NEAR_EXTENT)
 	arcs=sorted_unique(arcs)
 	arcs.append(circumference)
 	var lateral: Array[float] = [-25000,-22000,-19000,-16000,-13000,-10000,-8000,-3500,-1000,-arena_extent*1.7,-arena_extent,0,arena_extent,arena_extent*1.7,1000,3500,8000,10000,13000,16000,19000,22000,25000]
 	lateral=sorted_unique(lateral)
-	_band = MeshInstance3D.new()
-	_band.mesh = regional_join.build(self, arcs, lateral) if regional_join else _original_band(arcs,lateral)
-	_band.material_override = _mat
-	_band.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(_band)
-	_build_near_band(arcs,lateral)
+	var meshes: Array=regional_join.build(self, arcs, lateral) if regional_join else [_original_band(arcs,lateral)]
+	for mesh in meshes:
+		var section := MeshInstance3D.new()
+		section.mesh = mesh
+		section.material_override = _mat
+		section.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(section);bands.append(section)
+	_band = bands[0]
+	_build_near_band(arcs,regional_join.home_lateral if regional_join else lateral)
 
 func _original_band(arcs: Array[float], lateral: Array[float]) -> ArrayMesh:
 	var st := SurfaceTool.new()
@@ -194,8 +251,8 @@ func boundary_vertex(arc: float, lat: float, samples: Array[float], along_arc: b
 		if coordinate>=samples[i] and coordinate<=samples[i+1]:
 			var a := Vector2(samples[i],lat) if along_arc else Vector2(arc,samples[i])
 			var b := Vector2(samples[i+1],lat) if along_arc else Vector2(arc,samples[i+1])
-			var pa := _ring_pos(a.x/_radius(),a.y,_far_terrain_h(a.x,a.y))
-			var pb := _ring_pos(b.x/_radius(),b.y,_far_terrain_h(b.x,b.y))
+			var pa := _ring_pos(a.x/_radius(),a.y,mesh_height(a.x,a.y,HOME_STEP))
+			var pb := _ring_pos(b.x/_radius(),b.y,mesh_height(b.x,b.y,HOME_STEP))
 			return pa.lerp(pb,(coordinate-samples[i])/(samples[i+1]-samples[i]))
 	return _ring_pos(arc/_radius(),lat,_far_terrain_h(arc,lat))
 
@@ -223,9 +280,7 @@ func _build_near_band(arcs: Array[float], lateral: Array[float]) -> void:
 	var st := SurfaceTool.new();st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for arc in xs:
 		for lat in zs:
-			var point := _ring_pos(arc/_radius(),lat,_far_terrain_h(arc,lat))
-			if arena.source:
-				point=_ring_pos(arc/_radius(),lat,arena.source.surface_height(Vector2(arc,lat),128.0))
+			var point := _ring_pos(arc/_radius(),lat,mesh_height(arc,lat,NEAR_STEP))
 			# Fine boundary vertices lie on the actual coarse edge segments, not
 			# on a different sampled curve: no stitching job or hidden cracks.
 			if absf(arc)==NEAR_EXTENT: point=boundary_vertex(arc,lat,lateral,false)

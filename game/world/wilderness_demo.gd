@@ -92,7 +92,11 @@ func prepare_tree_assets() -> void:
 func create_source() -> RefCounted:
 	return preload("res://world/wilderness_source.gd").new()
 
+## The distant ground follows the corridor, the valley and the landscapes.
+func distant_ground_later() -> void: pass
+
 func ground_material(key: Vector2i) -> Material:
+	if corridor and corridor.slopes and corridor.slopes.owns(key):return corridor.tile_material(key.x*200.0)
 	if corridor and corridor.terrain and corridor.terrain.owns(key):return corridor.material
 	if valley and valley.terrain and valley.terrain.owns(key):return valley.material
 	return super.ground_material(key)
@@ -137,6 +141,7 @@ func prepare_content() -> void:
 	landscape_boulders=preload("res://world/landscape_boulders.gd").new();add_child(landscape_boulders);landscape_boulders.setup(self)
 	corridor=preload("res://world/wilderness_corridor.gd").new();add_child(corridor);corridor.setup(self)
 	valley=preload("res://world/wilderness_valley.gd").new();add_child(valley);valley.setup(self)
+	if backdrop: backdrop._build_arena_band()
 	if aliens:
 		aliens.cover.gather()
 		vehicle_damage=preload("res://world/vehicle_damage.gd").new();vehicle_damage.name="VehicleDamage";add_child(vehicle_damage);vehicle_damage.setup(self)

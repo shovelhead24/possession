@@ -5,6 +5,10 @@ const Frame = preload("res://world/ring_frame.gd")
 const Base = preload("res://world/terrain_baseline_source.gd")
 const WIDTH := 4000.0
 const BIN := 1000.0
+## Length of ring drawn or skipped as one mesh, away from home and at home.
+const SECTION := 50000.0
+const HOME_SECTION := 8192.0
+var home_lateral: Array[float] = []
 var limits := Vector2.ZERO
 var spans := {}
 var vertices: PackedVector3Array
@@ -23,14 +27,27 @@ func configure(meta: Dictionary) -> void:
 func outside(arc: float) -> float:
 	return maxf(limits.x - arc, arc - limits.y)
 
-func add_rows(arcs: Array[float], circumference: float) -> void:
+## Rows for the whole ring: the given ones outside home, an even grid within it
+## that meets the near square's corners, and the graded rows at both edges.
+func add_rows(outer: Array[float], circumference: float, step: int, near: float) -> Array[float]:
+	var arcs: Array[float] = []
+	for arc in outer:
+		if outside(wrapf(arc,-circumference*.5,circumference*.5)) > 0.0: arcs.append(arc)
+	for i in range(ceili((limits.x+2000.0)/step), floori((limits.y-2000.0)/step)+1): arcs.append(fposmod(i*step,circumference))
+	arcs.append(near);arcs.append(circumference-near)
+	home_lateral = [-25000.0,-near,near,25000.0]
+	for i in range(-(24999/step), 24999/step+1): home_lateral.append(float(i*step))
+	home_lateral.sort()
 	for end in [limits.x, limits.y]:
 		for offset in range(-2000,0,200):
 			arcs.append(fposmod(end + signf(end)*offset, circumference))
-		for offset in [-4000, -3000, -96, -32, 0, 32, 96, 240, 600, 1200, 2000, 3000, 4000]:
+		for offset in [-96, -32, 0, 32, 96, 240, 600, 1200, 2000, 3000, 4000]:
 			arcs.append(fposmod(end + signf(end)*offset, circumference))
+	return arcs
 
 func row(arc: float, coarse: Array[float]) -> Array[float]:
+	if outside(arc) < -2000.0:
+		return home_lateral
 	var d := absf(outside(arc))
 	if d >= WIDTH:
 		return coarse
@@ -53,20 +70,24 @@ func row(arc: float, coarse: Array[float]) -> Array[float]:
 
 func height(bg: Node, arc: float, lat: float) -> float:
 	var d := outside(arc)
-	if absf(d) >= WIDTH:
+	if d >= WIDTH:
 		return bg._far_terrain_h(arc,lat)
+	# Behind the edge this is the ground the tiles stand on.
+	if d <= 0.0:
+		return bg.mesh_height(arc,lat,bg.HOME_STEP)
 	var sample_arc := clampf(arc,limits.x,limits.y)
 	var local: float = bg.arena.source.surface_height(Vector2(sample_arc,lat))
 	if not is_finite(local):
 		return bg._far_terrain_h(arc,lat)
-	# Behind the edge, keep the backdrop close to the streamed tiles even
-	# when returning from the regional side before publication finishes.
-	var start := 2000.0 if d < 0.0 else 0.0
-	if absf(d) <= start:
-		return local
-	return lerpf(local, bg._far_terrain_h(arc,lat), smoothstep(start, WIDTH, absf(d)))
+	return lerpf(local, bg._far_terrain_h(arc,lat), smoothstep(0.0, WIDTH, d))
 
-func build(bg: Node, arcs: Array[float], lateral: Array[float]) -> ArrayMesh:
+func section(arc: float) -> Vector2i:
+	return Vector2i(0,floori(arc/HOME_SECTION)) if outside(arc) < 0.0 else Vector2i(1,floori(arc/SECTION))
+
+func build(bg: Node, arcs: Array[float], lateral: Array[float]) -> Array:
+	# First index of every section, in order round the ring.
+	var cuts := PackedInt32Array()
+	var last := Vector2i(-1,0)
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var previous: Array[float] = []
@@ -84,6 +105,8 @@ func build(bg: Node, arcs: Array[float], lateral: Array[float]) -> ArrayMesh:
 		if i > 0:
 			var mid: float = bg.canonical_arc((arcs[i-1]+arcs[i])*0.5)
 			var start := count
+			if section(mid) != last:
+				last = section(mid);cuts.append(count)
 			var a := 0
 			var b := 0
 			# Walk both rows monotonically. Equal steps retain the original
@@ -115,7 +138,29 @@ func build(bg: Node, arcs: Array[float], lateral: Array[float]) -> ArrayMesh:
 	var arrays := mesh.surface_get_arrays(0)
 	vertices = arrays[Mesh.ARRAY_VERTEX]
 	indices = arrays[Mesh.ARRAY_INDEX]
-	return mesh
+	return slices(arrays,cuts)
+
+## Cut one finished mesh, normals included, so neighbours still share their edge.
+## Computing normals renumbers vertices by first use, so each part finds its own range.
+func slices(arrays: Array, cuts: PackedInt32Array) -> Array:
+	var result := []
+	for i in cuts.size():
+		var to: int = cuts[i+1] if i+1 < cuts.size() else indices.size()
+		if to == cuts[i]: continue
+		var used := indices.slice(cuts[i],to)
+		var sorted := used.duplicate()
+		sorted.sort()
+		var from := sorted[0]
+		var end := sorted[-1]
+		for k in used.size(): used[k] -= from
+		var part := []
+		part.resize(Mesh.ARRAY_MAX)
+		for kind in [Mesh.ARRAY_VERTEX,Mesh.ARRAY_NORMAL,Mesh.ARRAY_TEX_UV,Mesh.ARRAY_TEX_UV2]: part[kind] = arrays[kind].slice(from,end+1)
+		part[Mesh.ARRAY_INDEX] = used
+		var mesh := ArrayMesh.new()
+		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,part)
+		result.append(mesh)
+	return result
 
 func nearby_faces(absolute: Vector3) -> PackedVector3Array:
 	var arc := Frame.coordinates(absolute).x

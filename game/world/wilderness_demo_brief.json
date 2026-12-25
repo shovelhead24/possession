@@ -1,7 +1,7 @@
 {
   "title": "Possession",
-  "iteration": "2026-12-25 / Tower haze, and your haze height",
-  "goal": "Look along the ring in different weather and times of day. Watch the relay towers through dusk and dawn. The haze height you chose is now the default.",
-  "changes": "Distant towers now fade with the ring behind them at dusk and dawn. Haze now works in every weather, and you can see the far side of the ring again. Clear shows it in detail, scattered cloud veils it, rain and thick fog hide it. The Original weather is gone. Bright cloud has its clouds and light, with the new haze. Land across the lake no longer goes dark by day.",
+  "iteration": "2026-12-25 / Distant ground matches real ground",
+  "goal": "Drive or fly towards the nearest relay tower and watch the distant hills: they should stay put as you reach them. Look for steps, gaps or hills that jump.",
+  "changes": "Distant ground now matches the ground you drive on, so the towers stand on it. The pass and the lake have slopes round them instead of cliffs. Distant towers fade with the ring at dusk and dawn. Haze now works in every weather, and you can see the far side of the ring again. Clear shows it in detail, scattered cloud veils it, rain and thick fog hide it. The Original weather is gone. Bright cloud has its clouds and light, with the new haze. Land across the lake no longer goes dark by day.",
   "controls": "Esc, Sky + weather, Haze. Amount: 0 is none, 1 is normal. Height: low hugs the ground and leaves the ring clear, high reaches up it. Clear the far side: brings the ring out of thick haze.\nPick a weather on the same page to stop it changing by itself. The haze sliders are remembered.\nStill to try: Shift sprints. Esc, Play: Nearest reptile or Nearest T. rex."
 }

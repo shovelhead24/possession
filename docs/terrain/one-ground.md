@@ -1,6 +1,6 @@
 # One ground
 
-Inventory of the coordinate and mesh systems in the running game, and a proposal to settle on one. Proposed 2026-12-25. Nothing here is agreed or built yet, except the test.
+Inventory of the coordinate and mesh systems in the running game, and a proposal to settle on one. Proposed 2026-12-25. Step 1 was built the same day at the player's request, see [the record](../handovers/2026-12-25-distant-ground.md). The table describes the state before it. The other steps are not agreed yet.
 
 ## What runs today
 
@@ -27,10 +27,10 @@ Only older scenes use the 256 m workshop levels, the 32 m chunks, the SDF arenas
 
 ## Order
 
-1. Items 2, 3 and 5 for the distant ground. This puts the towers on the ground.
+1. Built. Items 2, 3 and 5 for the distant ground. This puts the towers on the ground.
 2. The valley's distant mesh becomes a tool any region can use.
 3. A region around the nearest tower, from real elevation, made like the Tatra valley.
 4. Item 6, then item 1 for tiles beyond the home map.
 5. Landscapes become regions. Last, because their saved edits are tied to the present meshes and need a tested conversion.
 
-Steps 1 to 4 leave saved edits alone. In step 1 the pass and lake landscapes will stand on visible slopes from afar, as they already do up close. They need an apron like the one round autumn and alpine.
+Steps 1 to 4 leave saved edits alone.

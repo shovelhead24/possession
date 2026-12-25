@@ -56,7 +56,7 @@ func setup(owner_arena: Node3D):
 func initialize():
 	if initialized:return
 	initialized=true
-	for visual in [arena.backdrop._band,arena.backdrop.near_band]:
+	for visual in arena.backdrop.bands+[arena.backdrop.near_band]:
 		var geometry: PackedVector3Array=visual.mesh.get_faces()
 		for i in geometry.size():geometry[i]=Ring.absolute_point(visual.global_transform*geometry[i])
 		faces.append_array(geometry)
@@ -85,10 +85,11 @@ func ready_at(point: Vector3) -> bool:
 
 func prepare(point: Vector3):
 	if arena.showcases and arena.showcases.contains(point):return
-	var valley: Node=arena.get("valley")
-	if valley and valley.owns_point(point):
-		# Its streamed tile, never the backdrop far below.
-		if arena.cloud_review.viewpoints.active:await arena.streamer.prepare_landing(point)
+	var home: bool=regional_join!=null and regional_join.outside(Ring.coordinates(point).x)<-600.0
+	if home and arena.streamer.valid_key(arena.streamer.key_at(point)):
+		# The tiles you will stand on, never the coarse distant ground.
+		if arena.cloud_review.viewpoints.active:
+			for offset in [Vector3.ZERO,Vector3(-12,0,-12),Vector3(12,0,-12),Vector3(-12,0,12),Vector3(12,0,12)]:await arena.streamer.prepare_landing(point+offset)
 		return
 	var distance_out: float = regional_join.outside(Ring.coordinates(point).x) if regional_join else -INF
 	var exterior := distance_out >= -600.0

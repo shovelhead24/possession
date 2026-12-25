@@ -3,12 +3,16 @@ extends Node
 ## material and a far view for the time before detailed tiles stream in.
 const Ring = preload("res://world/terrain_drive_ring.gd")
 const Terrain = preload("res://world/corridor_terrain.gd")
+const Slopes = preload("res://world/landscape_slopes.gd")
 const FAR_STEP := 40.0
 ## The far view stays below the detailed ground it stands in for.
 const FAR_SINK := 2.0
 var terrain: RefCounted
 var material: Material
 var far_view: MeshInstance3D
+## Ground round the pass and the lake, and its material.
+var slopes: RefCounted
+var slope_material: Material
 var scenery: Node
 
 func setup(arena: Node3D) -> bool:
@@ -19,25 +23,46 @@ func setup(arena: Node3D) -> bool:
 	if not next.configure(arena.source,found.autumn,found.alpine):
 		push_error("Corridor disabled: the landscapes do not line up with the tile grid");return false
 	terrain=next
-	material=ground_material(arena)
+	material=ground_material(arena,terrain.sites)
+	arena.source.landscapes.assign(found.values())
+	add_slopes(arena,found)
 	arena.source.attach(terrain)
 	if arena.streamer.cold_source: arena.streamer.cold_source.attach(terrain)
-	far_view=MeshInstance3D.new();far_view.name="CorridorFarView"
-	far_view.mesh=far_mesh();far_view.material_override=material
-	far_view.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	arena.add_child(far_view)
-	# Vertices are relative to the gap centre so distant origins keep precision.
-	far_view.position=far_origin()-Ring.offset()
+	far_view=add_far_view(arena,"CorridorFarView",terrain,terrain.gap,material)
 	scenery=preload("res://world/corridor_scenery.gd").new();add_child(scenery);scenery.setup(arena,terrain)
 	return true
 
-func far_origin() -> Vector3:
-	var c := terrain.gap.get_center() as Vector2
+## Before the corridor in the list, so these tiles win where both reach.
+func add_slopes(arena: Node3D, found: Dictionary) -> void:
+	if not found.has("pass") or not found.has("lake"): return
+	var next := Slopes.new()
+	if not next.configure_sites(arena.source,[found.alpine,found.pass,found.lake]):
+		push_error("Slopes round the pass and lake disabled: they do not line up with the tile grid");return
+	slopes=next
+	slope_material=ground_material(arena,[found.pass,found.lake])
+	arena.source.attach(slopes)
+	if arena.streamer.cold_source: arena.streamer.cold_source.attach(slopes)
+	for i in slopes.gaps.size(): add_far_view(arena,"SlopeFarView%d"%i,slopes,slopes.gaps[i],tile_material(slopes.gaps[i].get_center().x))
+
+func tile_material(arc: float) -> Material:
+	return slope_material if slopes and arc>=slopes.gaps[0].get_center().x else material
+
+func add_far_view(arena: Node3D, title: String, land: RefCounted, gap: Rect2, look: Material) -> MeshInstance3D:
+	var view := MeshInstance3D.new();view.name=title
+	view.mesh=far_mesh(land,gap);view.material_override=look
+	view.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	arena.add_child(view)
+	# Vertices are relative to the gap centre so distant origins keep precision.
+	view.position=far_origin(gap)-Ring.offset()
+	return view
+
+func far_origin(gap: Rect2) -> Vector3:
+	var c := gap.get_center()
 	return Ring.Frame.position(c.x,0,c.y).round()
 
 ## The landscapes' own ground, so colour carries across both borders. Tiles have
 ## no landscape attributes: derive them from ring position and surface slope.
-func ground_material(arena: Node3D) -> Material:
+func ground_material(arena: Node3D, pair: Array) -> Material:
 	var landscape: ShaderMaterial=arena.showcase_edits.sites[0].chunks[0].material
 	var home: ShaderMaterial=arena.material
 	var result := landscape.duplicate() as ShaderMaterial
@@ -54,7 +79,7 @@ func ground_material(arena: Node3D) -> Material:
 			push_error("Corridor ground no longer matches the landscape shader: "+change[0]);return home
 		code=code.replace(change[0],change[1])
 	shader.code=code;result.shader=shader
-	var west: Dictionary=terrain.sites[0].site;var east: Dictionary=terrain.sites[1].site
+	var west: Dictionary=pair[0].site;var east: Dictionary=pair[1].site
 	result.set_shader_parameter("site_centre",Vector2(west.arc,west.lateral))
 	result.set_shader_parameter("site_base",float(west.base))
 	result.set_shader_parameter("site_spacing",float(east.arc)-float(west.arc))
@@ -106,16 +131,15 @@ const BLEND_CODE := """
  ALBEDO=mix(mix(soil,vec3(.78,.82,.84),snow),texture(satellite,home_origin+vec2(ground.x,-ground.y)/home_span).rgb,to_home);
 """
 
-func far_mesh() -> ArrayMesh:
-	var gap: Rect2=terrain.gap
+func far_mesh(land: RefCounted, gap: Rect2) -> ArrayMesh:
 	var half := FAR_STEP*.5
 	var fine_x := roundi(gap.size.x/half)+1;var fine_z := roundi(gap.size.y/half)+1
 	var heights := PackedFloat32Array();heights.resize(fine_x*fine_z)
 	for z in fine_z:
-		for x in fine_x: heights[z*fine_x+x]=terrain.surface_height(gap.position+Vector2(x,z)*half)
+		for x in fine_x: heights[z*fine_x+x]=land.surface_height(gap.position+Vector2(x,z)*half)
 	var nx := (fine_x-1)/2;var nz := (fine_z-1)/2
 	var tool := SurfaceTool.new();tool.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var origin := far_origin()
+	var origin := far_origin(gap)
 	for z in nz+1:
 		for x in nx+1:
 			var low := INF

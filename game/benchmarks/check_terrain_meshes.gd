@@ -10,10 +10,11 @@ const Showcase=preload("res://world/showcase_height_source.gd")
 const Ring=preload("res://world/terrain_drive_ring.gd")
 const Frame=preload("res://world/ring_frame.gd")
 const Back=preload("res://world/terrain_drive_backdrop.gd")
+const Slopes=preload("res://world/landscape_slopes.gd")
 const GOLDEN="res://benchmarks/golden/terrain_meshes.json"
 const N=26 # lattice points along a 200 m tile, 8 m apart
 ## Tiles in every kind of ground. Each is checked with its spinward neighbour.
-const TILES={"home":Vector2i(0,0),"tower":Vector2i(125,0),"corridor":Vector2i(65,48),"valley floor":Vector2i(184,48),"valley cliff":Vector2i(195,40)}
+const TILES={"home":Vector2i(0,0),"corridor to pass slope":Vector2i(91,36),"pass gap":Vector2i(124,50),"lake slope":Vector2i(140,64),"tower":Vector2i(125,0),"corridor":Vector2i(65,48),"valley floor":Vector2i(184,48),"valley cliff":Vector2i(195,40)}
 var failures=0
 var found={}
 
@@ -67,21 +68,57 @@ func worst(a: PackedFloat32Array,b: PackedFloat32Array) -> float:
 class Arena extends Node3D:
 	var source;var tile_entries={};var ring_landing=true;var camera=Camera3D.new()
 
+## The top surface: a landscape hides the tiles tucked under its rim.
+func seen(source: RefCounted,p: Vector2) -> float:
+	for site in source.landscapes:
+		var h: float=site.surface_height(p)
+		if is_finite(h):return h
+	return source.surface_height(p)
+
 ## The distant ground drawn beyond the loaded tiles, against the ground you reach.
 func distant(source: RefCounted):
 	var arena=Arena.new();arena.source=source;var back=Back.new();back.arena=arena;back.arena_extent=0.0
 	back._noise.noise_type=FastNoiseLite.TYPE_SIMPLEX;back._noise.fractal_octaves=4;back._noise.frequency=1.0/9000.0
-	back._load_dem();back._load_patches();back._mat=ShaderMaterial.new();back._build_arena_band()
-	for place in [["near home",back.near_band,Rect2(2000,2000,5000,5000)],["at the nearest tower",back._band,Rect2(22500,-2500,5000,5000)]]:
-		var arrays=place[1].mesh.surface_get_arrays(0);var v=arrays[Mesh.ARRAY_VERTEX];var ix=arrays[Mesh.ARRAY_INDEX];var uv=arrays[Mesh.ARRAY_TEX_UV];var off=[]
+	var began=Time.get_ticks_msec()
+	back._load_dem();back._load_patches();back._mat=ShaderMaterial.new();var loaded=Time.get_ticks_msec();back._build_arena_band()
+	print("DISTANT built in ",Time.get_ticks_msec()-loaded," ms, maps loaded in ",loaded-began)
+	var places={"near home":Rect2(2000,2000,4000,4000),"at the nearest tower":Rect2(22500,-2500,5000,5000),"west of home":Rect2(-36000,-9000,9000,9000),
+		"under the landscapes":Rect2(7800,7800,22400,4400),"under the valley":Rect2(34000,4200,8000,10600)}
+	var off={};var peak={};var triangles=0
+	for name in places:off[name]=[]
+	for node in back.bands+[back.near_band]:
+		var arrays=node.mesh.surface_get_arrays(0);var v=arrays[Mesh.ARRAY_VERTEX];var ix=arrays[Mesh.ARRAY_INDEX];var uv=arrays[Mesh.ARRAY_TEX_UV]
+		triangles+=ix.size()/3
 		for t in range(0,ix.size(),3):
-			var a=uv[ix[t]];var b=uv[ix[t+1]];var c=uv[ix[t+2]]
-			if not place[2].has_point((a+b+c)/3):continue
-			var h=[0,1,2].map(func(k):return Frame.coordinates(v[ix[t+k]]).y)
-			for w in [[.33,.33],[.1,.1],[.8,.1],[.1,.8],[.45,.45]]:
-				off.append(h[0]+(h[1]-h[0])*w[0]+(h[2]-h[0])*w[1]-source.surface_height(a+(b-a)*w[0]+(c-a)*w[1]))
-		off.sort();found["distant ground "+place[0]]={"triangles":off.size()/5,"typical_m":snappedf(off[off.size()/2],.1),"p95_m":snappedf(off[int(off.size()*.95)],.1)}
+			var a=uv[ix[t]];var b=uv[ix[t+1]];var c=uv[ix[t+2]];var middle=(a+b+c)/3;middle.x=back.canonical_arc(middle.x)
+			if absf(middle.x)>45000 or absf(middle.y)>16000:continue
+			for name in places:
+				if not places[name].has_point(middle):continue
+				var size=a.distance_to(b)
+				var h=[0,1,2].map(func(k):return Frame.coordinates(v[ix[t+k]]).y)
+				for w in [[.33,.33],[.1,.1],[.8,.1],[.1,.8],[.45,.45]]:
+					var p=a+(b-a)*w[0]+(c-a)*w[1];p.x=back.canonical_arc(p.x)
+					var gap: float=h[0]+(h[1]-h[0])*w[0]+(h[2]-h[0])*w[1]-seen(source,p)
+					off[name].append(gap)
+					if gap>peak.get(name,[-INF])[0]:peak[name]=[gap,p.round(),snappedf(size,1)]
+	for name in places:
+		var d=off[name];d.sort();found["distant ground "+name]={"triangles":d.size()/5,"typical_m":snappedf(d[d.size()/2],.1),"p5_m":snappedf(d[d.size()/20],.1),"p95_m":snappedf(d[int(d.size()*.95)],.1)}
+		if name.begins_with("under"):expect(d[-1]<1.0,"distant ground stays %s, highest %.1f m at %s"%[name,d[-1],peak[name][1]])
+	found["ring"]={"sections":back.bands.size(),"triangles":triangles}
 	found["nearest tower foot above the ground, m"]=snappedf(back._far_terrain_h(25000,0)-30.0-source.surface_height(Vector2(25000,0)),.1)
+	# Small maps: every place on the ring against its own full-size map.
+	var worst_map="";var bad=0.0
+	for i in back._patch_names.size():
+		var r=back._patch_rects[i];var full=FileAccess.open("res://mocks/dem/"+back._patch_names[i]+".r16",FileAccess.READ);var meta=JSON.parse_string(FileAccess.get_file_as_string("res://mocks/dem/"+back._patch_names[i]+".json"))
+		var error=[]
+		for k in 300:
+			var u=fposmod(k*.61803,1.0)*.9+.05;var w=fposmod(k*.41421,1.0)*.5+.25;var x=int(u*meta.w);var y=int(w*meta.h)
+			full.seek((y*int(meta.w)+x)*2)
+			error.append(absf(back._patch_height(i,r.x+((x+.5)/meta.w-.5)*2*r.z,r.y+(.5-(y+.5)/meta.h)*2*r.w)-back._patch_offset[i]-full.get_16()/float(meta.get("h_scale",16))))
+		error.sort()
+		if error[150]>bad:bad=error[150];worst_map=back._patch_names[i]
+	found["small maps, worst typical error, m"]=[worst_map,snappedf(bad,.1)]
+	expect(bad<15.0,"every small map lies on its full map, worst %s typically %.1f m off"%[worst_map,bad])
 	back.free();arena.camera.free();arena.free()
 
 func coordinates():
@@ -102,13 +139,15 @@ func _initialize():
 	var source=Source.new();source.curve_to_ring=true
 	if not source.initialize():quit(1);return
 	var sites=[]
-	for info in JSON.parse_string(FileAccess.get_file_as_string("res://assets/showcases/manifest.json")).slice(0,2):
+	for info in JSON.parse_string(FileAccess.get_file_as_string("res://assets/showcases/manifest.json")).slice(0,4):
 		var node=load("res://assets/showcases/"+info.id+".scn").instantiate();var site=Showcase.new()
 		if not site.load_site(info,node):printerr("no landscape ",info.id);quit(1);return
 		sites.append(site);node.free()
 	var corridor=Corridor.new();var valley=Valley.new()
 	if not corridor.configure(source,sites[0],sites[1]) or not valley.configure(source):quit(1);return
-	source.attach(corridor);source.attach(valley)
+	var slopes=Slopes.new()
+	if not slopes.configure_sites(source,sites.slice(1)):printerr("no slopes");quit(1);return
+	source.landscapes.assign(sites);source.attach(slopes);source.attach(corridor);source.attach(valley)
 	for name in TILES:
 		var key: Vector2i=TILES[name];var data=source.build_tile(key);var next=source.build_tile(key+Vector2i(1,0))
 		var full=lattice(data.vertices,data.indices,key);var beside=lattice(next.vertices,next.indices,key+Vector2i(1,0))
@@ -147,7 +186,7 @@ func _initialize():
 	var cut=preload("res://world/sdf_recipe.gd").feature("carve",Vector3(spot.x,source.surface_height(spot),spot.y));cut.radius=4.0
 	var edited=preload("res://world/terrain_drive_edit_cache.gd").new().build(source,key,[cut])
 	found["valley crater"]={"triangles":edited.indices.size()/3,"levels":edited.render_lods.size()}
-	distant(source.home)
+	distant(source)
 	compare()
 	print("TERRAIN_MESHES failures=",failures);quit(int(failures>0))
 

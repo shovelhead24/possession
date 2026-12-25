@@ -44,6 +44,7 @@
   "corridor_scenery.gd": "environment",
   "corridor_scenery_plan.gd": "environment",
   "corridor_terrain.gd": "world",
+  "landscape_slopes.gd": "world",
   "creature_control.gd": "combat",
   "corridor_tile.gd": "world",
   "explosive_rocket.gd": "combat",

@@ -29,14 +29,64 @@
     ],
     "triangles": 5000
   },
+  "corridor to pass slope": {
+    "levels": [
+      {
+        "declared_m": 0.04,
+        "off_m": 0.03,
+        "triangles": 3616
+      },
+      {
+        "declared_m": 0.16,
+        "off_m": 0.13,
+        "triangles": 1808
+      },
+      {
+        "declared_m": 0.47,
+        "off_m": 0.3,
+        "triangles": 904
+      },
+      {
+        "declared_m": 1.61,
+        "off_m": 0.86,
+        "triangles": 452
+      },
+      {
+        "declared_m": 185.89,
+        "off_m": 4.05,
+        "triangles": 226
+      }
+    ],
+    "triangles": 5056
+  },
   "distant ground at the nearest tower": {
-    "p95_m": 165.7,
-    "triangles": 30,
-    "typical_m": 84.0
+    "p5_m": -2.4,
+    "p95_m": 2.8,
+    "triangles": 780,
+    "typical_m": -0.1
   },
   "distant ground near home": {
+    "p5_m": -1.1,
     "p95_m": 0.9,
-    "triangles": 3281,
+    "triangles": 1985,
+    "typical_m": 0.0
+  },
+  "distant ground under the landscapes": {
+    "p5_m": -522.3,
+    "p95_m": -7.7,
+    "triangles": 3189,
+    "typical_m": -126.7
+  },
+  "distant ground under the valley": {
+    "p5_m": -308.0,
+    "p95_m": -16.3,
+    "triangles": 2635,
+    "typical_m": -124.4
+  },
+  "distant ground west of home": {
+    "p5_m": -8.2,
+    "p95_m": 7.6,
+    "triangles": 2520,
     "typical_m": 0.0
   },
   "height lost 0 km from home, mm": 0.0,
@@ -74,7 +124,75 @@
     ],
     "triangles": 5297
   },
-  "nearest tower foot above the ground, m": 77.7,
+  "lake slope": {
+    "levels": [
+      {
+        "declared_m": 0.02,
+        "off_m": 0.02,
+        "triangles": 3584
+      },
+      {
+        "declared_m": 0.08,
+        "off_m": 0.05,
+        "triangles": 1792
+      },
+      {
+        "declared_m": 0.23,
+        "off_m": 0.2,
+        "triangles": 896
+      },
+      {
+        "declared_m": 0.83,
+        "off_m": 0.32,
+        "triangles": 448
+      },
+      {
+        "declared_m": 38.83,
+        "off_m": 1.7,
+        "triangles": 224
+      }
+    ],
+    "triangles": 5742
+  },
+  "nearest tower foot above the ground, m": -30.0,
+  "pass gap": {
+    "levels": [
+      {
+        "declared_m": 0.0,
+        "off_m": 0.0,
+        "triangles": 3520
+      },
+      {
+        "declared_m": 0.0,
+        "off_m": 0.0,
+        "triangles": 1760
+      },
+      {
+        "declared_m": 0.0,
+        "off_m": 0.0,
+        "triangles": 880
+      },
+      {
+        "declared_m": 0.01,
+        "off_m": 0.01,
+        "triangles": 440
+      },
+      {
+        "declared_m": 0.28,
+        "off_m": 0.05,
+        "triangles": 220
+      }
+    ],
+    "triangles": 4992
+  },
+  "ring": {
+    "sections": 72,
+    "triangles": 372782
+  },
+  "small maps, worst typical error, m": [
+    "dolomites",
+    6.4
+  ],
   "tower": {
     "levels": [
       {

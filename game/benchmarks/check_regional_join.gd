@@ -152,17 +152,16 @@ func run():
 	var join = bg.regional_join
 	expect(join.limits == Vector2(-41200,48600), "Recheck the installed Millstreet coverage")
 	var count := 0
-	var arrays := bg._band.mesh.surface_get_arrays(0)
-	var uvs: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV]
-	for i in uvs.size():
-		var arc := bg.canonical_arc(uvs[i].x)
-		if join.outside(arc) != 0.0: continue
-		var point := Vector2(arc,uvs[i].y)
+	for i in join.vertices.size():
+		var at := Ring.Frame.coordinates(join.vertices[i])
+		if absf(join.outside(at.x)) > .5: continue
+		var arc: float = join.limits.x if at.x < 0.0 else join.limits.y
+		var point := Vector2(arc,at.z)
 		var expected := Ring.Frame.position(arc,arena.source.surface_height(point),point.y)
 		expect(expected.distance_to(join.vertices[i]) < .01, "Unmatched vertex %s" % point)
 		count += 1
 	expect(count == 12502, "Missing a full-resolution edge row")
-	add_body(bg._band.mesh,4)
+	for section in bg.bands: add_body(section.mesh,4)
 	for edge in [join.limits.x,join.limits.y]:
 		await check_side(edge)
 	print("REGIONAL_JOIN vertices=",count," failures=",failures)
