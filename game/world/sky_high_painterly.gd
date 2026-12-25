@@ -11,7 +11,10 @@ func _ready():
 		for z in 5:
 			var lat=lerpf(-25000,25000,z/4.0)
 			vertices.append(Ring.Frame.position(arc,altitude,lat));uv.append(Vector2(arc,lat))
-	for a in 2048:
+	# Far side first, so the clouds overhead cover the clouds beyond them.
+	for step in 2048:
+		@warning_ignore("integer_division")
+		var a: int=1024+step/2 if step%2==0 else 1023-step/2
 		for z in 4:
 			var v=a*5+z;indices.append_array([v,v+5,v+1,v+1,v+5,v+6])
 	arrays[Mesh.ARRAY_VERTEX]=vertices;arrays[Mesh.ARRAY_TEX_UV]=uv;arrays[Mesh.ARRAY_INDEX]=indices

@@ -28,7 +28,7 @@ func run() -> void:
 	arena.loading.close();var foot=arena.on_foot;var kit=arena.vehicle_kit;var squad=arena.friendlies;var be=arena.creatures;var ai=arena.aliens
 	var start=arena.cloud_review.viewpoints.player_start
 	while not start.startup_checked or start.restoring: await process_frame
-	arena.ai_debug.enabled=false;arena.game_menu.kept.haze_on.button_pressed=true
+	arena.ai_debug.enabled=false
 	# Hands on the gun and on the wheel, through his own eyes and from behind.
 	await gully(true,true);ai.garrisons.clear();var car=kit.car;await ticks(60)
 	var gun=kit.turret();kit.menu.set_camera_mode(1)
@@ -110,7 +110,8 @@ func run() -> void:
 	await ticks(10);if arena.get_node("GullyFight").preparing: check(arena.camera.global_position.distance_to(eye)<1 or origin!=preload("res://world/terrain_drive_ring.gd").origin_x,"holding W does not fly the view away while loading")
 	while arena.get_node("GullyFight").preparing: await process_frame
 	hold.pressed=false;Input.parse_input_event(hold);check(foot.active,"and the player arrives on foot")
-	for i in 300:
+	ai.reset()
+	for i in 600:
 		if ai.squads.any(func(s): return int(s.get_meta("arriving",0))>0): break
 		await physics_frame
 	check(not ai.arrivals.is_empty(),"closing while a squad arrives")

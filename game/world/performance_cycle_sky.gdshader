@@ -6,6 +6,10 @@ uniform float weather_overcast=0.0;
 uniform vec3 sky_tint=vec3(1.0);
 uniform vec3 sun_direction=vec3(0,1,0);
 uniform bool cycle_enabled=false;
+uniform float air_density=0.0;
+uniform float air_height=2500.0;
+uniform float air_above=1.0;
+uniform vec3 air_color=vec3(0.62,0.74,0.86);
 void sky(){
  vec3 view=normalize(EYEDIR);vec3 up_axis=normalize(local_up);
  float up=dot(view,up_axis);
@@ -21,4 +25,6 @@ void sky(){
   COLOR+=(1.0-weather_overcast)*mix(vec3(1.0,0.28,0.05),vec3(1.0,0.95,0.8),smoothstep(0.0,0.3,sun_height))*disk;
  }
  COLOR=planet_sky(COLOR,normalize(EYEDIR),day,weather_overcast);
+ // The same air as the ring: little of it straight up, much of it level.
+ COLOR=mix(COLOR,air_color,1.0-exp(-min(air_density*air_height*air_above/max(up,0.03),20.0)));
 }

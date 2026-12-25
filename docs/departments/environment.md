@@ -12,6 +12,8 @@ The [autumn test](../handovers/2026-12-10-forest-performance.md) checks both dir
 
 [Background and prior work](../../WILDERNESS-RARE-TREES.md)
 
+Each weather in [performance_weather](../../game/world/performance_weather.gd) sets one visibility. It gives the haze its thickness everywhere, from the near ground to the far side of the ring. The menu sliders scale it.
+
 ## Interfaces
 
 World supplies geometry and edit footprints. Rendering owns representation costs and transitions. Art owns silhouettes. Tools must preserve explicit painted choices.

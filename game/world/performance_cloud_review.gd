@@ -53,16 +53,25 @@ func setup(owner_arena: Node3D):
 		var shader=Shader.new()
 		shader.code=surface.shader.code.replace("uniform vec3 to_sun","uniform vec3 cycle_surface_tint=vec3(1.0);\nuniform vec3 to_sun").replace("mix(lit, sky_color, fog)","mix(lit*cycle_surface_tint, sky_color, fog)")
 		surface.shader=shader;backdrop_surfaces.append(surface)
-	# Patch only the review materials, preserving older scenes and their defaults.
+	# The ring band and rim walls share the clouds' haze and regional sunlight.
 	for key in ["_mat","_wall_mat"]:
 		var surface: ShaderMaterial=arena.backdrop.get(key)
 		var shader=Shader.new()
 		var source: String=surface.shader.code
-		source=source.replace("shader_type spatial;", "shader_type spatial;\n#include \"res://world/performance_ring_light.gdshaderinc\"")
+		var swaps={"shader_type spatial;":"shader_type spatial;\n#include \"res://world/performance_ring_light.gdshaderinc\"",
+			"float fog = 1.0 - exp(-haze_density * dist);":"float fog = ring_haze(v_world_pos,CAMERA_POSITION_WORLD);\n	vec3 haze = ring_haze_color(v_world_pos,dist,fog);\n	FOG = vec4(0.0);"}
 		if key=="_mat":
-			source=source.replace("vec3 col = mix(lit, sky_color, fog);", "vec3 col = mix(lit, sky_color, fog);\nif(ring_cycle_enabled) col=ring_surface_light(albedo,n,v_world_pos,fog,sky_color,dist);")
+			swaps["float light_fog = 1.0 - exp(-haze_density * 0.30 * dist);"]="float light_fog = 1.0 - pow(1.0 - fog, 0.30);"
+			# Distant ground seen from below was lit as if upside down.
+			swaps["if (!FRONT_FACING) { n = -n; }"]="if (dot(n, vec3(-v_world_pos.x-cycle_origin.x, cycle_radius-v_world_pos.y-cycle_origin.y, 0.0)) < 0.0) { n = -n; }"
+			swaps["vec3 col = mix(lit, sky_color, fog);"]="vec3 col = ring_air_mix(lit, haze, fog);\nif(ring_cycle_enabled) col=ring_surface_light(albedo,n,v_world_pos,fog,dist);"
+			swaps["ALBEDO = texture(sat_tex, uv_home).rgb * weight;"]="ALBEDO = texture(sat_tex, uv_home).rgb * weight * (1.0 - fog);"
+			swaps["EMISSION = col * (1.0 - weight);"]="EMISSION = col * (1.0 - weight) + haze * fog * weight;"
 		else:
-			source=source.replace("ALBEDO = mix(lit*cycle_surface_tint, sky_color, fog);", "ALBEDO = mix(lit*cycle_surface_tint, sky_color, fog);\nif(ring_cycle_enabled) ALBEDO=ring_surface_light(wall_color*(0.94+0.06*band),n,v_world_pos,fog,sky_color,dist);")
+			swaps["ALBEDO = mix(lit*cycle_surface_tint, sky_color, fog);"]="ALBEDO = ring_air_mix(lit*cycle_surface_tint, haze, fog);\nif(ring_cycle_enabled) ALBEDO=ring_surface_light(wall_color*(0.94+0.06*band),n,v_world_pos,fog,dist);"
+		for old in swaps:
+			if source.count(old)!=1: push_error("Ring haze: the ring shader no longer has '%s'" % old)
+			source=source.replace(old,swaps[old])
 		shader.code=source;surface.shader=shader
 	dialog=AcceptDialog.new();dialog.title="Clouds, weather and daylight review";dialog.min_size=Vector2i(660,530);arena.add_child(dialog)
 	dialog.add_to_group("controller_modal_ui")
@@ -102,6 +111,7 @@ func setup(owner_arena: Node3D):
 	var weather_note=Label.new();weather_note.text="Use Billboards + high painterly layer. Rain stays near the camera.\nSun shafts fade behind solid occluders; this is an art approximation."
 	weather_column.add_child(weather_note)
 	set_mode(0)
+	set_weather(weather_profile)
 	var view_column=VBoxContainer.new();view_column.name="Viewpoints";tabs.add_child(view_column)
 	viewpoints=preload("res://world/performance_viewpoints.gd").new();add_child(viewpoints);viewpoints.setup(arena,self,view_column)
 func open_review():
@@ -135,7 +145,7 @@ func set_lighting(sky_color: Color, cloud_color: Color):
 	arena.daylight.environment.sky=arena.sky_comparison.painted_sky if day_cycle.enabled or arena.sky_comparison.painted else arena.sky_comparison.original_sky
 	apply_weather_lighting()
 func select_shaders():
-	var use_experiments: bool=mode>0 or (day_cycle!=null and day_cycle.enabled) or (not weather_profile.is_empty() and not weather_profile.is_original)
+	var use_experiments: bool=mode>0 or (day_cycle!=null and day_cycle.enabled) or not weather_profile.is_empty()
 	if use_experiments==experimental_shaders:return
 	experimental_shaders=use_experiments
 	ring_uniform_state.clear()
@@ -158,14 +168,13 @@ func _process(delta: float):
 	apply_weather_lighting()
 	update_ring_lighting()
 	if mode==0:return
-	if playing:cloud_time+=delta*speed*(lerpf(.4,2.0,float(weather_profile.wind)) if not weather_profile.is_original else 1.0)
+	if playing:cloud_time+=delta*speed*lerpf(.4,2.0,float(weather_profile.wind))
 	update_time()
 
 func set_weather(profile: Dictionary):
 	var env: Environment=arena.daylight.environment
-	if not profile.is_original and weather_restore.is_empty():
-		weather_restore={"horizon":arena.backdrop.horizon_color,"sun_energy":arena.daylight.sun.light_energy,"ambient_energy":env.ambient_light_energy,"haze":arena.sky_comparison.weather_haze_density}
-		for key in ["fog_enabled","fog_density","fog_light_color","fog_sky_affect"]:weather_restore[key]=env.get(key)
+	if weather_restore.is_empty():
+		weather_restore={"horizon":arena.backdrop.horizon_color,"sun_energy":arena.daylight.sun.light_energy,"ambient_energy":env.ambient_light_energy}
 		weather_restore.sun=arena.backdrop._mat.get_shader_parameter("daylight_sun")
 		weather_restore.ambient=arena.backdrop._mat.get_shader_parameter("daylight_ambient")
 		# Both previews restore the lighting from before either preview began.
@@ -180,27 +189,8 @@ func set_weather(profile: Dictionary):
 	rain.configure(float(profile.rain),float(profile.wind))
 	valley_mist.visible=float(profile.get("mist_density",0.0))>0
 	valley_mist.material.set_shader_parameter("density",float(profile.get("mist_density",0.0))*4.0)
-	if profile.is_original:
-		if not weather_restore.is_empty():
-			for key in ["fog_enabled","fog_density","fog_light_color","fog_sky_affect"]:env.set(key,weather_restore[key])
-			arena.sky_comparison.weather_haze_density=weather_restore.haze
-			arena.backdrop.horizon_color=weather_restore.horizon
-			for key in day_cycle.backdrop_materials():arena.backdrop.get(key).set_shader_parameter("sky_color",weather_restore.horizon)
-			arena.sky_comparison.apply_atmosphere()
-			arena.daylight.sun.light_energy=weather_restore.sun_energy;env.ambient_light_energy=weather_restore.ambient_energy
-			arena.backdrop._mat.set_shader_parameter("daylight_sun",weather_restore.sun)
-			arena.backdrop._mat.set_shader_parameter("daylight_ambient",weather_restore.ambient)
-			weather_restore.clear()
-			if day_cycle.enabled:day_cycle.apply_time()
-		return
-	env.fog_enabled=profile.fog_density>0;env.fog_density=profile.fog_density
-	env.fog_sky_affect=1.0-exp(-float(profile.fog_density)*1000.0)
 	arena.sky_comparison.weather_haze_density=profile.fog_density
-	if profile.name=="Mist" and not weather.cycling:
-		env.fog_enabled=false;env.fog_sky_affect=0.0
-		arena.sky_comparison.weather_haze_density=0.0
-		arena.sky_comparison.apply_atmosphere()
-	apply_weather_lighting()
+	apply_weather_lighting();arena.sky_comparison.apply_atmosphere()
 func apply_weather_uniforms():
 	if weather_profile.is_empty():return
 	for mat in cached.materials:
@@ -211,7 +201,7 @@ func apply_weather_uniforms():
 	upper.set_shader_parameter("weather_fill",weather_profile.upper_fill)
 	arena.sky_comparison.painted_material.set_shader_parameter("weather_overcast",weather_profile.upper_fill)
 func apply_weather_lighting():
-	if weather_profile.is_empty() or weather_profile.is_original:return
+	if weather_profile.is_empty() or weather_restore.is_empty():return
 	var d=arena.daylight;var p=weather_profile
 	var sky_color: Color=day_cycle.sky_tint if day_cycle.enabled else Color.WHITE
 	var base_horizon: Vector3=Vector3(.62*sky_color.r,.74*sky_color.g,.86*sky_color.b) if day_cycle.enabled else weather_restore.horizon

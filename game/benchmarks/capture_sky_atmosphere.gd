@@ -31,16 +31,15 @@ func run():
 	for sign in [-1,1]:
 		arena.camera.look_at(p+Vector3(sign,0.15,0)*100);await capture("ring-negative" if sign<0 else "ring-positive")
 	arena.camera.look_at(p+Vector3.UP*100,Vector3.FORWARD);await capture("overhead")
-	sky.set_painted(false);sky.haze_enabled=false
+	sky.set_painted(false);sky.haze_amount=0
 	for clip in [0.2,0.5]:
 		arena.camera.near=clip;await capture("clip-"+str(clip))
-	arena.camera.near=0.5;sky.set_painted(true);sky.haze_enabled=true
-	sky.haze_strength=0.4;sky.haze_reach_km=300;sky.apply_atmosphere()
-	assert(is_equal_approx(arena.backdrop._mat.get_shader_parameter("haze_strength"),0.4))
-	assert(is_equal_approx(arena.backdrop._mat.get_shader_parameter("haze_density"),1.0/300000))
+	arena.camera.near=0.5;sky.set_painted(true)
+	sky.haze_amount=0.4;sky.apply_atmosphere()
+	assert(is_equal_approx(arena.backdrop._mat.get_shader_parameter("air_density"),sky.weather_haze_density*.4))
 	arena.camera.look_at(p+Vector3(1,0.15,0)*100);await capture("haze-reduced")
-	sky.haze_enabled=false;await capture("haze-off")
-	sky.haze_enabled=true;sky.haze_strength=1;sky.haze_reach_km=100
+	sky.haze_amount=0;await capture("haze-off")
+	sky.haze_amount=1
 	sky.high_painterly.set_altitude(10000);assert(sky.high_painterly.material_override.get_shader_parameter("altitude")==10000)
 	sky.high_painterly.set_altitude(6000)
 	sky.set_brightness(0.5);assert(sky.high_painterly.material_override.get_shader_parameter("cloud_brightness")==0.5)

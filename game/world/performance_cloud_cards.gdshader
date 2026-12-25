@@ -18,6 +18,7 @@ varying vec2 evolution_offset;
 varying float evolution_scale;
 varying float tile_index;
 varying float range_alpha;
+varying vec4 card_haze;
 void vertex(){
  vec3 centre=MODEL_MATRIX[3].xyz;
  float wrap_alpha=1.0;
@@ -39,6 +40,7 @@ void vertex(){
  evolution_scale=evolution_enabled?1.0+sin(phase*0.83)*0.035:1.0;
  vec3 delta=CAMERA_POSITION_WORLD-centre;
  float dist=length(delta);
+ card_haze=ring_fog(centre,CAMERA_POSITION_WORLD);
  if(!geometry_oriented || drift_enabled){
   vec3 local_up=drift_enabled?normalize(vec3(-centre.x-ring_origin_offset.x,477464.8293-centre.y-ring_origin_offset.y,0.0)):normalize(MODEL_MATRIX[1].xyz);
   vec3 front=dist>0.01?delta/dist:-local_up;
@@ -64,4 +66,5 @@ void fragment(){
  if(tex.a<0.008){discard;}
  ALBEDO=tex.rgb*vec3(0.94,0.96,1.0)*cloud_brightness*regional_tint*weather_darkness;
  ALPHA=tex.a*range_alpha;
+ FOG=card_haze;
 }

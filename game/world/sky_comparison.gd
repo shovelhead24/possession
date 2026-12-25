@@ -26,10 +26,14 @@ var preset_picker: OptionButton
 var brightness := 1.0
 var high_painterly: MeshInstance3D
 var upper_altitude := 6000.0
-var haze_enabled := true
-var haze_strength := 1.0
-var haze_reach_km := 100.0
+## Multiplies the haze of whatever weather is showing.
+var haze_amount := 1.0
+## Haze thins to about a third at this height, in metres.
+var haze_height := 1000.0
+## 0 leaves the far side of the ring to the weather, 1 clears it.
+var haze_far_clear := 0.0
 var weather_haze_density := 0.0
+var air_state := []
 var coverage_variation := 0.8
 const PRESETS := ["Rebuild baseline", "Billboard clouds", "Marching cubes", "Legacy three layers", "Ring five layers", "High painterly layer", "Marching cubes + billboards", "Billboards + high cirrus", "Marching cubes + billboards + high cirrus", "Billboards + high painterly layer"]
 
@@ -40,12 +44,6 @@ func setup(owner_arena: Node3D) -> void:
 	arena.camera.near=0.5
 	process_priority=102
 	original_sky=arena.daylight.environment.sky
-	# Clone shader code so the controls only affect this scene's materials.
-	for mat in [arena.backdrop._mat,arena.backdrop._wall_mat]:
-		if not mat: continue
-		var shader=Shader.new()
-		shader.code=mat.shader.code.replace("uniform float haze_density", "uniform float haze_strength = 1.0;\nuniform float haze_density").replace("1.0 - exp(-haze_density * dist)", "haze_strength * (1.0 - exp(-haze_density * dist))").replace("1.0 - exp(-haze_density * 0.30 * dist)", "haze_strength * (1.0 - exp(-haze_density * 0.30 * dist))")
-		mat.shader=shader
 	painted_material=ShaderMaterial.new()
 	painted_material.shader=preload("res://world/sky_painterly_background.gdshader")
 	painted_sky=Sky.new();painted_sky.sky_material=painted_material
@@ -84,10 +82,9 @@ func setup(owner_arena: Node3D) -> void:
 	var altitude_control=SpinBox.new();altitude_control.min_value=3000;altitude_control.max_value=12000;altitude_control.step=500;altitude_control.value=upper_altitude;altitude_line.add_child(altitude_control)
 	altitude_control.value_changed.connect(func(value): upper_altitude=value;if high_painterly: high_painterly.set_altitude(value))
 	add_number(cloud_rows,"Upper cloud coverage variation",0,1,0.05,coverage_variation,func(value): coverage_variation=value;apply_atmosphere())
-	var haze_toggle=CheckButton.new();haze_toggle.text="Blue distance haze";haze_toggle.button_pressed=haze_enabled;haze_rows.add_child(haze_toggle);haze_controls.on=haze_toggle
-	haze_toggle.toggled.connect(func(value): haze_enabled=value;apply_atmosphere())
-	haze_controls.strength=add_number(haze_rows,"Haze strength",0,1,0.05,haze_strength,func(value): haze_strength=value;apply_atmosphere())
-	haze_controls.reach=add_number(haze_rows,"Haze reach (km; larger = clearer further)",10,1500,10,haze_reach_km,func(value): haze_reach_km=value;apply_atmosphere())
+	haze_controls.amount=add_number(haze_rows,"Haze amount (0 none, 1 normal)",0,4,0.1,haze_amount,func(value): haze_amount=value;apply_atmosphere())
+	haze_controls.height=add_number(haze_rows,"Haze height (m; low hugs the ground)",300,12000,100,haze_height,func(value): haze_height=value;apply_atmosphere())
+	haze_controls.far=add_number(haze_rows,"Clear the far side of the ring",0,1,0.05,haze_far_clear,func(value): haze_far_clear=value;apply_atmosphere())
 	var note=Label.new();note.text="Ctrl+F12: next comparison preset. All layers can be combined.\nMarching cubes fills in gradually. Settings reset on restart.";column.add_child(note)
 	apply_preset(9)
 	apply_atmosphere()
@@ -97,12 +94,42 @@ func add_number(column: VBoxContainer,title: String,minimum: float,maximum: floa
 	var label=Label.new();label.text=title;label.size_flags_horizontal=Control.SIZE_EXPAND_FILL;line.add_child(label)
 	var control=SpinBox.new();control.min_value=minimum;control.max_value=maximum;control.step=step;control.value=value;line.add_child(control);control.value_changed.connect(changed);return control
 
+## One haze for near ground, ring, walls, clouds, distant structures and sky.
+## The weather sets how thick it is; the three controls work in every weather.
+# see .decisions/rendering.md#one-haze
 func apply_atmosphere() -> void:
-	for mat in [arena.backdrop._mat,arena.backdrop._wall_mat]:
-		if not mat: continue
-		mat.set_shader_parameter("haze_density",maxf(weather_haze_density,1.0/(haze_reach_km*1000.0)))
-		mat.set_shader_parameter("haze_strength",haze_strength if haze_enabled else 0.0)
 	if high_painterly: high_painterly.material_override.set_shader_parameter("coverage_variation",coverage_variation)
+	var eye: Vector3=arena.camera.global_position
+	var height := maxf(Ring.coordinates(eye).y,0.0)
+	var tone: Vector3=arena.backdrop.horizon_color
+	var state := [weather_haze_density,haze_amount,haze_height,haze_far_clear,tone,snappedf(height,5.0),painted_material.shader,Ring.offset()]
+	if state==air_state: return
+	air_state=state
+	var density := weather_haze_density*haze_amount
+	# Near ground uses Godot's fog, which has no height. Give it the average
+	# between the eye and the floor, so it meets the ring without a step.
+	var x := height/haze_height
+	var env: Environment=arena.daylight.environment
+	env.fog_enabled=true;env.fog_sky_affect=0.0
+	env.fog_density=density*((1.0-exp(-x))/x if x>.01 else 1.0)
+	env.fog_light_color=Color(tone.x,tone.y,tone.z)
+	var materials: Array=[arena.backdrop._mat,arena.backdrop._wall_mat]
+	if high_painterly: materials.append(high_painterly.material_override)
+	if legacy and legacy.cached: materials.append_array(legacy.cached.materials)
+	for mat in materials:
+		if mat: air_for(mat)
+	painted_material.set_shader_parameter("air_density",density)
+	painted_material.set_shader_parameter("air_height",haze_height)
+	painted_material.set_shader_parameter("air_above",exp(-x))
+	painted_material.set_shader_parameter("air_color",tone)
+
+func air_for(mat: ShaderMaterial) -> void:
+	mat.set_shader_parameter("air_density",weather_haze_density*haze_amount)
+	mat.set_shader_parameter("air_height",haze_height)
+	mat.set_shader_parameter("air_far_clear",haze_far_clear)
+	mat.set_shader_parameter("air_color",arena.backdrop.horizon_color)
+	mat.set_shader_parameter("cycle_origin",Ring.offset())
+	mat.set_shader_parameter("cycle_radius",Ring.Frame.CIRCUMFERENCE/TAU)
 
 func update_legacy() -> void:
 	if legacy==null:

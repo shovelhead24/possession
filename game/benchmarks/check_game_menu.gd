@@ -59,11 +59,15 @@ func run() -> void:
 	for text in ["Nearest reptile","Nearest T. rex","Be yourself again"]:
 		check(menu.pages.Play.find_children("*","Button",true,false).any(func(b): return b.text==text),"Play has "+text)
 	var sky=arena.sky_comparison;var sky_page: Control=menu.pages["Sky + weather"]
-	for key in ["on","strength","reach"]: check(sky_page.is_ancestor_of(sky.haze_controls[key]),"haze "+key+" is on Sky + weather")
+	for key in ["amount","height","far"]: check(sky_page.is_ancestor_of(sky.haze_controls[key]),"haze "+key+" is on Sky + weather")
 	check(sky_page.is_ancestor_of(sky.cloud_rows) and sky_page.is_ancestor_of(arena.daylight.sun_rows),"clouds and the fixed sun are too")
-	var haze_was: float=sky.haze_controls.strength.value
-	sky.haze_controls.strength.value=.4;check(is_equal_approx(sky.haze_strength,sky.haze_controls.strength.value) and sky.haze_strength!=haze_was,"haze strength changes the haze")
-	sky.haze_controls.strength.value=haze_was
+	# Every weather must answer to the haze controls, on the ring and near ground.
+	var haze_was: float=sky.haze_controls.amount.value;var env: Environment=arena.daylight.environment
+	for w in arena.cloud_review.weather.NAMES.size():
+		arena.cloud_review.weather.set_preset(w);sky.haze_controls.amount.value=1;var near: float=env.fog_density;var ring: float=arena.backdrop._mat.get_shader_parameter("air_density")
+		sky.haze_controls.amount.value=2
+		check(near>0 and is_equal_approx(env.fog_density,near*2) and is_equal_approx(arena.backdrop._mat.get_shader_parameter("air_density"),ring*2),"haze amount works in "+arena.cloud_review.weather.NAMES[w])
+	sky.haze_controls.amount.value=haze_was
 	# Settings do something and are remembered.
 	menu.kept.mouse_speed.value=2.0;menu.kept.mouse_flip.button_pressed=true;menu.kept.pad_speed.value=.5;menu.kept.volume.value=50
 	check(arena.on_foot.look_speed==2.0 and arena.vehicle_kit.look_speed==2.0 and arena.on_foot.look_flip==-1.0,"mouse settings reach foot and vehicles")

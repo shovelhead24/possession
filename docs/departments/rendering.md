@@ -16,6 +16,8 @@ The driving backdrop enables `DRIVE_JOIN` in [ring_vibes](../../game/mocks/ring_
 
 [Background and prior work](../../WILDERNESS-TREE-IMPOSTORS.md)
 
+All haze comes from [performance_ring_light](../../game/world/performance_ring_light.gdshaderinc) and `apply_atmosphere` in [sky_comparison](../../game/world/sky_comparison.gd). Anything seen at a distance must use it, or it will stand out in fog. See the [rule](../../.decisions/rendering.md).
+
 ## Interfaces
 
 Environment defines populations, Art defines appearance and UI exposes quality settings. Report memory alongside timing. Preserve sky, haze and lighting of held weapons.

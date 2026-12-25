@@ -95,9 +95,9 @@ func run():
 				graphics.set_quality(5);await timing("combined-2x-125");await capture("wilderness-aa-combined")
 				graphics.set_quality(1);assert(is_equal_approx(root.scaling_3d_scale,1.0))
 			review.weather.set_preset(9);landmarks.update_haze()
-			assert(is_equal_approx(float(landmarks.stone.get_shader_parameter("haze_cap")),1.0))
+			var thick: float=landmarks.stone.get_shader_parameter("air_density")
 			review.weather.set_preset(2);landmarks.update_haze()
-			assert(float(landmarks.stone.get_shader_parameter("haze_cap"))<.8)
+			assert(float(landmarks.stone.get_shader_parameter("air_density"))<thick*.1)
 			var building=landmarks.structures[0]
 			var up=Ring.up_at(building.global_position)
 			arena.camera.global_position=building.global_position-building.global_basis.z.normalized()*10500+up*2600

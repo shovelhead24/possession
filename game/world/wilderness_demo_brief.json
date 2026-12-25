@@ -1,7 +1,7 @@
 {
   "title": "Possession",
-  "iteration": "2026-12-25 / Arms, haze and lost controls back",
-  "goal": "Go through the list one by one and say which ones feel right: hands on the wheel, hands on the gun, taking the driver's seat, haze, sprint, being a reptile, being the T. rex, patrols.",
-  "changes": "The driver sits forward with bent arms, and your own arms are no longer cut open in first person. You can see your hands on the gun. A soldier always leaves the driver's seat when you take it. Haze and cloud settings are on the Sky + weather page. Sprint, patrol routes and steering enemies are back.",
-  "controls": "Shift sprints on foot. G swaps between the wheel and the gun, and C changes the view.\nEsc, Play: Nearest reptile or Nearest T. rex lets you steer one. WASD, Shift to run, click to fire or bite, Q for the next one, E to be yourself.\nEsc, Play: show or pause patrols. There are no routes yet: give a squad one with F1, Actors.\nEsc, Sky + weather: haze on or off, strength and reach."
+  "iteration": "2026-12-25 / One haze for every weather",
+  "goal": "Look along the ring in different weather and times of day. Set the three haze sliders to what looks right to you, and say what you chose.",
+  "changes": "Haze now works in every weather, and you can see the far side of the ring again. Clear shows it in detail, scattered cloud veils it, rain and thick fog hide it. The Original weather is gone. Bright cloud has its clouds and light, with the new haze. Land across the lake no longer goes dark by day.",
+  "controls": "Esc, Sky + weather, Haze. Amount: 0 is none, 1 is normal. Height: low hugs the ground and leaves the ring clear, high reaches up it. Clear the far side: brings the ring out of thick haze.\nPick a weather on the same page to stop it changing by itself. The haze sliders are remembered.\nStill to try: Shift sprints. Esc, Play: Nearest reptile or Nearest T. rex."
 }

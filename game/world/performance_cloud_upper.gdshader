@@ -15,11 +15,15 @@ uniform bool drift_enabled=false;
 uniform bool evolution_enabled=false;
 varying vec2 cloud_uv;
 varying vec2 evolution;
+varying vec3 place;
+varying float cloud_across;
 void vertex(){
  float radius=477464.8293;float theta=UV.x/radius;float rr=radius-altitude;
  VERTEX=vec3(rr*sin(theta),altitude+2.0*rr*pow(sin(theta*0.5),2.0),UV.y);
  regional_tint=ring_cycle_enabled?ring_cloud_light(dot(vec3(-sin(theta),cos(theta),0.0),normalize(cycle_sun))):cloud_tint;
  evolution=evolution_enabled?vec2(sin(cloud_time*0.009),cos(cloud_time*0.007))*0.025:vec2(0.0);
+ cloud_across=UV.y;
+ place=(MODEL_MATRIX*vec4(VERTEX,1.0)).xyz;
  cloud_uv=UV/62500.0; // 48 exact repeats around the 3,000 km ring: no seam.
 }
 void fragment(){
@@ -33,6 +37,9 @@ void fragment(){
  tex.a*=mix(1.0,weather,coverage_variation);
  tex.rgb*=mix(1.0,mix(0.78,1.08,weather),coverage_variation);
  tex.a=clamp(mix(tex.a,max(tex.a,0.92),weather_fill)*weather_opacity,0.0,1.0);
+ // Thin out toward the rim walls instead of ending in a straight line.
+ tex.a*=1.0-smoothstep(9000.0,24500.0,abs(cloud_across)+(broad-0.5)*9000.0);
  if(tex.a<0.008){discard;}
  ALBEDO=tex.rgb*cloud_brightness*regional_tint*weather_darkness;ALPHA=tex.a;
+ FOG=ring_fog(place,CAMERA_POSITION_WORLD);
 }

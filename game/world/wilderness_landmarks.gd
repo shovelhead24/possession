@@ -38,16 +38,7 @@ func _process(delta: float):
 	haze_clock-=delta
 	if haze_clock<=0.0:haze_clock=.25;update_haze()
 func update_haze():
-	var env: Environment=arena.daylight.environment
-	var density: float=env.fog_density if env.fog_enabled else 0.0
-	# Match the far-ring's limited haze during fair weather; retain full
-	# obscuration in rain and thick fog so weather still changes the vista.
-	var cap=lerpf(.68,1.0,smoothstep(.0003,.0008,density))
-	var color=env.fog_light_color
-	for mat in [stone,dark,glow]:
-		mat.set_shader_parameter("haze_density",density)
-		mat.set_shader_parameter("haze_color",Vector3(color.r,color.g,color.b))
-		mat.set_shader_parameter("haze_cap",cap)
+	for mat in [stone,dark,glow]: arena.sky_comparison.air_for(mat)
 func box(parent: Node3D, size: Vector3, position: Vector3, material: Material):
 	var shape=BoxMesh.new();shape.size=size
 	var visual=MeshInstance3D.new();visual.mesh=shape;visual.material_override=material

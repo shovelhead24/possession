@@ -2,22 +2,23 @@ extends Node
 ## Session-only weather data/UI. The caller owns all rendering and restoration.
 ## Visibility is approximate 5% transmission distance: density = -ln(.05) / metres.
 signal weather_changed(profile: Dictionary)
-const NAMES=["Original", "Clear", "Scattered", "Overcast", "Drizzle", "Steady rain", "Wind-driven rain", "Passing showers", "Mist", "Thick fog"]
+const NAMES=["Bright cloud", "Clear", "Scattered", "Overcast", "Drizzle", "Steady rain", "Wind-driven rain", "Passing showers", "Mist", "Thick fog"]
 # card fraction, upper opacity, upper fill, cloud brightness, sun, ambient,
-# visibility metres (0 disables weather fog), rain, wind.
+# visibility metres (0 = no haze at all), rain, wind.
 const VALUES=[
-	[1.0,1.0,0.0,1.0,1.0,1.0,0.0,0.0,0.0],
-	[0.18,0.12,0.0,1.05,1.05,1.0,0.0,0.0,0.15],
-	[0.55,0.45,0.0,1.0,0.95,1.0,12000.0,0.0,0.25],
-	[1.0,1.0,0.68,0.78,0.28,0.90,5000.0,0.0,0.35],
-	[0.95,1.0,0.55,0.77,0.35,0.92,2500.0,0.18,0.20],
-	[1.0,1.0,0.78,0.66,0.20,0.82,1200.0,0.58,0.40],
-	[1.0,1.0,0.88,0.55,0.13,0.76,800.0,0.88,0.95],
-	[0.85,0.85,0.45,0.82,0.55,0.95,2200.0,0.35,0.55],
+	[1.0,1.0,0.0,1.0,1.0,1.0,60000.0,0.0,0.10],
+	[0.18,0.12,0.0,1.05,1.05,1.0,90000.0,0.0,0.15],
+	[0.55,0.45,0.0,1.0,0.95,1.0,45000.0,0.0,0.25],
+	[1.0,1.0,0.68,0.78,0.28,0.90,14000.0,0.0,0.35],
+	[0.95,1.0,0.55,0.77,0.35,0.92,6000.0,0.18,0.20],
+	[1.0,1.0,0.78,0.66,0.20,0.82,2500.0,0.58,0.40],
+	[1.0,1.0,0.88,0.55,0.13,0.76,1400.0,0.88,0.95],
+	[0.85,0.85,0.45,0.82,0.55,0.95,8000.0,0.35,0.55],
 	[0.40,0.55,0.15,0.94,0.65,0.98,650.0,0.0,0.10],
 	[0.25,0.65,0.38,0.88,0.25,0.93,120.0,0.0,0.08],
 ]
 const CYCLE_ORDER=[2,3,4,7,1,2,8,2,5,6,3,1]
+const MIST_AIR=25000.0
 const CYCLE_SECONDS=180.0
 const BLEND_SECONDS=45.0
 var cycling=false
@@ -56,8 +57,8 @@ func setup(owner_arena: Node3D, column: VBoxContainer) -> void:
 	wind_control=SpinBox.new();wind_control.min_value=0;wind_control.max_value=100;wind_control.step=1;wind_control.suffix="%";row.add_child(wind_control)
 	wind_control.value_changed.connect(func(value: float):set_wind(value/100.0))
 	row=HBoxContainer.new();column.add_child(row)
-	label=Label.new();label.text="Visibility (0 = no weather fog)";row.add_child(label)
-	visibility_control=SpinBox.new();visibility_control.min_value=0;visibility_control.max_value=50000;visibility_control.step=50;visibility_control.suffix="m";row.add_child(visibility_control)
+	label=Label.new();label.text="Visibility in this weather";row.add_child(label)
+	visibility_control=SpinBox.new();visibility_control.min_value=0;visibility_control.max_value=200000;visibility_control.step=50;visibility_control.suffix="m";row.add_child(visibility_control)
 	visibility_control.value_changed.connect(set_visibility)
 	set_preset(0)
 
@@ -84,7 +85,7 @@ func set_wind(value: float) -> void:
 
 func set_visibility(value: float) -> void:
 	set_cycling(false)
-	visibility_m=0.0 if value<=0.0 else clampf(value,50.0,50000.0)
+	visibility_m=0.0 if value<=0.0 else clampf(value,50.0,200000.0)
 	manual_visibility=true;sync_controls();emit_profile(true)
 
 func current_profile() -> Dictionary:
@@ -102,19 +103,16 @@ func current_profile() -> Dictionary:
 		profile.cloud_darkness=lerpf(1.0,0.65,shower)
 		profile.sun_gain=lerpf(0.90,0.22,shower)
 		profile.ambient_gain=lerpf(1.0,0.84,shower)
-		if not manual_visibility:visibility=lerpf(8000.0,1400.0,shower)
+		if not manual_visibility:visibility=lerpf(30000.0,2500.0,shower)
 	profile.fog_density=2.995732/maxf(50.0,visibility) if visibility>0.0 else 0.0
-	# Metadata makes the visibility control interpretable and lets the caller
-	# distinguish untouched Original from custom rain/fog on that preset.
 	profile.visibility_m=visibility
-	profile.is_original=selected==0 and not manual_rain and not manual_visibility and is_zero_approx(wind)
 	profile.mist_density=profile.fog_density if selected==8 else 0.0
-	if selected==8:profile.fog_density=0.0
+	# The bank lies in the valley. Above it the air is only a little hazy.
+	if selected==8:profile.fog_density=2.995732/MIST_AIR
 	if cycling and not cycle_from.is_empty():
 		var blend=smoothstep(0.0,BLEND_SECONDS,cycle_elapsed)
 		for key in ["cloud_fraction","upper_opacity","upper_fill","cloud_darkness","sun_gain","ambient_gain","fog_density","mist_density","rain","wind"]:
 			profile[key]=lerpf(float(cycle_from.get(key,0.0)),float(profile[key]),blend)
-		profile.is_original=false
 	return profile
 
 func emit_profile(force := false) -> void:

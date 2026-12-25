@@ -12,3 +12,9 @@
 **Status:** active
 **Decision:** The user's E3 2000 Halo reference, purple accents and dramatic sky define the current direction. Preserve the current build's haze as a key source of scale. Explore a painterly large sky composition with limited motion; retain spatially correct reachable ring geometry. Crude-realistic near objects remain required. The earlier retail-Level-2-exclusive palette and generic teal/white high-importance accents yield to the new brief where they conflict; coarse fidelity and hardware constraints remain. This is no authorisation to alter existing haze tuning.
 **Why:** A shared world look and complete per-job brief must precede individual production assets. Neutral inspection and in-world approval serve different purposes; the review-render lighting defect does not invalidate the current world haze. See docs/art-production-brief.md for references, deliverables, boundaries and production gates.
+
+### one-haze — One haze, dense at the floor, set by the weather
+**Date:** 2026-12-25
+**Status:** active
+**Decision:** Near ground, ring, rim walls, clouds, distant structures and sky share one haze. It thins with height, so it gathers along the ring while the far side shows through. The weather sets its thickness and the player's sliders scale it in every weather. There is no separate legacy haze or Original weather. Default numbers wait for the player's tuning.
+**Why:** The player wants detail on the far side of the ring depending on the weather, and likes haze running along the ring. A second haze per weather had overruled the controls and hidden the ring.
