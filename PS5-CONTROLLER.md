@@ -30,7 +30,8 @@ or driver settings. Physical movement/button presses have not been playtested.
 | D-pad down | Digging grenade on foot; right the vehicle while driving |
 | D-pad up | Headlights |
 | D-pad left | Swap between driving and the Warthog gun; R2 fires it |
-| L3 | Sprint on foot in older scenes; horn in a Wilderness vehicle |
+| L3 | Sprint on foot, until the stick is let go; horn in a Wilderness vehicle |
+| Being a creature | Left stick, L3 and Cross move, run and jump; R2 fires or bites; Triangle next creature; Square back to yourself |
 | Cross on the Warthog gun | Tell the soldier driving to hold still, or carry on |
 | Left stick on the Warthog gun | Send the driver the way you are looking |
 | Create | Toggle information overlays, same as Tab |

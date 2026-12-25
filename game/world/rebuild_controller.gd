@@ -108,6 +108,7 @@ func step(state: Dictionary, delta: float, focused: bool=true) -> void:
 		Input.mouse_mode=Input.MOUSE_MODE_VISIBLE if Input.mouse_mode==Input.MOUSE_MODE_CAPTURED else Input.MOUSE_MODE_CAPTURED
 		arena.weapons.trigger_held=false;fire_armed=false;return
 	if pressed.has(JOY_BUTTON_BACK): arena.collision_debug.toggle_hud()
+	if arena.get("creatures") and arena.creatures.active: fire_armed=false;arena.creatures.pad_step(pressed,self,delta);return
 	if pressed.has(JOY_BUTTON_LEFT_SHOULDER):
 		# L1 is the combat grenade in the control list; digging moved to the D-pad.
 		if arena.on_foot.active and not arena.vehicle_kit.driving: press(KEY_G,arena.aliens)
@@ -142,6 +143,7 @@ func step(state: Dictionary, delta: float, focused: bool=true) -> void:
 	if right_trigger<.15: fire_armed=true
 	arena.weapons.trigger_held=fire_armed and right_trigger>.25
 	if pressed.has(JOY_BUTTON_A): arena.on_foot.jump_queued=true
+	if pressed.has(JOY_BUTTON_LEFT_STICK): arena.on_foot.pad_sprint=not arena.on_foot.pad_sprint
 	if pressed.has(JOY_BUTTON_Y) and not arena.weapons.models.is_empty(): arena.weapons.select_weapon((arena.weapons.selected+1)%arena.weapons.models.size())
 func drive(car: Node) -> void:
 	if not DisplayServer.window_is_focused(): car.set_controls(0,0,true);return

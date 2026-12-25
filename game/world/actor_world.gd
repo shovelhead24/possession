@@ -52,6 +52,7 @@ func retire(id: int, remember := true) -> void:
 			var kit=arena.vehicle_kit
 			if kit.car==node: kit.select_vehicle(kit.original_car)
 			kit.vehicles.erase(node)
+			if arena.get("friendlies"): arena.friendlies.leave(node)
 		node.queue_free()
 	elif remember: snapshots[id]={"dead":true}
 	live.erase(id);routes.erase(id)

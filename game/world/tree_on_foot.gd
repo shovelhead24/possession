@@ -15,6 +15,12 @@ var test_move := Vector2.ZERO
 var last_safe := Vector3.ZERO
 var rescues := 0
 func origin_shifted(delta: Vector3):last_safe-=delta
+## Shift, or L3 until the stick is let go. Forwards only.
+const WALK := 9.0
+const SPRINT := 14.0
+var pad_sprint := false
+var test_sprint := false
+var sprinting := false
 var toss_velocity := Vector3.ZERO
 var toss_time := 0.0
 
@@ -167,7 +173,9 @@ func _physics_process(delta: float) -> void:
 	if not arena.streamer.ready_at(global_position+direction*2): direction=Vector3.ZERO
 	var vertical := velocity.dot(up_direction)-20*delta
 	if jump_queued and is_on_floor(): vertical=6
-	jump_queued=false;velocity=direction*9.0+up_direction*vertical
+	if axes.y>-.3: pad_sprint=false
+	sprinting=axes.y<-.3 and (test_sprint if test_controls else (pad_sprint if aim_device>=0 else Input.is_physical_key_pressed(KEY_SHIFT)))
+	jump_queued=false;velocity=direction*(SPRINT if sprinting else WALK)+up_direction*vertical
 	move_and_slide()
 	if is_on_floor(): last_safe=global_position
 	else: surface()

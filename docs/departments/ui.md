@@ -10,7 +10,7 @@ The player learns through equipment, voices, objects and behaviour. Keep ordinar
 
 [Background and prior work](../../docs/information-and-companion.md)
 
-The [menu](../../game/world/game_menu.gd) opens with Esc or Start and holds every option except the world editor (F1) and vehicle setup (F5). See the [rule](../../.decisions/ui.md) and the [inventory](../handovers/2026-12-24-one-menu.md).
+The [menu](../../game/world/game_menu.gd) opens with Esc or Start and holds every option except the world editor (F1) and vehicle setup (F5). See the [rule](../../.decisions/ui.md) and the [inventory](../handovers/2026-12-24-one-menu.md). Haze, clouds, wind and the fixed sun are on Sky + weather. The player wants [no control dropped](../../.decisions/ui.md) when options are regrouped.
 
 ## Interfaces
 

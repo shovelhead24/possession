@@ -91,7 +91,9 @@ func clear_body(feet: Vector3, height: float) -> bool:
 func reset() -> void:
 	if is_instance_valid(trex): trex.release_hold();trex.queue_free();trex=null
 	rex_defeated=false
-	for unit in enemies: unit.queue_free()
+	for unit in enemies:
+		if is_instance_valid(unit.lizard) and is_instance_valid(unit.lizard.ragdoll): unit.lizard.ragdoll.physical_bones_stop_simulation()
+		unit.queue_free()
 	for squad in squads: squad.queue_free()
 	clear_raiders()
 	for grenade in get_tree().get_nodes_in_group("rebuild_frags")+get_tree().get_nodes_in_group("enemy_rockets"): grenade.queue_free()
@@ -214,6 +216,7 @@ func clear_raiders() -> void:
 		if kit.car==car:
 			if kit.driving: car.remove_meta("raider");continue
 			kit.select_vehicle(kit.original_car)
+		if arena.get("friendlies"): arena.friendlies.leave(car)
 		kit.vehicles.erase(car);car.queue_free()
 
 func hurt(amount: float) -> void:

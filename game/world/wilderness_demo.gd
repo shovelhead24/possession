@@ -14,6 +14,8 @@ var landscape_boulders: Node
 var game_menu: Node
 var friendlies: Node3D
 var vehicle_damage: Node3D
+var creatures: Node
+var patrol_view: Node3D
 ## True while the menu is up. Fights, weapons and vehicles wait for it.
 var menu_open: bool:
 	get: return game_menu!=null and cloud_review.dialog.visible
@@ -36,6 +38,8 @@ func _input(event: InputEvent) -> void:
 		if cloud_review.viewpoints.handle_input(event):
 			get_viewport().set_input_as_handled();return
 		if cloud_review.viewpoints.active:return
+		if creatures and creatures.handle_input(event):
+			get_viewport().set_input_as_handled();return
 	super._input(event)
 func _ready() -> void:
 	Ring.reset_origin()
@@ -48,11 +52,14 @@ func _ready() -> void:
 ## slices the cab, the wheel and any wall beside the player. The far side is
 ## straight overhead, so the short cutoff is safe until the view tilts up to it.
 func near_cutoff() -> float:
-	if not (on_foot.active or vehicle_kit.driving) or cloud_review.viewpoints.active or editor.opened: return .5
+	if not (on_foot.active or vehicle_kit.driving or (creatures and creatures.active)) or cloud_review.viewpoints.active or editor.opened: return .5
 	var lift := asin(clampf((-camera.global_basis.z).dot(Ring.up_at(camera.global_position)),-1,1))
 	return .2 if rad_to_deg(lift)+camera.fov*.5<64.0 else .5
 func _process(delta: float) -> void:
-	super._process(delta)
+	# Steering a creature is not free flight.
+	var flying := diagnostic
+	if creatures and creatures.active: diagnostic=true
+	super._process(delta);diagnostic=flying
 	if ready_to_play: camera.near=near_cutoff()
 	if ready_to_play and hud_refresh_due:
 		hud.text=hud.text.replace("SKY DEMO /","POSSESSION /")
@@ -133,6 +140,8 @@ func prepare_content() -> void:
 		aliens.cover.gather()
 		vehicle_damage=preload("res://world/vehicle_damage.gd").new();vehicle_damage.name="VehicleDamage";add_child(vehicle_damage);vehicle_damage.setup(self)
 		friendlies=preload("res://world/friendly_squad.gd").new();friendlies.name="Friendlies";add_child(friendlies);await friendlies.setup(self)
+		creatures=preload("res://world/creature_control.gd").new();creatures.name="Creatures";add_child(creatures);creatures.setup(self)
+		patrol_view=preload("res://world/patrol_view.gd").new();patrol_view.name="PatrolView";add_child(patrol_view);patrol_view.setup(self)
 		var warning=preload("res://world/rocket_warning.gd").new();warning.name="RocketWarning";add_child(warning);warning.setup(self)
 		if corridor.terrain:
 			var gully=preload("res://world/gully_fight.gd").new();gully.name="GullyFight";add_child(gully);gully.setup(self)

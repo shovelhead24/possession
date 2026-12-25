@@ -5,7 +5,7 @@ const START_POINT := Vector2(100,220)
 ## Bumper to bumper. Seats, gun, wheels and collision follow; 4.8 m was too small for a 1.75 m soldier.
 const LENGTH := 5.4
 const SIZE := LENGTH/4.8
-const SEAT := Vector3(-.52,.92,-.08)*SIZE
+const SEAT := Vector3(-.48,.92,-.1)*SIZE
 const WHEEL := Vector3(-.41,1.4,-.445)*SIZE
 var arena: Node3D
 var car: RigidBody3D
@@ -242,7 +242,7 @@ func update_camera(delta: float) -> void:
 			# In the Warthog the body stays, without its head, so the hands on the wheel show.
 			var own: bool=has_gun(car) and driver_model.has_method("headless")
 			driver_model.visible=own
-			if own: driver_model.headless(true);driver_model.steer(car)
+			if own: driver_model.near_limit(arena.camera.near);driver_model.headless(true);driver_model.steer(car)
 	else:
 		var up := Ring.up_at(pose.origin)
 		camera_input_idle+=delta

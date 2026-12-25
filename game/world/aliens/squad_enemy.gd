@@ -60,6 +60,8 @@ var trex_toss_time := 0.0
 var sight_timer := 0.0
 var cached_visible := false
 var cached_target: Node3D
+## creature_control.gd, while the player is this soldier.
+var driver: Node
 func toss_from_trex(impulse: Vector3,source: PhysicsBody3D) -> void:
 	trex_toss_velocity=impulse;trex_toss_time=.8;velocity=impulse
 	if dead:
@@ -151,6 +153,7 @@ func step_actor(delta: float) -> void:
 		trex_toss_time-=delta;velocity=trex_toss_velocity.slide(up_direction)+up_direction*velocity.dot(up_direction);trex_toss_velocity=trex_toss_velocity.move_toward(Vector3.ZERO,delta*8)
 		if not is_on_floor(): velocity-=up_direction*20*delta
 		move_body();return
+	if driver: step_driven(delta);return
 	cooldown-=delta;dive_cooldown-=delta;jump_cooldown-=delta;repath-=delta;idle_time-=delta
 	if elite and dive_cooldown<=0:
 		for grenade in get_tree().get_nodes_in_group("dive_grenades"):
@@ -221,6 +224,22 @@ func step_actor(delta: float) -> void:
 	if rocketeer: step_rocket(delta)
 	elif dive_time<=0 and not routed and not crouched and squad.mode==squad.Mode.COMBAT: attack(delta)
 	else: charge=0
+func step_driven(delta: float) -> void:
+	cooldown-=delta;crouched=false;dive_time=0;charge=0
+	set_capsule(1.95 if elite else 1.3,false);face(driver.ahead,minf(1,delta*12))
+	var movement: Vector3=driver.move*(8.0 if driver.running else 4.0)
+	velocity=movement.slide(up_direction)+up_direction*velocity.dot(up_direction)
+	if driver.jump and is_on_floor(): velocity+=up_direction*6.5
+	elif not is_on_floor(): velocity-=up_direction*20*delta
+	driver.jump=false
+	var clip="Idle"
+	if not is_on_floor() and absf(velocity.dot(up_direction))>2: clip="Jump"
+	elif movement.length()>.2: clip="Strafe" if absf(movement.normalized().dot(global_basis.x))>.65 else ("Run" if driver.running else "Walk")
+	lizard.set_fleeing(false);lizard.animate_state(clip,delta);move_body()
+	if not driver.firing or cooldown>0: return
+	var start=lizard.muzzle_position()
+	if manager.fire(self,start,driver.aim-start,weapon):
+		lizard.fire();audio.play();cooldown=2.5 if rocketeer else (.22 if elite else .32)
 func face(direction: Vector3, weight: float) -> void:
 	var flat=direction.slide(up_direction)
 	if flat.length_squared()<.001: return

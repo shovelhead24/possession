@@ -18,6 +18,10 @@ var mc_toggle: CheckButton
 var billboard_toggle: CheckButton
 var layer_toggle: CheckButton
 var dialog: AcceptDialog
+## Settings a player wants, kept apart from the layer comparisons.
+var cloud_rows: VBoxContainer
+var haze_rows: VBoxContainer
+var haze_controls := {}
 var preset_picker: OptionButton
 var brightness := 1.0
 var high_painterly: MeshInstance3D
@@ -70,27 +74,28 @@ func setup(owner_arena: Node3D) -> void:
 	for preset in Clouds.WEATHER_NAMES: weather.add_item("Cloud weather: "+preset)
 	weather.select(weather_index);weather.disabled=true;column.add_child(weather)
 	weather.item_selected.connect(set_weather)
-	var line=HBoxContainer.new();column.add_child(line)
+	cloud_rows=VBoxContainer.new();column.add_child(cloud_rows);haze_rows=VBoxContainer.new();column.add_child(haze_rows)
+	var line=HBoxContainer.new();cloud_rows.add_child(line)
 	var label=Label.new();label.text="Cloud brightness (0.5 = original dark layers)";line.add_child(label)
 	var control=SpinBox.new();control.min_value=0.25;control.max_value=1.8;control.step=0.05;control.value=brightness;line.add_child(control)
 	control.value_changed.connect(set_brightness)
-	var altitude_line=HBoxContainer.new();column.add_child(altitude_line)
+	var altitude_line=HBoxContainer.new();cloud_rows.add_child(altitude_line)
 	var altitude_label=Label.new();altitude_label.text="Upper cloud altitude (m)";altitude_line.add_child(altitude_label)
 	var altitude_control=SpinBox.new();altitude_control.min_value=3000;altitude_control.max_value=12000;altitude_control.step=500;altitude_control.value=upper_altitude;altitude_line.add_child(altitude_control)
 	altitude_control.value_changed.connect(func(value): upper_altitude=value;if high_painterly: high_painterly.set_altitude(value))
-	add_number(column,"Upper cloud coverage variation",0,1,0.05,coverage_variation,func(value): coverage_variation=value;apply_atmosphere())
-	var haze_toggle=CheckButton.new();haze_toggle.text="Blue distance haze";haze_toggle.button_pressed=haze_enabled;column.add_child(haze_toggle)
+	add_number(cloud_rows,"Upper cloud coverage variation",0,1,0.05,coverage_variation,func(value): coverage_variation=value;apply_atmosphere())
+	var haze_toggle=CheckButton.new();haze_toggle.text="Blue distance haze";haze_toggle.button_pressed=haze_enabled;haze_rows.add_child(haze_toggle);haze_controls.on=haze_toggle
 	haze_toggle.toggled.connect(func(value): haze_enabled=value;apply_atmosphere())
-	add_number(column,"Haze strength",0,1,0.05,haze_strength,func(value): haze_strength=value;apply_atmosphere())
-	add_number(column,"Haze reach (km; larger = clearer further)",10,1500,10,haze_reach_km,func(value): haze_reach_km=value;apply_atmosphere())
+	haze_controls.strength=add_number(haze_rows,"Haze strength",0,1,0.05,haze_strength,func(value): haze_strength=value;apply_atmosphere())
+	haze_controls.reach=add_number(haze_rows,"Haze reach (km; larger = clearer further)",10,1500,10,haze_reach_km,func(value): haze_reach_km=value;apply_atmosphere())
 	var note=Label.new();note.text="Ctrl+F12: next comparison preset. All layers can be combined.\nMarching cubes fills in gradually. Settings reset on restart.";column.add_child(note)
 	apply_preset(9)
 	apply_atmosphere()
 
-func add_number(column: VBoxContainer,title: String,minimum: float,maximum: float,step: float,value: float,changed: Callable) -> void:
+func add_number(column: VBoxContainer,title: String,minimum: float,maximum: float,step: float,value: float,changed: Callable) -> SpinBox:
 	var line=HBoxContainer.new();column.add_child(line)
 	var label=Label.new();label.text=title;label.size_flags_horizontal=Control.SIZE_EXPAND_FILL;line.add_child(label)
-	var control=SpinBox.new();control.min_value=minimum;control.max_value=maximum;control.step=step;control.value=value;line.add_child(control);control.value_changed.connect(changed)
+	var control=SpinBox.new();control.min_value=minimum;control.max_value=maximum;control.step=step;control.value=value;line.add_child(control);control.value_changed.connect(changed);return control
 
 func apply_atmosphere() -> void:
 	for mat in [arena.backdrop._mat,arena.backdrop._wall_mat]:

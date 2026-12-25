@@ -169,7 +169,9 @@ func remove(car: Node3D) -> void:
 	if kit.car==car: kit.select_vehicle(kit.original_car)
 	var id: Variant=car.get_meta("actor_id") if car.has_meta("actor_id") else null
 	if id!=null and arena.actors and arena.actors.live.get(id)==car: arena.actors.retire(id,false);arena.actors.snapshots[id]={"dead":true}
-	else: kit.vehicles.erase(car);car.queue_free()
+	else:
+		if arena.friendlies: arena.friendlies.leave(car)
+		kit.vehicles.erase(car);car.queue_free()
 
 ## Whole again, where it stands. Used by the gully fights and the replacement.
 func restore(car: Node3D) -> void:

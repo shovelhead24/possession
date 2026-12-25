@@ -1,7 +1,7 @@
 {
   "title": "Possession",
-  "iteration": "2026-12-24 / Enemy Ghosts, vehicles that burn",
-  "goal": "Fight two enemy Ghosts from the Warthog's gun. Are they fun to track and hit? Do they hurt enough, or too much? Then try taking one.",
-  "changes": "Reptiles now ride Ghosts. Shoot the rider off and the Ghost stops, ready to take. Do enough damage to the Ghost and it explodes. Your vehicles can be destroyed too: they smoke, catch fire, then blow up five seconds later. Getting off the gun no longer throws the Warthog, and your hands are on the wheel, also in first person.",
-  "controls": "Quickest way: Esc, Play, Gully: two Ghosts, on the gun. Or Gully: one Ghost, on foot.\nOn the gun: hold left click to fire, WASD sends your driver the way you look, G swaps seats, E gets out.\nON FIRE means you have five seconds: press E at any speed. Your soldiers get out by themselves.\nA lost Warthog is replaced behind you after about 20 seconds on foot.\nPress E beside an empty Ghost to ride it. Your health and the vehicle's are at the top left."
+  "iteration": "2026-12-25 / Arms, haze and lost controls back",
+  "goal": "Go through the list one by one and say which ones feel right: hands on the wheel, hands on the gun, taking the driver's seat, haze, sprint, being a reptile, being the T. rex, patrols.",
+  "changes": "The driver sits forward with bent arms, and your own arms are no longer cut open in first person. You can see your hands on the gun. A soldier always leaves the driver's seat when you take it. Haze and cloud settings are on the Sky + weather page. Sprint, patrol routes and steering enemies are back.",
+  "controls": "Shift sprints on foot. G swaps between the wheel and the gun, and C changes the view.\nEsc, Play: Nearest reptile or Nearest T. rex lets you steer one. WASD, Shift to run, click to fire or bite, Q for the next one, E to be yourself.\nEsc, Play: show or pause patrols. There are no routes yet: give a squad one with F1, Actors.\nEsc, Sky + weather: haze on or off, strength and reach."
 }

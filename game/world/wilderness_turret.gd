@@ -13,6 +13,9 @@ class Workshop extends Node:
 	func imported(_path: String) -> Node3D: return figure
 	func material(tint: Color) -> StandardMaterial3D:
 		var mat := StandardMaterial3D.new();mat.albedo_color=tint;mat.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED;return mat
+## Wrists behind the handles, and the gunner's feet for his own view, both from the gun's pivot.
+const GRIP := Vector3(.13,.19,.58)
+const OWN_FEET := Vector3(0,-.98,.92)
 var arena: Node3D
 var alert_wait := 0.0
 var on_enemy := false
@@ -37,7 +40,18 @@ func fit(owner_kit: Node, vehicle: Node3D, figure: Node3D) -> bool:
 func stand() -> Vector3: return Vector3(0,.85*size-yaw.position.y,.36*size)
 
 func hold(who: Node3D) -> void:
-	who.man_gun(pitch.to_global(Vector3(.1,.14,.4)*size),pitch.to_global(Vector3(-.1,.14,.4)*size),-pitch.global_basis.z)
+	who.man_gun(pitch.to_global(GRIP*size),pitch.to_global(GRIP*Vector3(-1,1,1)*size),-pitch.global_basis.z)
+
+## Through the gunner's own eyes the view, the gun and its handles all tilt
+## together, so his body does too: his hands stay where they are on screen.
+func own_eyes(on: bool) -> void:
+	if on:
+		gunner.transform=pitch.transform*Transform3D(Basis.IDENTITY.scaled(gunner.SIZE*Vector3.ONE),OWN_FEET*size)
+		gunner.near_limit(arena.camera.near)
+	if on==gunner.headless_now: return
+	posed=INF;gunner.headless(on)
+	if on: hold(gunner);gunner.bare(true)
+	else: gunner.transform=Transform3D(Basis.IDENTITY.scaled(gunner.SIZE*Vector3.ONE),stand())
 
 func soldier() -> Node3D:
 	var squad: Node=arena.get("friendlies")
@@ -105,8 +119,9 @@ func _physics_process(delta: float) -> void:
 			var seen: Dictionary=arena.weapons.trace_segment(eye,eye-arena.camera.global_basis.z*REACH,[body.get_rid()] as Array[RID])
 			on_enemy=not seen.is_empty() and arena.weapons.aim_assist.enemy(seen.collider,arena)!=null
 	crouch=move_toward(crouch,clampf((pitch.rotation.x+PI/6)/(PI/3),0,1),delta*3)
-	gunner.visible=manned and int(kit.menu.settings.camera_mode)==0
-	if gunner.visible and absf(posed-pitch.rotation.x)>.004: posed=pitch.rotation.x;hold(gunner)
+	gunner.visible=manned;var own: bool=manned and int(kit.menu.settings.camera_mode)==1
+	own_eyes(own)
+	if manned and not own and absf(posed-pitch.rotation.x)>.004: posed=pitch.rotation.x;hold(gunner)
 	if spin>.01: rotor.rotation.z-=spin*delta*35
 
 func aim_camera() -> void:

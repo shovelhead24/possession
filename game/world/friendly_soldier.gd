@@ -100,7 +100,7 @@ func _physics_process(delta: float) -> void:
 	else:
 		var post: Vector3=squad.post(self);wish=(post-global_position).slide(up_direction)
 		var gap := wish.length()
-		if gap>12: pace=9.6
+		if gap>12: pace=14.5 if gap>18 and arena.on_foot.sprinting else 9.6
 		elif gap>(4.5 if foe else 1.8): pace=5.5 if gap>5 else 2.6
 		if foe and gap<22: pace=0.0
 	if pace>0:

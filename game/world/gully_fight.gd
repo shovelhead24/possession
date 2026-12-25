@@ -36,7 +36,11 @@ func start(rocket: bool,mounted := false,ghosts := 0) -> void:
 	var began=Time.get_ticks_msec()
 	while Time.get_ticks_msec()-began<60000 and not (arena.streamer.ready_at(feet) and arena.streamer.ready_at(target)):await get_tree().physics_frame
 	await get_tree().physics_frame
-	var ground=arena.on_foot.find_ground(feet,20.0,40.0)
+	# The last fight's Warthog may be parked on the spot.
+	var ground: Dictionary={}
+	for aside in [0,5,-5,9,-9,14,-14]:
+		ground=arena.on_foot.find_ground(feet+Ring.tangent_basis(feet,Ring.tangent_yaw(feet,(target-feet).slide(up).normalized())).x*aside,20.0,40.0)
+		if not ground.is_empty():break
 	tour.player_start.restoring=false;arena.on_foot.notice="";preparing=false
 	if ground.is_empty():arena.on_foot.notice="The gully could not be loaded.";return
 	tour.player_start.place_player(ground.feet,Ring.tangent_yaw(ground.feet,(target-ground.feet).slide(up).normalized()))

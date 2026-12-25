@@ -460,6 +460,10 @@ func target() -> Node3D:
 	var best: Node3D
 	var best_distance=INF
 	if behavior_mode!=4 and manager.health>0 and manager.target()!=excluded_target and can_see(manager.target()): best=manager.target();best_distance=position.distance_to(best.position)
+	if behavior_mode==4:
+		# The player is the T. rex: any vehicle will do.
+		for car in arena.vehicle_kit.vehicles:
+			if is_instance_valid(car) and not car.has_meta("destroyed") and position.distance_to(car.position)<best_distance and can_see(car): best=car;best_distance=position.distance_to(car.position)
 	for enemy in manager.enemies:
 		if enemy!=excluded_target and not enemy.dead and can_see(enemy) and position.distance_to(enemy.position)<best_distance: best=enemy;best_distance=position.distance_to(enemy.position)
 	for other in get_tree().get_nodes_in_group("tyrants"):
@@ -509,7 +513,8 @@ func mouth_point() -> Vector3:
 func bite_can_reach(prey: Node3D) -> bool:
 	if prey.is_in_group("tyrants"): return global_position.distance_to(prey.global_position)<13
 	var mouth=mouth_point();var delta=(prey.global_position-mouth).slide(Ring.up_at(position))
-	return delta.length()<4.0
+	# A player cannot line the jaws up as finely as the hunting code does.
+	return delta.length()<(8.0 if behavior_mode==4 else 4.0)
 func clamp_to_mouth(victim: Node3D) -> void:
 	if not is_instance_valid(victim): return
 	victim.global_position=mouth_point()-grip_offset
@@ -634,7 +639,7 @@ func step_behavior(delta):
 	var prey=target() if behavior_mode!=1 else null
 	if behavior_mode==1: cached_prey=null
 	if behavior_mode==4:
-		move_walk(manual_move,delta)
+		move_walk(manual_move,delta);snap_ground();velocity=Vector3.ZERO
 		if manual_bite and prey and bite_can_reach(prey) and cooldown<=0: begin_bite(prey)
 		manual_bite=false;return
 	if behavior_mode==2 and not prey: animator.speed_scale=0;return

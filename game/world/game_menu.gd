@@ -5,12 +5,14 @@ extends Node
 ## that were missing, and remembers the player's choices between sessions.
 const PAGES := ["Play","Controls","Sound","Graphics","Sky + weather","Travel","Developer"]
 const KEYS := [
-	["ON FOOT",""],["WASD, Space","Move, jump"],["Left click","Fire"],["R","Reload"],["Q, 1 to 6","Change weapon"],["G","Frag grenade"],["B","Digging grenade (cuts the terrain)"],["F","Use a door"],["E","Get into a vehicle (from behind a Warthog: its gun)"],["E beside a soldier's seat","Tell him to get out"],
+	["ON FOOT",""],["WASD, Space","Move, jump"],["Shift","Sprint"],["Left click","Fire"],["R","Reload"],["Q, 1 to 6","Change weapon"],["G","Frag grenade"],["B","Digging grenade (cuts the terrain)"],["F","Use a door"],["E","Get into a vehicle (from behind a Warthog: its gun)"],["E beside a soldier's seat","Tell him to get out"],
 	["DRIVING",""],["WASD, Space","Drive, brake"],["Mouse","Look around"],["Left click","Fire the tank cannon or the Warthog gun"],["X","Horn: soldiers fill the free seats"],["C, Home","Change view, centre view"],["H","Warthog headlights"],["G","Swap between driving and the Warthog gun"],["On the gun: WASD","Send your driver where you are looking"],["On the gun: Space","Driver holds still, or moves again"],["R","Put the vehicle back on its wheels"],["B","Digging grenade"],["E","Get out"],
+	["BEING A CREATURE",""],["WASD, Shift, Space","Move, run, jump"],["Left click","Fire or bite"],["Q","Next creature"],["E","Be yourself again"],
 	["ANY TIME",""],["Esc","This menu"],["Tab","Hide or show the HUD"],["F1","Edit the world"],["F2","Briefing"],["F5","Vehicle setup"],["F7","Restart enemies"],["Ctrl+F4","Travel page"],["F4, F8","AI labels, record diagnostics"]]
 const PAD := [
-	["ON FOOT",""],["Left stick, right stick","Move, look"],["R2","Fire"],["X / Square","Use door, enter vehicle or reload"],["Y / Triangle","Change weapon"],["A / Cross","Jump"],["L1","Frag grenade"],["D-pad down","Digging grenade"],
+	["ON FOOT",""],["Left stick, right stick","Move, look"],["R2","Fire"],["X / Square","Use door, enter vehicle or reload"],["Y / Triangle","Change weapon"],["A / Cross","Jump"],["L3","Sprint"],["L1","Frag grenade"],["D-pad down","Digging grenade"],
 	["DRIVING",""],["R2, L2","Accelerate, brake"],["R1","Fire the tank cannon"],["B / Circle","Reverse"],["X / Square","Get out"],["Y / Triangle","Change view"],["D-pad up","Headlights"],["L3","Horn: soldiers fill the free seats"],["D-pad left","Swap between driving and the Warthog gun"],["On the gun: left stick, A","Send your driver, or hold him still"],["R2, right stick","Fire and aim the Warthog gun"],["D-pad down","Put the vehicle back on its wheels"],["L1","Digging grenade"],
+	["BEING A CREATURE",""],["Left stick, L3, A","Move, run, jump"],["R2","Fire or bite"],["Y / Triangle","Next creature"],["X / Square","Be yourself again"],
 	["ANY TIME",""],["Start / Options","This menu"],["Back / Create","Hide or show the HUD"],["In menus","D-pad moves, A selects, B closes, L1 and R1 change page"]]
 var arena: Node3D
 var dialog: AcceptDialog
@@ -119,6 +121,15 @@ func build_play(old: Dictionary) -> void:
 		heading(page,"Friendly soldiers")
 		keep("soldiers",choice(page,"How many come with you",["None","One","Two","Three"],3,func(i): arena.friendlies.set_wanted(i)))
 		action(page,"Bring them to me",func(): leave(arena.friendlies.gather))
+	if arena.creatures:
+		heading(page,"Be the enemy")
+		var bodies := HBoxContainer.new();page.add_child(bodies)
+		action(bodies,"Nearest reptile",func(): leave(arena.creatures.begin.bind("reptile")),"Steer it yourself. E brings you back to your own body.")
+		action(bodies,"Nearest T. rex",func(): leave(arena.creatures.begin.bind("trex")),"Steer it yourself. E brings you back to your own body.")
+		action(bodies,"Be yourself again",func(): leave(arena.creatures.back))
+		heading(page,"Patrols")
+		tick(page,"Show patrol routes on the ground",false,arena.patrol_view.set_on)
+		tick(page,"Pause all patrols",false,func(on): preload("res://world/actor_route.gd").paused=on)
 	heading(page,"Drives")
 	var drives := HBoxContainer.new();page.add_child(drives)
 	for name in ["DriveValley","DrivePad"]:
@@ -134,6 +145,7 @@ func build_play(old: Dictionary) -> void:
 	quit_button=action(page,"Quit",quit_game)
 
 func edit_world() -> void:
+	if arena.creatures: arena.creatures.back()
 	if arena.cloud_review.viewpoints.active: arena.cloud_review.viewpoints.finish()
 	if not arena.editor.opened: arena.editor.toggle()
 
@@ -201,12 +213,26 @@ func build_graphics(old: Dictionary) -> void:
 
 func build_sky(old: Dictionary) -> void:
 	var page: Control=pages["Sky + weather"]
+	var sky: Node=arena.sky_comparison
+	heading(page,"Haze");adopt(sky.haze_rows,page)
+	for key in sky.haze_controls: keep("haze_"+key,sky.haze_controls[key])
 	heading(page,"Time of day");adopt(old["Daylight"],page)
 	heading(page,"Weather");adopt(old["Weather"],page)
 	heading(page,"Wind in trees and grass")
 	var wind: Node=old["Wind"].get_node_or_null("WindStrength")
 	if wind: adopt(wind,page)
-	note(page,"Time, weather and wind start fresh each session.")
+	adopt(old["Wind"],page)
+	heading(page,"Clouds");adopt(sky.cloud_rows,page);adopt(old["Clouds"],page)
+	heading(page,"Fixed sun")
+	var sun_note := note(page,"")
+	adopt(arena.daylight.sun_rows,page);adopt(arena.daylight.compare_toggle,page)
+	# The day cycle resets the sun ten times a second, so these did nothing.
+	dialog.about_to_popup.connect(func():
+		var cycling: bool=arena.cloud_review.day_cycle.enabled
+		sun_note.text="Turn off the day and night cycle above to use these." if cycling else "The day and night cycle is off, so these set the sun."
+		arena.daylight.compare_toggle.disabled=cycling
+		for box in arena.daylight.sun_rows.find_children("*","SpinBox",true,false): box.editable=not cycling)
+	note(page,"Haze is remembered. Time, weather, wind and clouds start fresh each session.")
 
 func build_developer(old: Dictionary) -> void:
 	var page: Control=pages["Developer"]
@@ -229,19 +255,8 @@ func build_developer(old: Dictionary) -> void:
 		var item: Node=old["Viewpoints"].get_node_or_null(name)
 		if item: adopt(item,ground)
 	var trees := add_page(developer,"Tree mix");adopt(old["Trees"].get_child(0),trees)
-	adopt(old["Wind"],add_page(developer,"Tree wind"))
 	adopt(sky,add_page(developer,"Sky layers"))
-	adopt(old["Clouds"],add_page(developer,"Cloud motion"))
 	adopt(old["Water"],add_page(developer,"Trial pool"))
-	var sun := add_page(developer,"Fixed sun")
-	var sun_note := note(sun,"")
-	adopt(arena.daylight.sun_rows,sun);adopt(arena.daylight.compare_toggle,sun)
-	# The day cycle resets the sun ten times a second, so these did nothing.
-	dialog.about_to_popup.connect(func():
-		var cycling: bool=arena.cloud_review.day_cycle.enabled
-		sun_note.text="Turn off the day and night cycle under Sky + weather to use these." if cycling else "The day and night cycle is off, so these set the sun."
-		arena.daylight.compare_toggle.disabled=cycling
-		for box in arena.daylight.sun_rows.find_children("*","SpinBox",true,false): box.editable=not cycling)
 
 ## Remember a control's value, and use the remembered one next session.
 func keep(key: String,control: Control) -> void:
@@ -302,11 +317,11 @@ func changed() -> void:
 ## Back to looking around, unless the button pressed led somewhere with a cursor.
 func settle() -> void:
 	if dialog.visible or arena.editor.opened or arena.vehicle_kit.menu.opened or not arena.loading.dismissed or arena.cloud_review.viewpoints.active: return
-	if arena.on_foot.active or arena.vehicle_kit.driving: Input.mouse_mode=Input.MOUSE_MODE_CAPTURED
+	if arena.on_foot.active or arena.vehicle_kit.driving or (arena.creatures and arena.creatures.active): Input.mouse_mode=Input.MOUSE_MODE_CAPTURED
 
 ## Nothing on screen to point at: no pointer. Covers every way back into play.
 func playing() -> bool:
-	return arena.ready_to_play and arena.loading.dismissed and not dialog.visible and not arena.editor.opened and not arena.vehicle_kit.menu.opened and not arena.cloud_review.viewpoints.active and arena.cloud_review.viewpoints.player_start.operation.is_empty() and (arena.on_foot.active or arena.vehicle_kit.driving) and not arena.controller._ui_has_focus()
+	return arena.ready_to_play and arena.loading.dismissed and not dialog.visible and not arena.editor.opened and not arena.vehicle_kit.menu.opened and not arena.cloud_review.viewpoints.active and arena.cloud_review.viewpoints.player_start.operation.is_empty() and (arena.on_foot.active or arena.vehicle_kit.driving or (arena.creatures and arena.creatures.active)) and not arena.controller._ui_has_focus()
 
 func _process(_delta: float) -> void:
 	if Input.mouse_mode==Input.MOUSE_MODE_VISIBLE and DisplayServer.window_is_focused() and playing(): Input.mouse_mode=Input.MOUSE_MODE_CAPTURED
@@ -319,6 +334,7 @@ func pad_pages(event: InputEvent) -> void:
 
 ## What a player needs to see. The full readout is a tick box under Graphics.
 func short_hud() -> String:
+	if arena.creatures and arena.creatures.active and is_instance_valid(arena.creatures.body): return "%d FPS  |  %s" % [Engine.get_frames_per_second(),arena.creatures.readout()]
 	var parts := PackedStringArray(["%d FPS" % Engine.get_frames_per_second(),"Health %d%s" % [arena.aliens.health,", respawning" if arena.aliens.defeated else ""]])
 	if arena.vehicle_kit.driving: parts.append("%.0f km/h" % (arena.vehicle_kit.car.linear_velocity.length()*3.6))
 	if arena.vehicle_damage and arena.vehicle_kit.driving: parts.append(arena.vehicle_damage.readout())

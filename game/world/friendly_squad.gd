@@ -110,6 +110,11 @@ func unseat(man: Node3D) -> void:
 	var car: Node3D=man.seat.car;var way: Vector3=-car.global_basis.z
 	man.stand_at(landing(car,man.seat.role),way)
 
+## A vehicle is about to be deleted. Whoever is aboard must not go with it.
+func leave(car: Node3D) -> void:
+	for man in crew(car): away(man);arrived=false
+	if beep.get_parent()==car: beep.stop();beep.reparent(self,false)
+
 func landing(car: Node3D,role: String) -> Vector3:
 	var out := door(car,role);var up := Ring.up_at(car.global_position)
 	var probe := PhysicsShapeQueryParameters3D.new();var capsule := CapsuleShape3D.new();capsule.radius=.32;capsule.height=1.7;probe.shape=capsule;probe.collision_mask=3

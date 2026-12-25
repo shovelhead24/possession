@@ -24,6 +24,8 @@ World supplies surface changes. Operations retains encounter outcomes. Character
 
 Friendly soldiers do not use squad tactics. [friendly_soldier.gd](../../game/world/friendly_soldier.gd) follows the player and shoots what it can see. [warthog_driver.gd](../../game/world/warthog_driver.gd) picks the most open heading near the one it wants, from short ground and wall probes. Enemies choose the nearer of the player, a soldier on foot and a vehicle soldiers hold. [Rules](../../.decisions/combat.md)
 
+[patrol_view.gd](../../game/world/patrol_view.gd) draws patrol routes on the ground, and `paused` in [actor_route.gd](../../game/world/actor_route.gd) stops every patrol where it stands.
+
 Enemy Ghosts are [ghost_rider.gd](../../game/world/aliens/ghost_rider.gd). They belong to no squad and use no navigation routes: they share the soldier driver's ground and wall probes. They sit in the manager's `raiders` list. Use `foes()` for every enemy, `enemies` for those on foot.
 
 ## Maintenance

@@ -9,7 +9,7 @@ func check(ok: bool,text: String) -> void:
 	if not ok: failures+=1
 	print("MEN ","ok   " if ok else "FAIL ",text)
 func _initialize() -> void:
-	create_timer(170).timeout.connect(func(): print("MEN FAIL timed out");quit(1));run.call_deferred()
+	create_timer(210).timeout.connect(func(): print("MEN FAIL timed out");quit(1));run.call_deferred()
 func frames(n: int) -> void:
 	for i in n: await process_frame
 func ticks(n: int) -> void:
@@ -120,6 +120,20 @@ func run() -> void:
 		check(seated(role)==null and man.state==0 and arena.on_foot.active,"E beside the %s seat: he gets out" % role)
 	# An enemy shot hurts a soldier; three kill him and another comes.
 	var man=squad.members[0];squad.struck(man,40);check(man.health<61,"enemy shots hurt soldiers");squad.struck(man,80);check(man.state==3,"and can put one down");await ticks(60);await shot("down")
+	# A streamed vehicle far behind is deleted. Its crew and the horn must not go with it.
+	for reason in ["left behind","blown up"]:
+		var lost=actors.store.records.filter(func(r): return r.kind=="warthog")[0].duplicate(true);lost.kind="mongoose";lost.id=900002;lost.mode=0
+		lost.p=preload("res://world/actor_store.gd").coordinate(foot.global_position);actors.applied[900002]=lost
+		check(actors.spawn_actor(lost),"a Mongoose to be "+reason);var car=actors.live[900002];await ticks(4)
+		var rider=squad.members[1];rider.stand_at(foot.global_position+foot.up_direction,-foot.global_basis.z);rider.show();rider.sit(car,"ride");squad.beep.reparent(car,false)
+		check(rider.get_parent()==car,"a soldier aboard")
+		if reason=="left behind": actors.retire(900002)
+		else: arena.vehicle_damage.explode(car)
+		await ticks(6);check(not is_instance_valid(car),reason+": the vehicle is gone")
+		check(squad.members.all(func(m): return is_instance_valid(m)) and is_instance_valid(squad.beep),reason+": the soldier and the horn are not")
+		arena.aliens.health=100;arena.aliens.defeated=false
+		if reason=="left behind": await ticks(90);check(rider.visible and rider.state==0 and rider.global_position.distance_to(foot.global_position)<40,"he comes back to the player")
+		actors.live.erase(900002);actors.applied.erase(900002);actors.snapshots.erase(900002)
 	arena.game_menu.open();await frames(4);check(Input.mouse_mode==Input.MOUSE_MODE_VISIBLE,"the menu still has a pointer");arena.game_menu.dialog.hide();await frames(4)
 	squad.set_wanted(0);await ticks(40);check(squad.members.all(func(m): return not m.visible),"none wanted, none there")
 	print("MEN ","PASS" if failures==0 else "%d FAILURES" % failures)

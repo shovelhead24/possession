@@ -22,6 +22,8 @@ Friendly soldiers are [friendly_squad.gd](../../game/world/friendly_squad.gd) (s
 
 Vehicle health, smoke, fire, explosions and the replacement Warthog are in [vehicle_damage.gd](../../game/world/vehicle_damage.gd), and wrecks in [vehicle_wreck.gd](../../game/world/vehicle_wreck.gd). A vehicle answers `vehicle_hit`, never `take_hit`, which marks living things for predators and aim assist. Enemy shots go through `strike` in the enemy [manager](../../game/world/aliens/manager.gd). [Rules](../../.decisions/combat.md)
 
+[creature_control.gd](../../game/world/creature_control.gd) lets the player steer a reptile or the T. rex from the menu. Their own body waits where they left it, and nothing hunts it. Shift sprints on foot in [tree_on_foot.gd](../../game/world/tree_on_foot.gd).
+
 ## Maintenance
 
 Preserve the player's ability to read an attack and respond. For damage changes record the actual target, weapon, obstruction, hit region and resulting health.
