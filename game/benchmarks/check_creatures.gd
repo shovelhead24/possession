@@ -103,4 +103,15 @@ func run() -> void:
 	if not record.is_empty():
 		var p: Vector3=view.on_ground(record[0].route[0]);var up: Vector3=preload("res://world/terrain_drive_ring.gd").up_at(p)
 		foot.yaw=preload("res://world/terrain_drive_ring.gd").tangent_yaw(foot.global_position,(view.on_ground(record[0].route[1])-foot.global_position).normalized());foot.pitch=-.15;await ticks(5);await shot("routes")
+	# Held keys must not fly the view away while a fight loads, and closing while a
+	# squad arrives must not crash: the exit code of this run is part of the check.
+	var hold := InputEventKey.new();hold.keycode=KEY_W;hold.physical_keycode=KEY_W;hold.pressed=true;Input.parse_input_event(hold)
+	arena.get_node("GullyFight").start(false);await ticks(3);var eye: Vector3=arena.camera.global_position;var origin=preload("res://world/terrain_drive_ring.gd").origin_x
+	await ticks(10);if arena.get_node("GullyFight").preparing: check(arena.camera.global_position.distance_to(eye)<1 or origin!=preload("res://world/terrain_drive_ring.gd").origin_x,"holding W does not fly the view away while loading")
+	while arena.get_node("GullyFight").preparing: await process_frame
+	hold.pressed=false;Input.parse_input_event(hold);check(foot.active,"and the player arrives on foot")
+	for i in 300:
+		if ai.squads.any(func(s): return int(s.get_meta("arriving",0))>0): break
+		await physics_frame
+	check(not ai.arrivals.is_empty(),"closing while a squad arrives")
 	print("CREATURE ","PASS" if failures==0 else "%d FAILURES" % failures);quit(1 if failures else 0)

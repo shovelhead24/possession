@@ -26,6 +26,8 @@ Friendly soldiers do not use squad tactics. [friendly_soldier.gd](../../game/wor
 
 [patrol_view.gd](../../game/world/patrol_view.gd) draws patrol routes on the ground, and `paused` in [actor_route.gd](../../game/world/actor_route.gd) stops every patrol where it stands.
 
+A squad arrives one soldier at a time from the `arrivals` list in [manager.gd](../../game/world/aliens/manager.gd). Do not turn it back into a waiting function: closing the game during the wait crashed it.
+
 Enemy Ghosts are [ghost_rider.gd](../../game/world/aliens/ghost_rider.gd). They belong to no squad and use no navigation routes: they share the soldier driver's ground and wall probes. They sit in the manager's `raiders` list. Use `foes()` for every enemy, `enemies` for those on foot.
 
 ## Maintenance

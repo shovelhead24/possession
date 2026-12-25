@@ -150,22 +150,35 @@ func stream_squads() -> void:
 ## sight at this range. The captain comes first.
 func fill_squad(entry: Dictionary, squad: Node) -> void:
 	var total=int(entry.get("count",5))
-	for i in total:
-		if i>0 and spread_arrivals:
-			squad.set_meta("arriving",total-i)
-			# Drawn frames, not ticks: a slow frame runs several ticks at once.
-			for frame in 4: await get_tree().process_frame
-			await get_tree().physics_frame
-			if not is_instance_valid(squad) or squad.is_queued_for_deletion() or entry.squad!=squad: return
-		squad.set_meta("arriving",total-i-1)
-		var saved=entry.snapshot.get(i,{})
-		if saved.get("dead",false): continue
-		var wanted_point=saved.get("position",entry.home+Ring.tangent_basis(entry.home,0)*(Vector3.ZERO if entry.get("count",5)==1 else Vector3((i-2)*3.5,0,(i%2)*3.5)))
-		var feet=safe_spawn(wanted_point)
-		if feet==Vector3.INF: continue
-		var unit=preload("res://world/aliens/squad_enemy.gd").new();unit.elite=i==0 and entry.get("elite",true);unit.rocketeer=entry.get("rocket",false) and total>1 and i==total-1;unit.manager=self;unit.arena=arena;unit.squad=squad;unit.position=feet;unit.basis=Ring.tangent_basis(feet,deg_to_rad(float(entry.get("yaw",0))));unit.set_meta("slot",i);unit.set_meta("actor_id",entry.get("actor_id",0))
-		add_child(unit);unit.health=saved.get("health",unit.health);squad.members.append(unit);enemies.append(unit)
-		if i==0: squad.captain=unit
+	add_member(entry,squad,0,total)
+	if spread_arrivals and total>1:
+		squad.set_meta("arriving",total-1);arrivals.append({"entry":entry,"squad":squad,"next":1,"total":total,"wait":4});return
+	for i in range(1,total): add_member(entry,squad,i,total)
+	squad_ready(entry,squad)
+
+## A list, not a waiting function: closing the game while one still waited
+## crashed it, and so could anything freed in between.
+var arrivals: Array=[]
+func step_arrivals() -> void:
+	for item in arrivals.duplicate():
+		var squad=item.squad
+		if not is_instance_valid(squad) or squad.is_queued_for_deletion() or item.entry.squad!=squad: arrivals.erase(item);continue
+		if item.wait>0: continue
+		add_member(item.entry,squad,item.next,item.total);item.next+=1;item.wait=4
+		squad.set_meta("arriving",item.total-item.next)
+		if item.next>=item.total: arrivals.erase(item);squad_ready(item.entry,squad)
+
+func add_member(entry: Dictionary,squad: Node,i: int,total: int) -> void:
+	var saved=entry.snapshot.get(i,{})
+	if saved.get("dead",false): return
+	var wanted_point=saved.get("position",entry.home+Ring.tangent_basis(entry.home,0)*(Vector3.ZERO if entry.get("count",5)==1 else Vector3((i-2)*3.5,0,(i%2)*3.5)))
+	var feet=safe_spawn(wanted_point)
+	if feet==Vector3.INF: return
+	var unit=preload("res://world/aliens/squad_enemy.gd").new();unit.elite=i==0 and entry.get("elite",true);unit.rocketeer=entry.get("rocket",false) and total>1 and i==total-1;unit.manager=self;unit.arena=arena;unit.squad=squad;unit.position=feet;unit.basis=Ring.tangent_basis(feet,deg_to_rad(float(entry.get("yaw",0))));unit.set_meta("slot",i);unit.set_meta("actor_id",entry.get("actor_id",0))
+	add_child(unit);unit.health=saved.get("health",unit.health);squad.members.append(unit);enemies.append(unit)
+	if i==0: squad.captain=unit
+
+func squad_ready(entry: Dictionary,squad: Node) -> void:
 	if squad.members.is_empty(): squads.erase(squad);squad.queue_free();entry.squad=null;return
 	squad.quiet=entry.quiet
 	if entry.retired_at>0: squad.advance_memory(Time.get_ticks_msec()/1000.0-entry.retired_at,false)
@@ -231,6 +244,7 @@ func register_corpse(unit: Node) -> void:
 	while live.size()>3: live.pop_front().unit.lizard.settle_ragdoll()
 func _physics_process(delta: float) -> void:
 	if not initialized: return
+	step_arrivals()
 	if defeated and arena.loading.dismissed and not arena.editor.opened:
 		respawn_clock-=delta
 		if respawn_clock<=0:
@@ -278,6 +292,8 @@ func telemetry() -> Dictionary:
 
 func _process(delta: float) -> void:
 	if not initialized: return
+	# Drawn frames, not ticks: a slow frame runs several ticks at once.
+	for item in arrivals: item.wait-=1
 	render_clock-=delta
 	if render_clock>0: return
 	render_clock=.25

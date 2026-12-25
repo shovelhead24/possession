@@ -56,9 +56,10 @@ func near_cutoff() -> float:
 	var lift := asin(clampf((-camera.global_basis.z).dot(Ring.up_at(camera.global_position)),-1,1))
 	return .2 if rad_to_deg(lift)+camera.fov*.5<64.0 else .5
 func _process(delta: float) -> void:
-	# Steering a creature is not free flight.
+	# Steering a creature is not free flight, nor is waiting for a place to load:
+	# held keys used to carry the camera away from the ground it was waiting for.
 	var flying := diagnostic
-	if creatures and creatures.active: diagnostic=true
+	if (creatures and creatures.active) or (cloud_review and cloud_review.viewpoints and cloud_review.viewpoints.player_start.restoring): diagnostic=true
 	super._process(delta);diagnostic=flying
 	if ready_to_play: camera.near=near_cutoff()
 	if ready_to_play and hud_refresh_due:

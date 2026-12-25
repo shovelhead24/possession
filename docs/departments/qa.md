@@ -14,6 +14,8 @@ Existing tests range from pure checks to full scenes and asset writers. Some nam
 
 Every department supplies the expected result and failure case. QA independently checks the real scene, documented limitations and player-save integrity. Only the player grants approval.
 
+[random_play.gd](../../game/benchmarks/random_play.gd) plays at random for ten minutes to find crashes and lost controls. A crash after a check has passed is still a failure: read the exit code.
+
 ## Maintenance
 
 Retain the smallest reproduction, expected failure, fixture provenance and exact verification command. Separate recorded observations, visual inspection and player approval. Changes to the handover checker need a disposable repository test covering both an incomplete and a finished session.
