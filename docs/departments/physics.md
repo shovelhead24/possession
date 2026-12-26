@@ -18,6 +18,8 @@ World publishes collision readiness. Combat handles weapon consequences. Charact
 
 The Warthog has two rides in [vehicle_menu](../../game/world/vehicle_menu.gd): the original light one and a heavy one, with three slots for the player's own setups. Engine, brake and tyre forces scale with weight through `reference_mass`. Old tuning files load unchanged. Compare setups with [measure_ride](../../game/benchmarks/measure_ride.gd) over several lines each, because one run on rough slopes is mostly chance.
 
+[The plane](../../game/world/plane_vehicle.gd) steers towards where the player looks and lands on the height map where no solid ground has loaded. It is exempt from the limit that slows vehicles until tiles arrive. [Its check](../../game/benchmarks/check_flyover.gd) flies it without the full scene.
+
 [vehicle_headlights](../../game/world/vehicle_headlights.gd) gives each Warthog two shadowless beams from the lamps on its model. They come on by themselves in the dark for the car being driven, and H overrides that until the next dusk or dawn.
 
 Placed vehicles can follow a route without a visible driver, through [actor_world](../../game/world/actor_world.gd). Enemy crews are planned next, and vehicle weapons still accept only the player. [Enemy work handoff](../handovers/2026-12-23-enemy-work-handoff.md)
