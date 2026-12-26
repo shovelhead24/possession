@@ -84,3 +84,9 @@ follow-ups: `docs/sdf-authoring-plan.md`.
 **Status:** active
 **Decision:** Carve river and lake beds into the height grid and store the water levels beside it. Levels only fall downstream. Water is drawn from those levels and has no effect on physics.
 **Why:** The bed, banks, track, trees and grass then agree without any work while playing, and water cannot run uphill or cross the track.
+
+### flyover-pages — Ring ground for flying is baked in pages, separate from driving tiles
+**Date:** 2026-12-26
+**Status:** active
+**Decision:** Ground seen from the air is baked from the elevation and photo data into pages that load by distance. Driving tiles, regions and landscapes draw on top of it and keep their own identities. Past home's last tile it is also the solid ground, built only near the player.
+**Why:** Driving tiles are too costly to make and store for the whole ring, while the old distant ground was too coarse to fly over. Fifty kilometres of pages take 3.7 MB and leave every saved edit valid. The test stretch comes before the rest of the ring, which waits for the player's verdict.

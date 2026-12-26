@@ -1,7 +1,7 @@
 # Wilderness vehicles / 2026-11-01
 
 Restart Wilderness Demo, open **F1 → Actors + patrol routes**, and choose
-**Mongoose**, **Ghost** or **Scorpion**. Aim at loaded ground and click to place.
+**Mongoose**, **Ghost**, **Scorpion** or **Plane**. Aim at loaded ground and click to place.
 Ctrl+S saves the actor layout. F1 returns to play; approach a vehicle and press E
 to enter. Slow below 3 m/s before pressing E to exit.
 
@@ -10,6 +10,7 @@ to enter. Slow below 3 m/s before pressing E to exit.
 | Mongoose | Light unarmed quad | Four working suspension corners, steering, brakes and reverse. |
 | Ghost | Hovercraft | Four lift probes follow terrain; twin plasma fire. |
 | Scorpion | Heavy tank | Four track pods, eight suspension contacts, rolling wheels and an aimed cannon. |
+| Plane | Strike plane | Flies towards where you look; two forward guns; lands on any ground. |
 
 WASD drives; Space brakes. C changes between chase and driver view. Hold RMB to
 look, Home centres look, and F5 opens the current vehicle's setup. Ghost and
@@ -17,6 +18,30 @@ Scorpion use LMB or controller RB to fire. The Scorpion turret follows look;
 the Ghost weapons face forward. Controller driving uses the existing mapping.
 The actor Behavior tab offers Parked / drivable and Patrol / drivable for each
 type; routes, copying, moving, undo and save/reload use the existing actor tools.
+
+## Plane
+
+Added on 26 December 2026 on the `terrain-generation` branch. **Esc → Play → Fly
+over the new land** starts in the air above the end of Cork. **Take off from
+here** starts above your current position.
+
+| Action | Keyboard and mouse | Controller |
+| --- | --- | --- |
+| Aim the flight | Mouse | Right stick |
+| Throttle up / down | W / S | RT / LT |
+| Bank | A / D | Left stick |
+| Boost | Shift | LB |
+| Air brake | Space | B |
+| Guns | LMB | RB |
+
+C changes view, R puts the plane back in level flight above the ground, and E
+gets out once landed. To land, use about a third throttle, come in shallow and
+cut the throttle at the ground. F5 sets speed, boost and turning, saved in
+`wilderness_plane_tuning.cfg`. The plane does not wait for terrain tiles: it
+uses the height map where no solid ground has loaded. Placing one from F1 has
+not been tried in the game.
+
+## Shared behaviour
 
 These original procedural counterparts share the Warthog's olive paint, dark
 rubber, steel finishes and angular forms. The Ghost uses muted purple armour

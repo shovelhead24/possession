@@ -32,6 +32,10 @@ A [weathered Tatra valley](docs/handovers/2026-12-23-tatra-valley.md) at arc 38,
 
 The [Dolomites](docs/handovers/2026-12-25-dolomites.md) stand round the nearest tower at arc 25,000, from real elevation, with a 10 km road past its foot.
 
+[Fifty kilometres to fly over](docs/handovers/2026-12-26-flyover-and-plane.md) run from that tower to the next, arcs 25,000 to 75,000 at full width, loading as you fly. Past Cork's end at arc 48,600 it is also solid ground, with no trees or buildings yet. A plane can be flown, landed and left: Esc, Play, Fly over the new land. The player ended a 54-minute session on foot at arc 73,700. Their verdict on the ground and the plane is pending.
+
+To play this branch use the **Possession Terrain** desktop shortcut, which starts `C:\Games\possession-terrain\game`. An uncommitted `game/override.cfg` there selects the player's saves for this build, so keep it. The Possession and Wilderness Demo shortcuts open other copies without this work.
+
 **Cost to weigh before merging:** on the i5-10210U with Intel UHD, adding trees and boulders took the scripted drives from 47 to 38 fps in the gully and from 49 to 44 on the ridge. These are single runs against the bare corridor. The corridor has not been compared with `main`. The saved layout has no enemies in the corridor.
 
 ## Continuing a session
