@@ -139,6 +139,11 @@ func build_play(old: Dictionary) -> void:
 	for name in ["DriveValley","DriveDolomites","DrivePad"]:
 		var button: Node=travel.get_node_or_null(name)
 		if button: adopt(button,drives);button.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	if arena.flyover:
+		heading(page,"Fly")
+		var flights := HBoxContainer.new();page.add_child(flights)
+		action(flights,"Fly over the new land",func(): leave(arena.flyover.fly.bind(true)),"Puts you in a plane above the end of Cork, heading for the Black Forest and the next tower.")
+		action(flights,"Take off from here",func(): leave(arena.flyover.fly.bind(false)),"Puts you in a plane in the air above where you are.")
 	heading(page,"Change things")
 	var tools := HBoxContainer.new();page.add_child(tools)
 	action(tools,"Edit the world  [F1]",func(): leave(edit_world),"Terrain, plants, construction, enemies and patrols.")
@@ -356,6 +361,7 @@ func short_hud() -> String:
 	if arena.creatures and arena.creatures.active and is_instance_valid(arena.creatures.body): return "%d FPS  |  %s" % [Engine.get_frames_per_second(),arena.creatures.readout()]
 	var parts := PackedStringArray(["%d FPS" % Engine.get_frames_per_second(),"Health %d%s" % [arena.aliens.health,", respawning" if arena.aliens.defeated else ""]])
 	if arena.vehicle_kit.driving: parts.append("%.0f km/h" % (arena.vehicle_kit.car.linear_velocity.length()*3.6))
+	if arena.vehicle_kit.driving and arena.vehicle_kit.car.has_method("fly_camera"): parts.append(arena.vehicle_kit.car.readout()+"  |  W S throttle  |  LMB guns  |  Shift boost  |  Space air brake  |  R recover")
 	if arena.vehicle_damage and arena.vehicle_kit.driving: parts.append(arena.vehicle_damage.readout())
 	if arena.vehicle_kit.gunning: parts.append(arena.vehicle_kit.turret().readout()+("  |  Driver "+arena.friendlies.driver.doing if arena.friendlies and arena.friendlies.occupant(arena.vehicle_kit.car,"drive") else "")+"  |  G driver seat  |  X horn  |  E get out")
 	elif arena.vehicle_kit.driving and arena.vehicle_kit.has_gun(arena.vehicle_kit.car): parts.append("G gun  |  X horn")

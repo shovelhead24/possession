@@ -10,6 +10,7 @@ static func specs(kind: String) -> Dictionary:
 		"mongoose":return {"name":"Mongoose","seat":Vector3(0,1.08,.24),"camera_distance":6.5,"camera_height":2.7,"hull_size":Vector3(1.18,.55,2.25),"hull_center":Vector3(0,.65,0),"mass":450.0}
 		"ghost":return {"name":"Ghost","seat":Vector3(0,1.03,.65),"camera_distance":8.5,"camera_height":3.0,"hull_size":Vector3(2.65,.8,3.8),"hull_center":Vector3(0,.90,-.15),"mass":650.0}
 		"scorpion":return {"name":"Scorpion","seat":Vector3(0,2.2,.9),"camera_distance":12.0,"camera_height":5.0,"hull_size":Vector3(3,1,5.5),"hull_center":Vector3(0,1,.1),"mass":2600.0}
+		"plane":return {"name":"Plane","seat":Vector3(0,1.02,-1.9),"camera_distance":15.0,"camera_height":6.0,"hull_size":Vector3(2.2,1.2,9.6),"hull_center":Vector3(0,.1,-.4),"mass":2600.0}
 	return {}
 
 static func build(kind: String) -> Node3D:
@@ -17,6 +18,7 @@ static func build(kind: String) -> Node3D:
 		"mongoose":return mongoose()
 		"ghost":return ghost()
 		"scorpion":return scorpion()
+		"plane":return preload("res://world/plane_model.gd").build()
 	return null
 
 static func palette() -> Dictionary:

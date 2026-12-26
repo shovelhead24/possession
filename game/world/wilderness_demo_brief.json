@@ -1,7 +1,7 @@
 {
   "title": "Possession",
-  "iteration": "2026-12-26 / Clouds round mountains, automatic handbrake",
-  "goal": "Esc, Play, Drive the Dolomites. Watch low clouds drift round the peaks. Then stop the Warthog on a slope and let go of everything: it should hold until you press the throttle.",
-  "changes": "Low clouds flow round mountains and rise over lower ridges. The Warthog puts its handbrake on by itself once nearly stopped, and parked Warthogs no longer creep downhill.",
-  "controls": "Sliders: click one first. The menu fades, the slider stays along the bottom, Done or Esc brings the menu back.\nEsc, Controls, First-person camera: move your eyes sideways, up and forward, on foot, driving and on the gun.\nF5 in a Warthog, Balance: move its centre of mass."
+  "iteration": "2026-12-26 / A plane, and 50 km to fly over",
+  "goal": "Esc, Play, Fly over the new land. Fly to the next tower, boost low over the fields and the hills, then land somewhere and get out.",
+  "changes": "Real ground from the end of Cork through the Black Forest to the next tower, loading as you fly. A plane you can fly, land and leave. No trees on the new ground yet.",
+  "controls": "Plane: it flies towards where you look. W and S throttle, A and D bank, Shift boost, Space air brake, left mouse guns, C cockpit, R recover, E get out once landed.\nController: right stick aims, RT and LT throttle, LB boost, B air brake, RB guns.\nTo land: throttle down to about a third, come in shallow, cut the throttle at the ground."
 }

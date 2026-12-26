@@ -1,7 +1,7 @@
 extends RefCounted
 const Models=preload("res://world/wilderness_vehicle_models.gd")
 const Ring=preload("res://world/terrain_drive_ring.gd")
-const TUNING_KEYS=["spring_rate","damping","travel_limit","grip","steer_max","steer_fast","steer_rate","engine_force","top_speed","brake_strength","front_power_percent","front_brake_percent","handbrake_feel","impact_min_speed","impact_damage","impact_forward","impact_lift","turret_rate","reload_time","cannon_damage","hover_height"]
+const TUNING_KEYS=["spring_rate","damping","travel_limit","grip","steer_max","steer_fast","steer_rate","engine_force","top_speed","brake_strength","front_power_percent","front_brake_percent","handbrake_feel","impact_min_speed","impact_damage","impact_forward","impact_lift","turret_rate","reload_time","cannon_damage","hover_height","boost_speed","agility"]
 
 static func profile_path(kind: String) -> String:
 	var path="user://wilderness_"+kind+"_tuning.cfg"
@@ -10,9 +10,10 @@ static func profile_path(kind: String) -> String:
 	return path
 
 static func create(kind: String, kit: Node, pose: Transform3D) -> RigidBody3D:
-	assert(kind in ["mongoose","ghost","scorpion"])
+	assert(kind in ["mongoose","ghost","scorpion","plane"])
 	var specs=Models.specs(kind);var body: RigidBody3D
 	if kind=="ghost":body=preload("res://world/wilderness_hover_vehicle.gd").new()
+	elif kind=="plane":body=preload("res://world/plane_vehicle.gd").new()
 	elif kind=="scorpion":body=preload("res://world/wilderness_scorpion.gd").new()
 	else:body=preload("res://world/wishbone_vehicle.gd").new()
 	body.name=specs.name;body.set_meta("vehicle_kind",kind);body.set_meta("display_name",specs.name)
@@ -23,6 +24,8 @@ static func create(kind: String, kit: Node, pose: Transform3D) -> RigidBody3D:
 	if kind=="ghost":model.position.y=-.5
 	var collision=CollisionShape3D.new();var shape=BoxShape3D.new();shape.size=specs.hull_size
 	collision.shape=shape;collision.position=specs.hull_center-Vector3.UP*.5 if kind=="ghost" else specs.hull_center;body.add_child(collision)
+	if kind=="plane":
+		var span=CollisionShape3D.new();var panel=BoxShape3D.new();panel.size=Vector3(11,.25,2);span.shape=panel;span.position=Vector3(0,.02,1.2);body.add_child(span)
 	if kind=="scorpion":
 		for side in [-1.0,1.0]:
 			for z in [-1.35,1.35]:
@@ -35,6 +38,7 @@ static func create(kind: String, kit: Node, pose: Transform3D) -> RigidBody3D:
 		body.engine_force=1200;body.top_speed=27;body.grip=1.2;body.steer_max=34;body.steer_fast=12
 		body.add_child(preload("res://world/vehicle_audio.gd").new());body.add_child(preload("res://world/wheel_dirt.gd").new())
 	elif kind=="ghost":body.setup_hover(model,kit)
+	elif kind=="plane":body.setup_plane(model,kit)
 	else:body.setup_tank(model,kit)
 	body.mass=specs.mass
 	if kit.arena.get("on_foot"):

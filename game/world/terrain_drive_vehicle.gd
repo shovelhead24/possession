@@ -181,6 +181,11 @@ func handle_input(event: InputEvent) -> bool:
 		if event.keycode==KEY_SPACE and gunning and friends() and friends().occupant(car,"drive"): friends().driver.hold=not friends().driver.hold;return true
 		if event.keycode==KEY_H and driving and car.has_node("Headlights"): car.get_node("Headlights").toggle();return true
 		if event.keycode==KEY_C and driving: menu.set_camera_mode(1-int(menu.settings.camera_mode));return true
+		if car.has_method("fly_camera") and driving:
+			if event.keycode==KEY_R:
+				var here := Ring.coordinates(car.global_position)
+				car.start_in_air(here.x,here.z,car.heading(-car.global_basis.z).x,200.0);return true
+			if event.keycode==KEY_HOME: car.take_aim();return true
 		if event.keycode==KEY_HOME: driver_look=Vector2.ZERO;return true
 		if event.keycode==KEY_R:
 			var ring_position := Ring.coordinates(car.position)
@@ -198,6 +203,7 @@ func handle_input(event: InputEvent) -> bool:
 		if not arena.get("game_menu"): Input.mouse_mode=Input.MOUSE_MODE_CAPTURED if event.pressed else Input.MOUSE_MODE_VISIBLE
 		return true
 	if driving and event is InputEventMouseMotion and Input.mouse_mode==Input.MOUSE_MODE_CAPTURED:
+		if car.has_method("turn_aim"): car.turn_aim(event.relative*Vector2(.0022,.0022*look_flip)*look_speed);return true
 		driver_look.x=wrapf(driver_look.x-event.relative.x*.003*look_speed,-PI,PI) if car.has_method("fire_cannon") else clampf(driver_look.x-event.relative.x*.003*look_speed,-1.6,1.6)
 		driver_look.y=clampf(driver_look.y-event.relative.y*.003*look_speed*look_flip,-.7,.5)
 		register_camera_input();return true
@@ -235,6 +241,9 @@ func update_look_spring(target_offset: Vector3, delta: float) -> void:
 func update_camera(delta: float) -> void:
 	if not initialized: return
 	if gunning: turret().aim_camera();return
+	if car.has_method("fly_camera"):
+		if driver_model: driver_model.hide()
+		car.fly_camera(arena.camera,menu.settings,delta);return
 	# Match the renderer's vehicle pose rather than the latest discrete physics pose.
 	var pose := car.get_global_transform_interpolated()
 	var cfg: Dictionary=menu.settings
@@ -293,9 +302,11 @@ func _physics_process(delta: float) -> void:
 			other.controlled=false;other.set_controls(0,0,true)
 	car.gravity_up=Ring.up_at(car.position)
 	var supply: Node=arena.streamer
-	car.set_stream_ready(not car.has_meta("destroyed") and supply.ready_at(car.position) and not arena.editor.opened and not menu.opened)
+	# A plane keeps itself off ground that has not arrived, so it never waits.
+	var flies: bool=car.has_method("fly_camera")
+	car.set_stream_ready(not car.has_meta("destroyed") and (supply.ready_at(car.position) or (flies and driving)) and not arena.editor.opened and not menu.opened)
 	car.stream_speed_limit=INF;car.stream_braking=false;car.stream_brake_amount=0.0;car.stream_drive_scale=1.0
-	if driving:
+	if driving and not flies:
 		var direction := car.linear_velocity.normalized() if car.linear_velocity.length()>2 else -car.basis.z
 		var available := 640.0
 		for distance in range(16,641,16):
@@ -343,6 +354,7 @@ func select_vehicle(vehicle: RigidBody3D) -> void:
 	elif vehicle.has_method("fire_cannon"): ensure_tank_menu(vehicle)
 	menu.set_open(false)
 	car=vehicle;menu=profile_menus[kind] if not kind.is_empty() else (tank_menu if vehicle.has_method("fire_cannon") else warthog_menu);menu.car=vehicle
+	if vehicle.has_method("take_aim"): vehicle.take_aim()
 	seat_position=vehicle.get_meta("driver_seat",Vector3(0,2.4,.8) if vehicle.has_method("fire_cannon") else SEAT)
 	look_spring_offset=Vector3.ZERO;look_spring_velocity=Vector3.ZERO
 	menu.loading=true

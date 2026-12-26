@@ -4,7 +4,7 @@ extends Node3D
 ## else's burns first, so there is time to get out.
 const Ring := preload("res://world/terrain_drive_ring.gd")
 const Rocket := preload("res://world/aliens/enemy_rocket.gd")
-const MOST := {"":400.0,"mongoose":240.0,"ghost":220.0,"scorpion":1200.0,"tank":1000.0}
+const MOST := {"":400.0,"mongoose":240.0,"ghost":220.0,"plane":420.0,"scorpion":1200.0,"tank":1000.0}
 const NAMES := {"":"WARTHOG","tank":"TANK"}
 const SMOKES := .4
 const BURNS := 5.0

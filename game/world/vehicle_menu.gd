@@ -42,6 +42,11 @@ func _ready() -> void:
 		slider(mobility,"hover_height","Hover clearance · m",.4,1.4,.05,car.hover_height)
 		slider(mobility,"engine_force","Thrust",500,8000,100,car.engine_force)
 		slider(mobility,"steer_rate","Turning response",.3,4,.1,car.steer_rate)
+	elif car.has_method("fly_camera"):
+		var flight=page(tabs,"Flight")
+		slider(flight,"top_speed","Full throttle speed · m/s",60,220,5,car.top_speed)
+		slider(flight,"boost_speed","Boost speed · m/s",120,500,10,car.boost_speed)
+		slider(flight,"agility","Turning",.4,2,.05,car.agility)
 	elif car.has_method("fire_cannon"):
 		var mobility=page(tabs,"Mobility")
 		slider(mobility,"top_speed","Speed limit · m/s",5,18,1,car.top_speed)
@@ -114,8 +119,8 @@ func _ready() -> void:
 	for i in range(2):
 		var button=Button.new();button.text="Chase" if i==0 else "Driver seat";button.toggle_mode=true;button.custom_minimum_size=Vector2(220,42);views.add_child(button);camera_buttons.append(button)
 		button.pressed.connect(func(): set_camera_mode(i))
-	slider(camera,"camera_distance","Chase distance · m",3,14,.25,8)
-	slider(camera,"camera_height","Chase height · m",1,7,.1,4)
+	slider(camera,"camera_distance","Chase distance · m",3,30,.25,settings.camera_distance if car.has_method("fly_camera") else 8.0)
+	slider(camera,"camera_height","Chase height · m",1,7,.1,settings.camera_height if car.has_method("fly_camera") else 4.0)
 	slider(camera,"camera_fov","Field of view · degrees",55,100,1,75)
 	slider(camera,"camera_smoothing","Chase response",1,20,.5,8)
 	var note=Label.new();note.text="C switches view while driving · Home centres look.\nChase camera pulls forward when scenery blocks it.";camera.add_child(note)
@@ -207,5 +212,6 @@ func reset_defaults() -> void:
 func _process(_delta: float) -> void:
 	for i in range(camera_buttons.size()): camera_buttons[i].set_pressed_no_signal(int(settings.camera_mode)==i)
 	if opened and car.has_method("fire_cannon"): readout.text="%.0f km/h · cannon ready in %.1f s" % [car.linear_velocity.length()*3.6,car.cooldown]
+	elif opened and car.has_method("fly_camera"): readout.text="%.0f km/h · %s" % [car.linear_velocity.length()*3.6,car.readout()]
 	elif opened and car.get_meta("vehicle_kind","")=="ghost":readout.text="%.0f km/h · %d lift probes grounded" % [car.linear_velocity.length()*3.6,car.grounded_count]
 	elif opened: readout.text="%.0f km/h · %d wheels grounded · %.2f m compression" % [car.linear_velocity.length()*3.6,car.grounded_count,car.max_compression]

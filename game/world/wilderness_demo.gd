@@ -11,6 +11,7 @@ var showcase_edits: Node
 var corridor: Node
 var valley: Node
 var dolomites: Node
+var flyover: Node
 var landscape_boulders: Node
 var game_menu: Node
 var friendlies: Node3D
@@ -144,7 +145,9 @@ func prepare_content() -> void:
 	corridor=preload("res://world/wilderness_corridor.gd").new();add_child(corridor);corridor.setup(self)
 	valley=preload("res://world/wilderness_valley.gd").new();add_child(valley);valley.setup(self)
 	dolomites=preload("res://world/wilderness_dolomites.gd").new();add_child(dolomites);dolomites.setup(self)
-	if backdrop: backdrop._build_arena_band()
+	if backdrop:
+		backdrop._build_arena_band()
+		flyover=preload("res://world/flyover_ground.gd").new();flyover.name="FlyoverGround";add_child(flyover);flyover.setup(self)
 	if aliens:
 		aliens.cover.gather()
 		vehicle_damage=preload("res://world/vehicle_damage.gd").new();vehicle_damage.name="VehicleDamage";add_child(vehicle_damage);vehicle_damage.setup(self)

@@ -72,7 +72,20 @@ func pick(origin: Vector3, direction: Vector3) -> Dictionary:
 	await initialize()
 	var ray=PhysicsRayQueryParameters3D.create(origin,origin+direction*1200000.0,131)
 	ray.exclude=[arena.on_foot.get_rid()]
-	return arena.get_world_3d().direct_space_state.intersect_ray(ray)
+	return over_flown_ground(arena.get_world_3d().direct_space_state.intersect_ray(ray),origin,direction)
+
+## The fly-over ground has no body to hit. It replaces the old distant ground
+## where it is drawn, and stays under tiles, regions and anything else solid.
+func over_flown_ground(hit: Dictionary, origin: Vector3, direction: Vector3) -> Dictionary:
+	var flown: Node=arena.get("flyover")
+	if not flown:return hit
+	var ground: Dictionary=flown.trace(origin,direction)
+	if hit.is_empty() or not hit.has("collider"):return ground if not ground.is_empty() else hit
+	var at=Ring.coordinates(hit.position)
+	var old: bool=hit.collider in pickers.slice(0,arena.backdrop.bands.size()+1) and flown.covers(at.x,at.z)
+	if ground.is_empty():return hit
+	if old or ground.distance<origin.distance_to(hit.position)-15.0:ground.collider=hit.collider;return ground
+	return hit
 
 func ready_at(point: Vector3) -> bool:
 	if arena.showcases and arena.showcases.contains(point):return true
@@ -103,7 +116,7 @@ func prepare(point: Vector3):
 	var absolute=Ring.absolute_point(point)
 	var local_faces=PackedVector3Array()
 	if exterior:
-		local_faces = regional_join.nearby_faces(absolute)
+		local_faces = outside_faces(absolute)
 	else:
 		var area=AABB(absolute-Vector3.ONE*600.0,Vector3.ONE*1200.0)
 		for i in range(0,faces.size(),3):
@@ -128,11 +141,26 @@ func prepare(point: Vector3):
 			region.body.queue_free();regions.erase(region)
 	print("RING_LANDING_COLLISION triangles=",local_faces.size()/3," position=",Ring.coordinates(point))
 
+## Past home the ground is the fly-over ground where there is any.
+func outside_faces(absolute: Vector3) -> PackedVector3Array:
+	var old: PackedVector3Array=regional_join.nearby_faces(absolute)
+	var flown: Node=arena.get("flyover")
+	if not flown:return old
+	var result: PackedVector3Array=PackedVector3Array()
+	var at=Ring.Frame.coordinates(absolute)
+	if flown.supports(clampf(at.x,flown.home_end,flown.last_arc-.01),at.z) and at.x>flown.home_end-700 and at.x<flown.last_arc+700:
+		result=flown.nearby_faces(absolute)
+	for i in range(0,old.size(),3):
+		var mid=Ring.Frame.coordinates(absolute+(old[i]+old[i+1]+old[i+2])/3.0)
+		if not flown.supports(mid.x,mid.z):result.append_array([old[i],old[i+1],old[i+2]])
+	return result
+
 var updating=false
 func _process(_delta: float):
 	if updating or arena.cloud_review.viewpoints.active:return
 	var focus: Vector3=arena.vehicle_kit.car.global_position if arena.vehicle_kit.driving else arena.on_foot.global_position
 	if not arena.vehicle_kit.driving and not arena.on_foot.active:return
+	if arena.vehicle_kit.driving and arena.vehicle_kit.car.has_method("fly_camera") and arena.vehicle_kit.car.clearance>150.0:return
 	# Begin support before the last tile, even on a continuous drive from
 	# home with no prior fly-to, mouse pick or remote landing.
 	if regional_join:

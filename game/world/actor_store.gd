@@ -1,6 +1,6 @@
 extends RefCounted
-const KINDS := ["squad","grunt","captain","trex","warthog","mongoose","ghost","scorpion","tank","crate"]
-const VEHICLE_LIMITS := {"warthog":4,"mongoose":4,"ghost":4,"scorpion":2,"tank":2}
+const KINDS := ["squad","grunt","captain","trex","warthog","mongoose","ghost","scorpion","tank","plane","crate"]
+const VEHICLE_LIMITS := {"warthog":4,"mongoose":4,"ghost":4,"scorpion":2,"tank":2,"plane":2}
 const Ring=preload("res://world/terrain_drive_ring.gd")
 var records: Array=[]
 var next_id := 1

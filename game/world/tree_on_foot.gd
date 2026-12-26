@@ -68,6 +68,8 @@ func deactivate() -> void:
 func exit_vehicle() -> bool:
 	var car: RigidBody3D=arena.vehicle_kit.car
 	var damage: Node=arena.get("vehicle_damage")
+	if car.has_method("fly_camera") and car.airborne:
+		notice="Land first, then get out.";get_tree().create_timer(3).timeout.connect(func(): if notice.begins_with("Land first"): notice="");return false
 	if car.linear_velocity.length()>3 and not (damage and damage.burning(car)):
 		var friends = arena.get("friendlies")
 		if friends and arena.vehicle_kit.gunning and friends.occupant(car,"drive",true):
@@ -105,7 +107,7 @@ func enter_vehicle() -> bool:
 	var car: RigidBody3D=arena.vehicle_kit.car
 	for candidate in arena.vehicle_kit.vehicles:
 		if is_instance_valid(candidate) and not candidate.has_meta("trex_held") and not candidate.has_meta("destroyed") and not candidate.has_meta("enemy_crew") and (car.has_meta("destroyed") or candidate.global_position.distance_squared_to(global_position)<car.global_position.distance_squared_to(global_position)): car=candidate
-	if global_position.distance_to(car.global_position)>6 or car.has_meta("destroyed"):
+	if global_position.distance_to(car.global_position)>(8.0 if car.has_method("fly_camera") else 6.0) or car.has_meta("destroyed"):
 		notice="Move within 6 m of a vehicle to enter.";return false
 	if car.linear_velocity.length()>3: notice="Wait for the vehicle to slow down.";return false
 	var ray := PhysicsRayQueryParameters3D.create(global_position+up_direction*EYE,car.global_position+Ring.up_at(car.global_position)*1.1,3)
@@ -113,8 +115,9 @@ func enter_vehicle() -> bool:
 	var hit := get_world_3d().direct_space_state.intersect_ray(ray)
 	if not hit.is_empty() and hit.collider!=car: notice="Vehicle entry obstructed.";return false
 	# Climbing in over the tailgate puts you on the gun.
-	var behind: bool=car.to_local(global_position).z>1.8
+	var behind: bool=car.to_local(global_position).z>1.8 and not car.has_method("fly_camera")
 	arena.vehicle_kit.select_vehicle(car)
+	if car.has_method("take_aim"): car.take_aim()
 	if arena.get("friendlies") and not behind: arena.friendlies.make_room(car,"drive")
 	deactivate();arena.vehicle_kit.driving=true;arena.vehicle_kit.driver_look=Vector2.ZERO
 	arena.vehicle_kit.update_camera(1.0);notice=""

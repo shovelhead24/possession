@@ -37,7 +37,7 @@ func setup(owner_arena: Node3D) -> void:
 	var body=VBoxContainer.new();body.size_flags_horizontal=Control.SIZE_EXPAND_FILL;body.add_theme_constant_override("separation",7);scroll.add_child(body)
 	heading(body,"ACTORS / PATROL ROUTES")
 	var palette=GridContainer.new();palette.columns=2;body.add_child(palette)
-	for item in [["Grunt","grunt"],["Captain","captain"],["Squad (5)","squad"],["T. rex","trex"],["Warthog","warthog"],["Mongoose","mongoose"],["Ghost","ghost"],["Scorpion","scorpion"],["Altay tank","tank"],["Heavy crate","crate"]]:
+	for item in [["Grunt","grunt"],["Captain","captain"],["Squad (5)","squad"],["T. rex","trex"],["Warthog","warthog"],["Mongoose","mongoose"],["Ghost","ghost"],["Scorpion","scorpion"],["Altay tank","tank"],["Plane","plane"],["Heavy crate","crate"]]:
 		var entry=button(palette,"+ "+item[0],begin_place.bind(item[1]));entry.set_meta("actor_kind",item[1])
 	actor_list=ItemList.new();actor_list.custom_minimum_size.y=85;body.add_child(actor_list);actor_list.item_selected.connect(func(index): select_actor(int(actor_list.get_item_metadata(index))))
 	var actions=HBoxContainer.new();body.add_child(actions)

@@ -45,6 +45,7 @@ func collect(arena: Node):
 	include_shader(preload("res://world/aliens/elite_skin.gdshader"))
 	# The player's own arms, first drawn when a seat is viewed in first person.
 	include_shader(preload("res://world/near_body.gdshader"))
+	include_shader(preload("res://world/flyover_ground.gdshader"))
 	include_shader(preload("res://cloud_layer_shader.gdshader"))
 	include_material(arena.sky_comparison.legacy._mat,false)
 	for material in arena.cloud_review.cached.materials:include_material(material,true)

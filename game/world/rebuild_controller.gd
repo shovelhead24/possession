@@ -131,6 +131,8 @@ func step(state: Dictionary, delta: float, focused: bool=true) -> void:
 			if pressed.has(JOY_BUTTON_A): press(KEY_SPACE,arena.vehicle_kit)
 			arena.vehicle_kit.turn_gun(Vector2(look.x*deg_to_rad(150),look.y*deg_to_rad(110)*look_flip)*delta*look_speed)
 			fire_armed=false;return
+		if arena.vehicle_kit.car.has_method("turn_aim"):
+			arena.vehicle_kit.car.turn_aim(Vector2(look.x*1.5,look.y*1.2*look_flip)*delta*look_speed);fire_armed=false;return
 		if look.length_squared()>.0025: arena.vehicle_kit.register_camera_input()
 		var yaw=arena.vehicle_kit.driver_look.x-look.x*delta*2*look_speed
 		arena.vehicle_kit.driver_look.x=wrapf(yaw,-PI,PI) if arena.vehicle_kit.car.has_method("fire_cannon") else clampf(yaw,-1.6,1.6)
@@ -147,6 +149,8 @@ func step(state: Dictionary, delta: float, focused: bool=true) -> void:
 	if pressed.has(JOY_BUTTON_Y) and not arena.weapons.models.is_empty(): arena.weapons.select_weapon((arena.weapons.selected+1)%arena.weapons.models.size())
 func drive(car: Node) -> void:
 	if not DisplayServer.window_is_focused(): car.set_controls(0,0,true);return
+	if car.has_method("fly_camera"):
+		car.driver_controls(right_trigger>.15,left_trigger>.15,buttons.get(JOY_BUTTON_B,false),-move.x);car.boosting=car.boosting or buttons.get(JOY_BUTTON_LEFT_SHOULDER,false);return
 	car.driver_controls(right_trigger>.15,buttons.get(JOY_BUTTON_B,false),left_trigger>.15,-move.x)
 	if not car.balanced_braking:
 		car.throttle=right_trigger if right_trigger>.15 else (-1.0 if buttons.get(JOY_BUTTON_B,false) and car.reverse_engaged else 0.0)
