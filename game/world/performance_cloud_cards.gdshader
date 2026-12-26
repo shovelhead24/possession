@@ -23,6 +23,27 @@ varying float overhead;
 varying float far_haze;
 varying vec2 steady_uv;
 varying vec2 upright_uv;
+// Clouds part round the great towers and close behind them. Each keeps to its
+// own side of the wind's line through the tower, so none ever jumps across.
+uniform vec4 spires[4]; // absolute position, half width at cloud height
+uniform int spire_count=0;
+vec3 part_round(vec3 centre,float width){
+ const float radius=477464.8293;
+ for(int i=0;i<spire_count;i++){
+  vec3 away=centre+ring_origin_offset-spires[i].xyz;
+  float span=length(away);
+  if(span>9000.0){continue;}
+  vec3 up=normalize(vec3(-spires[i].x,radius-spires[i].y,0.0));vec3 along=vec3(up.y,-up.x,0.0);
+  vec2 wind=normalize(vec2(1.0,0.3));vec2 at=vec2(dot(away,along),away.z);
+  float down=dot(at,wind);float side=dot(at,vec2(-wind.y,wind.x));
+  float room=spires[i].w+width*0.45;
+  float near=1.0/(1.0+down*down/(4.8*room*room));
+  float pushed=sqrt(side*side+room*room*near*near*(1.0-smoothstep(5000.0,9000.0,span)))-abs(side);
+  vec2 shift=vec2(-wind.y,wind.x)*pushed*(side<0.0?-1.0:1.0);
+  centre+=along*shift.x+vec3(0.0,0.0,shift.y);
+ }
+ return centre;
+}
 void vertex(){
  vec3 centre=MODEL_MATRIX[3].xyz;
  float wrap_alpha=1.0;
@@ -36,8 +57,9 @@ void vertex(){
   vec2 radial=centre.xy+ring_origin_offset.xy-vec2(0.0,477464.8293);
   centre.xy=vec2(cos(angle)*radial.x-sin(angle)*radial.y,sin(angle)*radial.x+cos(angle)*radial.y)+vec2(0.0,477464.8293)-ring_origin_offset.xy;
   centre.z+=travel*0.3;
-  MODELVIEW_MATRIX[3]=VIEW_MATRIX*vec4(centre,1.0);
  }
+ centre=part_round(centre,length(MODEL_MATRIX[0].xyz));
+ MODELVIEW_MATRIX[3]=VIEW_MATRIX*vec4(centre,1.0);
  regional_tint=ring_cycle_enabled?ring_cloud_light(ring_sun_height(centre)):cloud_tint;
  float phase=cloud_time*0.025+INSTANCE_CUSTOM.a*6.283185;
  evolution_offset=evolution_enabled?vec2(sin(phase),cos(phase*0.7))*0.018:vec2(0.0);

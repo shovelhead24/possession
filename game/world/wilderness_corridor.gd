@@ -91,7 +91,6 @@ func ground_material(arena: Node3D, pair: Array) -> Material:
 	return result
 
 const VERTEX_CODE := """
-global uniform vec3 ring_origin_offset;
 uniform sampler2D satellite : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
 uniform vec2 home_origin;
 uniform vec2 home_span;

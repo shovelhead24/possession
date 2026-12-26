@@ -107,7 +107,6 @@ func make_materials(land: RefCounted) -> bool:
 	return true
 
 const VERTEX_CODE := """
-global uniform vec3 ring_origin_offset;
 uniform sampler2D satellite : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
 uniform vec2 home_origin;
 uniform vec2 home_span;
@@ -170,7 +169,8 @@ const FRAGMENT_CODE := """void fragment(){
 ## Snow lies on the gentler high ground, dirt on the track, and the outer
 ## border fades into the home satellite picture.
 const BLEND_CODE := """
- soil*=1.0+spur*mix(.16,.42,rock_weight);
+ // Gullies darken and spurs lighten more on some faces than on others.
+ soil*=1.0+spur*mix(.16,.42*mix(.45,1.15,smoothstep(.36,.64,patches.g)),rock_weight);
  float dirt=smoothstep(.52,.78,shape.b+(clumps.r-.5)*.25);
  soil=mix(soil,vec3(.20,.17,.125)*mix(.8,1.2,clumps.b)*mix(1.0,blade_contrast,fine*.35),dirt*.8);
  float snow=smoothstep(snow_start,snow_full,terrain_height+(clumps.g-.5)*220.0)*(1.0-smoothstep(.75,1.25,steep+(patches.g-.5)*.4));

@@ -117,6 +117,11 @@ func setup(owner_arena: Node3D):
 		tour.entries.append({"name":site.name,"kind":"showcase","index":instances.size()-1})
 		tour.picker.add_item(site.name)
 	if forest_mix:forest_mix.finalize_sources();forest_mix.build_ui()
+	# Regions copy these materials, so give them the rock's bumps first.
+	var bumps=Image.load_from_file("res://assets/terrain/rock/bump-and-roughness.png");bumps.generate_mipmaps()
+	var bump_texture=ImageTexture.create_from_image(bumps)
+	for material in terrain_materials:
+		material.set_shader_parameter("rock_bump",bump_texture);material.set_shader_parameter("rock_bumps",true)
 	var column=arena.cloud_review.viewpoints.picker.get_parent()
 	var label=Label.new();label.name="GroundTitle";label.text="Wilderness ground texture / live scale comparison";column.add_child(label)
 	var row=HBoxContainer.new();row.name="GroundRow";column.add_child(row)

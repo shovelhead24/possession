@@ -36,6 +36,16 @@ func setup(owner_arena: Node3D):
 		build_structure(structure,78.0);structures.append(structure)
 		# Only the tower in the Dolomites can be reached.
 		if arena.get("dolomites") and arena.dolomites.terrain and arena.dolomites.terrain.area.has_point(Vector2(arc,LATERAL)):make_solid(structure)
+	part_clouds()
+## Tell the low clouds where the towers stand, and how wide they are up there.
+func part_clouds():
+	var places=PackedVector4Array()
+	for structure in structures:
+		var at: Vector3=structure.position+Ring.offset()
+		places.append(Vector4(at.x,at.y,at.z,structure.scale.x*10.5))
+	while places.size()<4:places.append(Vector4.ZERO)
+	for mat in arena.sky_comparison.legacy.cached.materials:
+		mat.set_shader_parameter("spires",places);mat.set_shader_parameter("spire_count",structures.size())
 ## Solid foot and shaft. Physics shapes must not be scaled, so they are built at
 ## full size beside the drawn tower.
 func make_solid(structure: Node3D):

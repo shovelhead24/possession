@@ -1,7 +1,7 @@
 {
   "title": "Possession",
-  "iteration": "2026-12-25 / Uneven ledges",
-  "goal": "Esc, Play, Drive the Dolomites. Look at the walls and the yellow slopes from a distance: no green stripes, no ledges at even heights, no repeating splodges.",
-  "changes": "The rock ledges in the Dolomites now differ in height, thickness and strength, and tilt along the valley. Grass no longer paints every ledge green. The brown splodges in the yellow grass give way to broad patches with distance.",
+  "iteration": "2026-12-26 / Rock bumps and parting clouds",
+  "goal": "Esc, Play, Drive the Dolomites. Go right up to a rock wall, then look at the mountains from across the valley. At the spire, watch the low clouds drift round it.",
+  "changes": "Rock is lit by its real bump texture, close up and across whole walls. Mountain faces now differ in shade and in how much pale and dark they carry. Low clouds part round the spires.",
   "controls": "Sliders: click one first. The menu fades, the slider stays along the bottom, Done or Esc brings the menu back.\nEsc, Controls, First-person camera: move your eyes sideways, up and forward, on foot, driving and on the gun.\nF5 in a Warthog, Balance: move its centre of mass."
 }

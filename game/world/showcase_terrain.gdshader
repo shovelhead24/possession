@@ -35,6 +35,23 @@ vec3 scattered_rock(vec2 at,vec2 dx,vec2 dy,float field){
  // Stones win over gaps at the join, so it reads as rock rather than a fade.
  return mix(a,b,smoothstep(.38,.62,blend+.33*dot(b-a,vec3(.333))*(1.0-abs(blend*2.0-1.0)/.46)));
 }
+global uniform vec3 ring_origin_offset;
+// The rock picture's own bumps: red and green are the measured slope, blue the
+// roughness. Returns the slope along the picture's axes, turned as the colour is.
+uniform sampler2D rock_bump : filter_linear_mipmap_anisotropic, repeat_enable;
+uniform bool rock_bumps=false;
+vec3 turned_bump(vec2 at,vec2 dx,vec2 dy,float pick){
+ float angle=pick*2.399;float c=cos(angle);float s=sin(angle);mat2 turn=mat2(vec2(c,s),vec2(-s,c));
+ vec3 read=textureGrad(rock_bump,turn*at+fract(vec2(pick*.7549,pick*.5698)),turn*dx,turn*dy).rgb;
+ vec2 tilt=read.rg*2.0-1.0;
+ return vec3((vec2(-tilt.x,tilt.y)/sqrt(max(1.0-dot(tilt,tilt),.05)))*turn,read.b);
+}
+vec3 scattered_bump(vec2 at,vec2 dx,vec2 dy,float field){
+ float first=floor(field);float blend=field-first;
+ if(blend<.35){return turned_bump(at,dx,dy,first);}
+ if(blend>.65){return turned_bump(at,dx,dy,first+1.0);}
+ return mix(turned_bump(at,dx,dy,first),turned_bump(at,dx,dy,first+1.0),smoothstep(.35,.65,blend));
+}
 // The same for the 512 m field of clumps and stains.
 vec3 turned_stain(vec2 at,vec2 dx,vec2 dy,float pick){
  float angle=pick*2.399;float c=cos(angle);float s=sin(angle);mat2 turn=mat2(vec2(c,s),vec2(-s,c));
@@ -124,12 +141,24 @@ void fragment(){
  // Most ground in view is meadow. Rock is read only where some of it shows.
  bool rocky=rock_weight>.004||!scatter_rock;
  float sv=.23;
+ // The bumps' slope along the ring, up and across it, straight from the picture.
+ // Differences between pixels turned every rounding step into a black dash.
+ vec3 bump_tilt=vec3(0.0);float rock_rough=.87;
+ vec3 sides=max(weights-.12,0.0);sides/=max(dot(sides,vec3(1.0)),.0001);
  if(fine>0.0&&rocky){
   float near_field=(clumps.r+clumps.g*1.7)*24.0;vec3 stone=vec3(0.0);
   if(weights.x>.02){stone+=scattered_rock(terrain_point.yz/4.0,terrain_dx.yz/4.0,terrain_dy.yz/4.0,near_field)*weights.x;}
   if(weights.y>.02){stone+=scattered_rock(terrain_point.xz/4.0,terrain_dx.xz/4.0,terrain_dy.xz/4.0,near_field)*weights.y;}
   if(weights.z>.02){stone+=scattered_rock(terrain_point.xy/4.0,terrain_dx.xy/4.0,terrain_dy.xy/4.0,near_field)*weights.z;}
   sv=dot(stone,vec3(.299,.587,.114));
+  if(rock_bumps){
+   vec3 bump;rock_rough=0.0;
+   if(sides.x>0.0){bump=scattered_bump(terrain_point.yz/4.0,terrain_dx.yz/4.0,terrain_dy.yz/4.0,near_field)*sides.x;bump_tilt.yz+=bump.xy;rock_rough+=bump.z;}
+   if(sides.y>0.0){bump=scattered_bump(terrain_point.xz/4.0,terrain_dx.xz/4.0,terrain_dy.xz/4.0,near_field)*sides.y;bump_tilt.xz+=bump.xy;rock_rough+=bump.z;}
+   if(sides.z>0.0){bump=scattered_bump(terrain_point.xy/4.0,terrain_dx.xy/4.0,terrain_dy.xy/4.0,near_field)*sides.z;bump_tilt.xy+=bump.xy;rock_rough+=bump.z;}
+   bump_tilt*=fine;
+   rock_rough=mix(.87,clamp(rock_rough+.2,.6,1.0),fine);
+  }
  }
  // Slow, irregular coordinate warping breaks repeated rows without a moving pattern.
  vec3 warped=terrain_point+(patches.gbr-.5)*140.0+(clumps.bgb-.5)*18.0;
@@ -160,10 +189,31 @@ void fragment(){
   broad_stone=texture(rock,side_x).rgb*weights.x+texture(rock,side_y).rgb*weights.y+texture(rock,side_z).rgb*weights.z;
   stain=vec3(0.0,texture(ground_breakup,warped.xy/512.0).g*weights.z+texture(ground_breakup,warped.yz/512.0).g*weights.x+clumps.g*weights.y,clumps.b);
  }
+ // The same bumps at the size of whole crags, for walls across a valley.
+ float bold=1.6*(1.0-smoothstep(700.0,1800.0,d));
+ if(rock_bumps&&rocky&&bold>0.0){
+  // Unbent coordinates: the bend moves in half-metre steps. Each side is turned
+  // against its 4 m picture, so its slope is turned back.
+  vec2 crag_at;
+  if(sides.x>0.0){crag_at=scattered_bump(mat2(vec2(.8,-.6),vec2(.6,.8))*terrain_point.yz/53.0,terrain_dx.yz/53.0,terrain_dy.yz/53.0,scatter_field+3.0).xy*sides.x*bold;bump_tilt.yz+=vec2(.8*crag_at.x-.6*crag_at.y,.6*crag_at.x+.8*crag_at.y);}
+  if(sides.y>0.0){crag_at=scattered_bump(mat2(vec2(.6,.8),vec2(-.8,.6))*terrain_point.xz/71.0,terrain_dx.xz/71.0,terrain_dy.xz/71.0,scatter_field+3.0).xy*sides.y*bold;bump_tilt.xz+=vec2(.6*crag_at.x+.8*crag_at.y,-.8*crag_at.x+.6*crag_at.y);}
+  if(sides.z>0.0){crag_at=scattered_bump(mat2(vec2(.8,-.6),vec2(.6,.8))*terrain_point.xy/61.0,terrain_dx.xy/61.0,terrain_dy.xy/61.0,scatter_field+3.0).xy*sides.z*bold;bump_tilt.xy+=vec2(.8*crag_at.x-.6*crag_at.y,.6*crag_at.x+.8*crag_at.y);}
+ }
  float crags=stain.g;
  float broad_value=dot(broad_stone,vec3(.299,.587,.114));
  float strata=mix(stain.b,patches.r,.45);
- vec3 rock_color=mix(vec3(.095,.105,.105),vec3(.26,.245,.205),smoothstep(.22,.78,strata));
+ // Pale, grey and dark in equal shares everywhere looks painted. Whole faces lean
+ // paler or darker, some streaked and some nearly plain.
+ float lean_to=0.0;float streaked=.28;
+ if(scatter_rock){
+  lean_to=(patches.b-.5)*.75+(wide.b-.5)*.5;
+  streaked=mix(.2,.46,smoothstep(.36,.64,patches.g));
+ }
+ vec3 rock_color=mix(vec3(.095,.105,.105),vec3(.26,.245,.205),smoothstep(.5-streaked,.5+streaked,strata+lean_to));
+ if(scatter_rock){
+  rock_color*=mix(.86,1.14,smoothstep(.34,.66,patches.g*.5+wide.b*.5));
+  rock_color*=mix(vec3(.97,1.0,1.04),vec3(1.04,1.0,.94),smoothstep(.36,.64,patches.b*.6+wide.g*.4));
+ }
  // Far off, single stones blur into blobs of one size. Large tones take over.
  float stones=clamp(broad_value/.23,.6,1.5);
  if(scatter_rock){stones=mix(stones,1.0,.6*smoothstep(300.0,1500.0,d)+.4*smoothstep(1500.0,2200.0,d))*mix(.8,1.2,smoothstep(.25,.75,wide.g*.5+wide.b*.5));}
@@ -183,12 +233,18 @@ void fragment(){
  // Procedural clump/crag relief; this is not a height map recovered from the albedo.
  float middle_fade=1.0-smoothstep(100.0,450.0,d);
  float crag_fade=1.0-smoothstep(400.0,1600.0,d);
- float relief=(sv*.025*rock_weight*fine+clumps.r*.12*(1.0-rock_weight)*middle_fade+crags*.65*rock_weight*crag_fade-track*.045*middle_fade)*(1.0-snow);
+ float relief=((rock_bumps?0.0:sv*.025)*rock_weight*fine+clumps.r*.12*(1.0-rock_weight)*middle_fade+crags*(rock_bumps?0.0:.65)*rock_weight*crag_fade-track*.045*middle_fade)*(1.0-snow);
  vec3 q0=dFdx(VERTEX);vec3 q1=dFdy(VERTEX);
  vec3 r0=cross(q1,n);vec3 r1=cross(n,q0);
  float determinant=dot(q0,r0);
  vec3 gradient=(r0*dFdx(relief)+r1*dFdy(relief))*sign(determinant)/max(abs(determinant),.00001);
+ if(rock_bumps){
+  vec3 here=(INV_VIEW_MATRIX*vec4(VERTEX,1.0)).xyz+ring_origin_offset;
+  vec3 bump_up=normalize(vec3(-here.x,477464.8293-here.y,0.0));
+  vec3 bump_slope=mat3(VIEW_MATRIX)*(vec3(bump_up.y,-bump_up.x,0.0)*bump_tilt.x+bump_up*bump_tilt.y+vec3(0.0,0.0,bump_tilt.z))*rock_weight*(1.0-snow);
+  gradient+=bump_slope-n*dot(bump_slope,n);
+ }
  NORMAL=normalize(n-gradient);
- ROUGHNESS=mix(mix(.98,.64,damp),.87,rock_weight);
+ ROUGHNESS=mix(mix(.98,.64,damp),rock_rough,rock_weight);
  SPECULAR=mix(.06,.18,damp)*(1.0-snow);METALLIC=0.0;
 }
