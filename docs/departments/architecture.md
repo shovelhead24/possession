@@ -18,6 +18,8 @@ Protect the loading sequence, explicit scene and saved state. Let domain owners 
 
 Preserve the staged performance rebuilds. Trace a class through the active scene before consolidating similar code. Record which build, launch path and saved state a change affects. Coordinate the session handover and the queue of full reviews. Verify startup, recovery and department coverage after a change to the integration process.
 
+The `terrain-generation` checkout is opened by the Possession Terrain desktop shortcut. The Wilderness Demo shortcut opens an older copy with its own saves. Check a shortcut's project path before launching for the player. Chain the staged department check to the commit with `&&`, since a pipe or an ignored exit code lets an incomplete record through.
+
 [Resume and record work](../engineering/departments.md) · `python -B tools/departments.py start architecture`
 
 ## Next acceptance check
