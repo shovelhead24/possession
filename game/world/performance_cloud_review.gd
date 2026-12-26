@@ -121,7 +121,7 @@ func set_mode(value: int):
 	mode=clampi(value,0,MODES.size()-1);mode_picker.select(mode)
 	select_shaders()
 	cached.gpu_orientation=mode>0;cached.settle=2.0
-	cached.animation_bounds_margin=3200.0 if mode>0 else 0.0
+	cached.animation_bounds_margin=5200.0 if mode>0 else 0.0
 	for record in cached.chunks.values():record.node.extra_cull_margin=cached.animation_bounds_margin
 	for mat in cached.materials:
 		mat.set_shader_parameter("drift_enabled",mode>0)

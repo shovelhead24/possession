@@ -1,7 +1,7 @@
 {
   "title": "Possession",
-  "iteration": "2026-12-26 / Rock bumps and parting clouds",
-  "goal": "Esc, Play, Drive the Dolomites. Go right up to a rock wall, then look at the mountains from across the valley. At the spire, watch the low clouds drift round it.",
-  "changes": "Rock is lit by its real bump texture, close up and across whole walls. Mountain faces now differ in shade and in how much pale and dark they carry. Low clouds part round the spires.",
+  "iteration": "2026-12-26 / Clouds round mountains, automatic handbrake",
+  "goal": "Esc, Play, Drive the Dolomites. Watch low clouds drift round the peaks. Then stop the Warthog on a slope and let go of everything: it should hold until you press the throttle.",
+  "changes": "Low clouds flow round mountains and rise over lower ridges. The Warthog puts its handbrake on by itself once nearly stopped, and parked Warthogs no longer creep downhill.",
   "controls": "Sliders: click one first. The menu fades, the slider stays along the bottom, Done or Esc brings the menu back.\nEsc, Controls, First-person camera: move your eyes sideways, up and forward, on foot, driving and on the gun.\nF5 in a Warthog, Balance: move its centre of mass."
 }

@@ -38,6 +38,11 @@ var suspension_mask := 1|4
 var balanced_braking := false
 var reverse_engaged := false
 var handbrake_active := false
+## Set once the car has nearly stopped with no throttle, until the next throttle.
+## The tyres only resist sliding, so brakes alone let it creep down any slope.
+## This holds it to one spot, with no more force than the tyres could give.
+var auto_hold := false
+var hold_place := Vector3.INF
 var streaming_suspended := false
 var stream_velocity := Vector3.ZERO
 var stream_angular := Vector3.ZERO
@@ -49,6 +54,7 @@ var stream_brake_amount := 0.0
 var stream_drive_scale := 1.0
 var gravity_up := Vector3.UP
 func origin_shifted(delta: Vector3):
+	if hold_place.is_finite(): hold_place-=delta
 	for corner in corners:
 		if corner.has("contact"):corner.contact-=delta
 
@@ -254,6 +260,7 @@ func _physics_process(dt: float) -> void:
 			elif handbrake_active: brake=handbrake_torque(c.front)
 			elif braking: brake=brake_strength*2*(front_brake_percent/100.0 if c.front else 1-front_brake_percent/100.0)
 			if stream_braking: brake=maxf(brake,brake_strength*stream_brake_amount)
+			if auto_hold: brake=maxf(brake,brake_strength)
 			brake*=weight
 			c.drive_allocation=drive;c.brake_allocation=brake
 			var dynamics=preload("res://world/tyre_dynamics.gd").step(c.get("omega",0.0),contact_v.dot(forward),contact_v.dot(right),radius,load,grip,drive*radius,brake,dt,weight)
@@ -288,11 +295,31 @@ func _physics_process(dt: float) -> void:
 		var middle=mount.lerp(seat,.5)
 		rod(c.links[5],mount,middle);rod(c.links[6],middle,seat)
 		rod(c.links[7],mount,seat)
+	hold_still()
 	if air_steady>0.0 and grounded_count<=1 and up.dot(gravity_up)>-.2:
 		var turning := angular_velocity-gravity_up*angular_velocity.dot(gravity_up)
 		angular_velocity+=(up.cross(gravity_up)*air_steady*1.2-turning*air_steady)*dt
 	if global_position.y < recovery_floor:
 		global_transform=Transform3D(Basis.IDENTITY,Vector3(-17,2,9));linear_velocity=Vector3.ZERO;angular_velocity=Vector3.ZERO
+
+func hold_still() -> void:
+	var speed := linear_velocity.length()
+	if (controlled and throttle!=0.0) or speed>3.0: auto_hold=false
+	elif speed<1.2 and grounded_count>=3: auto_hold=true
+	if not auto_hold or grounded_count<3:
+		hold_place=Vector3.INF
+		return
+	var ground := Vector3.ZERO
+	for c in corners: ground+=c.trace_normal
+	ground=ground.normalized()
+	if not hold_place.is_finite():
+		if speed>1.2: return
+		hold_place=global_position
+	var strayed := (global_position-hold_place).slide(ground)
+	# Pushed or blown aside, or on ground too steep to hold: give way and hold there.
+	if strayed.length()>.4: hold_place=global_position;strayed=Vector3.ZERO
+	apply_central_force((-(strayed*60.0+linear_velocity.slide(ground)*15.0)*mass).limit_length(grip*mass*9.8*maxf(ground.dot(gravity_up),0.0)))
+	apply_torque(-ground*angular_velocity.dot(ground)*mass*6.0)
 
 func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
 	if not actor_impact.has_connections(): return

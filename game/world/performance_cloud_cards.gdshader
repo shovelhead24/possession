@@ -23,6 +23,29 @@ varying float overhead;
 varying float far_haze;
 varying vec2 steady_uv;
 varying vec2 upright_uv;
+// Where the wind has carried each cloud round the mountains, and the ground it
+// must rise over. Made by tools/terrain-lab/cloud_flow.py; rows follow the wind.
+uniform sampler2D wind_map:filter_linear,repeat_disable;
+uniform bool wind_mapped=false;
+vec3 round_mountains(vec3 centre,float height){
+ const float radius=477464.8293;
+ vec3 place=centre+ring_origin_offset;
+ vec2 inward=vec2(-place.x,radius-place.y);float altitude=radius-length(inward);inward=normalize(inward);
+ float arc=atan(place.x,radius-place.y)*radius;
+ vec2 wind=normalize(vec2(1.0,0.3));vec2 across=vec2(-wind.y,wind.x);
+ vec2 cells=vec2(textureSize(wind_map,0));
+ vec2 cell=(vec2(dot(vec2(arc,place.z),wind),dot(vec2(arc,place.z),across))-vec2(2040.0,-21560.0))/160.0;
+ float row=floor(cell.y);
+ float a=textureLod(wind_map,vec2(cell.x+0.5,row+0.5)/cells,0.0).r;
+ float b=textureLod(wind_map,vec2(cell.x+0.5,row+1.5)/cells,0.0).r;
+ // Where the wind splits, neighbours go opposite ways. A cloud between them
+ // takes one way or the other, not the average, which is the mountain.
+ float push=mix(a,b,clamp((cell.y-row-0.5)*(1.0+abs(b-a)/60.0)+0.5,0.0,1.0));
+ float ground=textureLod(wind_map,vec2(cell.x+0.5,cell.y+push/160.0+0.5)/cells,0.0).g;
+ float under=ground+height*0.35-altitude;
+ float lift=0.5*(under+sqrt(under*under+22500.0));
+ return centre+vec3(inward.y,-inward.x,0.0)*across.x*push+vec3(0.0,0.0,across.y*push)+vec3(inward,0.0)*lift;
+}
 // Clouds part round the great towers and close behind them. Each keeps to its
 // own side of the wind's line through the tower, so none ever jumps across.
 uniform vec4 spires[4]; // absolute position, half width at cloud height
@@ -58,6 +81,7 @@ void vertex(){
   centre.xy=vec2(cos(angle)*radial.x-sin(angle)*radial.y,sin(angle)*radial.x+cos(angle)*radial.y)+vec2(0.0,477464.8293)-ring_origin_offset.xy;
   centre.z+=travel*0.3;
  }
+ if(wind_mapped){centre=round_mountains(centre,length(MODEL_MATRIX[1].xyz));}
  centre=part_round(centre,length(MODEL_MATRIX[0].xyz));
  MODELVIEW_MATRIX[3]=VIEW_MATRIX*vec4(centre,1.0);
  regional_tint=ring_cycle_enabled?ring_cloud_light(ring_sun_height(centre)):cloud_tint;

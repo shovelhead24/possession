@@ -4,6 +4,7 @@ const Ring=preload("res://world/terrain_drive_ring.gd")
 ## Four landmarks spanning 150 km, centred across the ring's 50 km width.
 const ARCS=[-75000.0,-25000.0,25000.0,75000.0]
 const LATERAL=0.0
+const MAPPED_ARC=25000.0
 const HEIGHTS=[3600.0,3900.0,3600.0,3900.0]
 var structures: Array[Node3D]=[]
 var stone: Material
@@ -40,12 +41,18 @@ func setup(owner_arena: Node3D):
 ## Tell the low clouds where the towers stand, and how wide they are up there.
 func part_clouds():
 	var places=PackedVector4Array()
+	var map=Image.create_from_data(290,238,false,Image.FORMAT_RGH,FileAccess.get_file_as_bytes("res://assets/terrain/cloud-flow.bin"))
+	var wind=ImageTexture.create_from_image(map)
 	for structure in structures:
+		# The wind map already goes round the tower among the mountains.
+		if structure.get_meta("ring_arc")==MAPPED_ARC:continue
 		var at: Vector3=structure.position+Ring.offset()
 		places.append(Vector4(at.x,at.y,at.z,structure.scale.x*10.5))
+	var count=places.size()
 	while places.size()<4:places.append(Vector4.ZERO)
 	for mat in arena.sky_comparison.legacy.cached.materials:
-		mat.set_shader_parameter("spires",places);mat.set_shader_parameter("spire_count",structures.size())
+		mat.set_shader_parameter("spires",places);mat.set_shader_parameter("spire_count",count)
+		mat.set_shader_parameter("wind_map",wind);mat.set_shader_parameter("wind_mapped",true)
 ## Solid foot and shaft. Physics shapes must not be scaled, so they are built at
 ## full size beside the drawn tower.
 func make_solid(structure: Node3D):
